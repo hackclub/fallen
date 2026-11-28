@@ -4,7 +4,7 @@ require "test_helper"
 class Admin::SystemPoliciesTest < ActiveSupport::TestCase
   test "only admins read and act on insights, stats, teams, jobs and flags" do
     { Admin::InsightsPolicy => %i[show?], Admin::StatsPolicy => %i[show?],
-      Admin::TeamRacePolicy => %i[show?], Admin::JobPolicy => %i[index? show? update? destroy?],
+      Admin::TeamRacePolicy => %i[show?], Admin::ReviewerStatsPolicy => %i[show?], Admin::JobPolicy => %i[index? show? update? destroy?],
       Admin::FlagPolicy => %i[index? show? create? update? destroy?] }.each do |policy, actions|
       actions.each do |action|
         assert policy.new(users(:admin), nil).public_send(action), "#{policy}##{action} for admins"

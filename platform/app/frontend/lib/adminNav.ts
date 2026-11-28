@@ -17,6 +17,7 @@ import ShieldAlert from '@lucide/svelte/icons/shield-alert'
 import Banknote from '@lucide/svelte/icons/banknote'
 import CalendarCheck from '@lucide/svelte/icons/calendar-check'
 import Stamp from '@lucide/svelte/icons/stamp'
+import UserCheck from '@lucide/svelte/icons/user-check'
 import {
   adminFlags,
   adminGrants,
@@ -25,6 +26,7 @@ import {
   adminMcp,
   adminProjects,
   adminQualifying,
+  adminReviewers,
   adminSignOffs,
   adminRoot,
   adminStats,
@@ -66,6 +68,7 @@ export const adminNav: AdminNavSection[] = [
       { label: 'Stats', href: adminStats.show().url, icon: ChartLine },
       { label: 'Team stats', href: adminTeams.show().url, icon: Trophy },
       { label: 'Qualifying', href: adminQualifying.show().url, icon: Goal },
+      { label: 'Reviewers', href: adminReviewers.show().url, icon: UserCheck },
     ],
   },
   {
