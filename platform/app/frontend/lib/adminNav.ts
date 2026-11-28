@@ -68,7 +68,7 @@ export const adminNav: AdminNavSection[] = [
       { label: 'Stats', href: adminStats.show().url, icon: ChartLine },
       { label: 'Team stats', href: adminTeams.show().url, icon: Trophy },
       { label: 'Qualifying', href: adminQualifying.show().url, icon: Goal },
-      { label: 'Reviewers', href: adminReviewers.show().url, icon: UserCheck },
+      { label: 'Reviewers', href: adminReviewers.show().url, icon: UserCheck, role: 'design_reviewer' },
     ],
   },
   {

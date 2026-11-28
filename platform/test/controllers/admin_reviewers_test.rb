@@ -17,9 +17,16 @@ class AdminReviewersTest < ActionDispatch::IntegrationTest
 
     props = load_deferred(admin_reviewers_path, "Admin/Reviewers/Show", "reviewers")
     reviewer = props["reviewers"].find { it["id"] == member.public_id }
-    assert_equal({ "all" => 2, "recent" => 1, "lately" => 1, "last_at" => latest.reload.decided_at.iso8601 }, reviewer["reviews"])
+    assert_equal({ "all" => 2, "lately" => 1, "last_at" => latest.reload.decided_at.iso8601 }, reviewer["reviews"])
     assert_equal 1, reviewer["awaiting_sign_off"]
     assert_nil props["reviewers"].find { it["id"] == users(:admin).public_id }, "signing off isn't a review of their own"
+  end
+
+  test "design reviewers see it too, without links into the admins-only pages" do
+    users(:member).update!(roles: %w[user design_reviewer])
+    sign_in_as users(:member)
+    props = inertia_props(admin_reviewers_path, "Admin/Reviewers/Show")
+    assert_equal({ "view_admin" => false }, props["can"])
   end
 
   test "members are turned away" do

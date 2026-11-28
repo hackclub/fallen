@@ -165,6 +165,13 @@ Rails.application.routes.draw do
     end
   end
 
+  # How many design reviews each reviewer has made (ReviewerStats), open to design reviewers and admins.
+  constraints Constraints::DesignReviewer.new do
+    namespace :admin do
+      get "reviewers" => "reviewers#show", as: :reviewers
+    end
+  end
+
   # Project transfers, open to reviewers and admins. Pulling the form from Airtable stays admins-only (the policy).
   constraints Constraints::TransferReviewer.new do
     namespace :admin do
@@ -223,7 +230,6 @@ Rails.application.routes.draw do
       get "stats" => "stats#show", as: :stats
       get "teams" => "teams#show", as: :teams
       get "qualifying" => "qualifying#show", as: :qualifying
-      get "reviewers" => "reviewers#show", as: :reviewers
       post "teams/pay" => "teams#pay", as: :pay_teams
       get "insights(/:kind)" => "insights#show", as: :insights, constraints: { kind: /requests|jobs/ }
 
