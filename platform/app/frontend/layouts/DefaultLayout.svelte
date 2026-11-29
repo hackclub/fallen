@@ -4,6 +4,7 @@
   import Toaster from '@/components/Toaster.svelte'
   import OnboardingOverlay from '@/components/onboarding/OnboardingOverlay.svelte'
   import HatchOverlay from '@/components/hatch/HatchOverlay.svelte'
+  import TripNotice from '@/components/TripNotice.svelte'
   import DesktopPet from '@/components/DesktopPet.svelte'
   import ImpersonationBanner from '@/components/ImpersonationBanner.svelte'
 
@@ -18,6 +19,7 @@
     <DesktopPet />
     <OnboardingOverlay />
     <HatchOverlay />
+    <TripNotice />
     {@render children?.()}
   </main>
   <footer class="border-t border-stone-200 py-6 text-center text-xs text-stone-500 dark:border-stone-800">

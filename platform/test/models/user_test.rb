@@ -30,6 +30,7 @@ require "test_helper"
 #  streak_freezes          :integer          default(3), not null
 #  timezone                :string           default("UTC"), not null
 #  timezone_changed_at     :datetime
+#  trip_notice_seen_at     :datetime
 #  verification_status     :string
 #  welcome_back_seen_at    :datetime
 #  xp                      :integer          default(0), not null

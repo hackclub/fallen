@@ -28,6 +28,7 @@
 #  streak_freezes          :integer          default(3), not null
 #  timezone                :string           default("UTC"), not null
 #  timezone_changed_at     :datetime
+#  trip_notice_seen_at     :datetime
 #  verification_status     :string
 #  welcome_back_seen_at    :datetime
 #  xp                      :integer          default(0), not null
@@ -56,6 +57,7 @@ admin:
   roles: ["admin", "user"]
   pet: sami
   welcome_back_seen_at: <%= 1.day.ago %>
+  trip_notice_seen_at: <%= 1.day.ago %>
 
 member:
   hca_id: hca_member
@@ -67,6 +69,7 @@ member:
   pet: lulu
   xp: 20
   welcome_back_seen_at: <%= 1.day.ago %>
+  trip_notice_seen_at: <%= 1.day.ago %>
 
 # Signed in for the first time: no pet yet (so mid-onboarding), no Slack.
 newcomer:

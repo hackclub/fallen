@@ -28,6 +28,7 @@
 #  streak_freezes          :integer          default(3), not null
 #  timezone                :string           default("UTC"), not null
 #  timezone_changed_at     :datetime
+#  trip_notice_seen_at     :datetime
 #  verification_status     :string
 #  welcome_back_seen_at    :datetime
 #  xp                      :integer          default(0), not null
@@ -271,6 +272,12 @@ class User < ApplicationRecord
       DayEndReminder.set(self, reminder) unless reminder.nil? || (reminder && !remindable?)
     end
   end
+
+  # The trip notice (TripNoticesController): the parent calls, flights and visas, read once by everyone before the
+  # Shenzhen trip, after the rest of the setup. Not after the trip is over.
+  TRIP_NOTICE_UNTIL = Time.find_zone!("Asia/Shanghai").local(2026, 12, 14, 19)
+  def trip_notice_due? = trip_notice_seen_at.nil? && Time.current < TRIP_NOTICE_UNTIL
+  def trip_notice_seen! = update!(trip_notice_seen_at: Time.current)
 
   # The day-end ping (DayEndReminder) mentions them in their team's channel, so it needs their Slack id.
   def remindable? = slack_id.present?

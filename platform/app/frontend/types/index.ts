@@ -32,6 +32,8 @@ export interface SharedProps {
         remindable: boolean
         hours_left: number
       }
+    // The parent calls, flights and visas before the trip (components/TripNotice.svelte).
+    | { step: 'trip_notice' }
     | null
   lapse_configured: boolean
   // Development only, for replaying the onboarding after a pet is picked.

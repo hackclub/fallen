@@ -30,7 +30,7 @@ class SetupTest < ActionDispatch::IntegrationTest
   end
 
   test "nothing left once Slack is skipped" do
-    users(:newcomer).update!(pet: "lulu", slack_skipped_at: Time.current, welcome_back_seen_at: Time.current)
+    users(:newcomer).update!(pet: "lulu", slack_skipped_at: Time.current, welcome_back_seen_at: Time.current, trip_notice_seen_at: Time.current)
     sign_in_as users(:newcomer)
     with_env("SLACK_CLIENT_ID" => "id", "SLACK_CLIENT_SECRET" => "secret") do
       assert_nil setup_prop
@@ -48,6 +48,17 @@ class SetupTest < ActionDispatch::IntegrationTest
     assert_equal({ "step" => "welcome_back", "pronouns" => "she/her", "remindable" => true, "hours_left" => DayEndReminder::HOURS_LEFT }, setup_prop)
 
     post welcome_back_path, params: { pronouns: "she/her" }
+    assert_nil setup_prop
+  end
+
+  test "after the welcome back, the trip notice until it's read, and never after the trip" do
+    users(:member).update!(trip_notice_seen_at: nil)
+    sign_in_as users(:member)
+    assert_equal({ "step" => "trip_notice" }, setup_prop)
+
+    travel_to(User::TRIP_NOTICE_UNTIL) { assert_nil setup_prop }
+
+    post trip_notice_path
     assert_nil setup_prop
   end
 

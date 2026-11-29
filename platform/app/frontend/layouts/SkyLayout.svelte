@@ -5,6 +5,7 @@
   import Toaster from '@/components/Toaster.svelte'
   import OnboardingOverlay from '@/components/onboarding/OnboardingOverlay.svelte'
   import HatchOverlay from '@/components/hatch/HatchOverlay.svelte'
+  import TripNotice from '@/components/TripNotice.svelte'
   import SlackGate from '@/components/onboarding/SlackGate.svelte'
   import DesktopPet from '@/components/DesktopPet.svelte'
   import ImpersonationBanner from '@/components/ImpersonationBanner.svelte'
@@ -97,6 +98,7 @@
           <DesktopPet />
           <OnboardingOverlay greet={!holdOnboarding} />
           <HatchOverlay />
+          <TripNotice />
           <SlackGate />
           {@render children?.()}
         </main>
