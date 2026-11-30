@@ -16,6 +16,7 @@ class AuthController < ApplicationController
 
     # `address` comes from the submit popup (User#needs_hca_address?), which also says where to come back to.
     remember_return_to(params[:return_to]) if params[:return_to].present?
+    session[:asked_for_address] = true if params[:address].present?
     url = HCA.authorize_url(hca_callback_url, issue_oauth_state, login_hint: params[:login_hint], address: params[:address].present?)
     redirect_to url, allow_other_host: true
   end
@@ -30,8 +31,12 @@ class AuthController < ApplicationController
 
     user = redeem_hca_code(params[:code], params[:state])
     forget_trial
+    asked = session.delete(:asked_for_address) # Before sign_in resets the session
     sign_in(user)
     Rails.logger.info({ event: "auth.signed_in", user_id: user.id }.to_json)
+    resend_ysws_rows(user) if user.saved_change_to_hca_scopes? && user.hca_address_shared? && !user.hca_address_missing
+    # Once per sign-in, so someone who doesn't share it still gets in.
+    return redirect_to sign_in_path(address: 1, return_to: after_sign_in_path) if user.owes_hca_address? && !asked
     return redirect_to HCA.address_portal_url(return_to: URI.join(request.base_url, after_sign_in_path).to_s), allow_other_host: true if user.hca_address_missing
 
     redirect_to after_sign_in_path, notice: "Welcome back, #{user.display_name}!"
@@ -47,6 +52,11 @@ class AuthController < ApplicationController
   end
 
   private
+
+  # Rows sent before the address was shared go without it; sending them again fills it in.
+  def resend_ysws_rows(user)
+    user.submissions.approved.where.not(ysws_airtable_id: nil).find_each { YswsSubmissionJob.perform_later(it) }
+  end
 
   # Mobile Safari sometimes loads the callback twice at once, and HCA redeems a code only once. The browser keeps
   # whichever response comes last, so the second request waits for the first and signs in the same person. Keyed on

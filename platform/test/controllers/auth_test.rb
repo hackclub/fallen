@@ -40,6 +40,47 @@ class AuthTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "someone approved without an address is asked for it once at sign-in, and sharing it sends their YSWS row again" do
+    with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
+      member = users(:member)
+      submission = submit_design(projects(:station))
+      submission.update!(status: "approved", ysws_airtable_id: "recX")
+
+      sign_in_through_hca(member.hca_id)
+      assert_redirected_to sign_in_path(address: 1, return_to: home_path)
+
+      get response.location
+      query = Rack::Utils.parse_query(URI(response.location).query)
+      assert_includes query["scope"].split, "address"
+
+      identity = { "id" => member.hca_id, "primary_email" => member.email, "addresses" => [ { "line_1" => "1 Main St" } ] }
+      assert_enqueued_with(job: YswsSubmissionJob, args: [ submission ]) do
+        stub_method(HCA, :exchange_code_for_token, { "access_token" => "tok", "scope" => query["scope"] }) do
+          stub_method(HCA, :identity, identity) { get hca_callback_path(code: "abc", state: query["state"]) }
+        end
+      end
+      assert_redirected_to home_path
+      assert member.reload.hca_address_shared?
+    end
+  end
+
+  test "an address request that comes back without one still signs in, instead of asking again" do
+    with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
+      submit_design(projects(:station)).update!(status: "approved")
+      get sign_in_path(address: 1)
+      state = Rack::Utils.parse_query(URI(response.location).query)["state"]
+      sign_in_through_hca(users(:member).hca_id, state:)
+      assert_redirected_to home_path
+    end
+  end
+
+  test "no address is asked for at sign-in without an approved design" do
+    with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
+      sign_in_through_hca(users(:member).hca_id)
+      assert_redirected_to home_path
+    end
+  end
+
   test "callback rejects a state mismatch" do
     get hca_callback_path(code: "abc", state: "nope")
     assert_redirected_to root_path

@@ -175,6 +175,10 @@ class User < ApplicationRecord
   # Sending a design asks for their address first: the YSWS record of what was funded carries it (YswsSubmission).
   def needs_hca_address? = HCA.configured? && !hca_address_shared?
 
+  # Approved before sending a design asked for the address, so their YSWS row has none: signing in asks for it
+  # (AuthController), and sharing it sends the row again.
+  def owes_hca_address? = needs_hca_address? && submissions.approved.exists?
+
   def self.start_trial!(email:, signup_source: {})
     create!(email: email, display_name: email.split("@").first, roles: [ "user" ], signup_source: signup_source)
   end
