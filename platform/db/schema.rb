@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_071629) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_103000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -885,6 +885,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_071629) do
     t.datetime "sent_back_at"
     t.bigint "sent_back_by_id"
     t.bigint "sent_back_to_id"
+    t.boolean "already_built", default: false, null: false
     t.index ["claimed_by_id"], name: "index_submissions_on_claimed_by_id"
     t.index ["copy_check_cleared_by_id"], name: "index_submissions_on_copy_check_cleared_by_id"
     t.index ["project_id"], name: "index_submissions_on_project_id"

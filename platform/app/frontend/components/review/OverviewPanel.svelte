@@ -72,10 +72,14 @@
       </div>
       <div class="px-3 py-2">
         <p class="mb-0.5 text-xs text-muted-foreground">Asked for / funding</p>
-        <p class="font-mono text-sm">
-          {money(s.requested_cents)} <span class="text-muted-foreground">→</span>
-          <Morph text={money(fundedCents)} />
-        </p>
+        {#if s.already_built}
+          <p class="text-sm">Already built, no funding</p>
+        {:else}
+          <p class="font-mono text-sm">
+            {money(s.requested_cents)} <span class="text-muted-foreground">→</span>
+            <Morph text={money(fundedCents)} />
+          </p>
+        {/if}
       </div>
     </div>
     {#if page.project.slack_url}

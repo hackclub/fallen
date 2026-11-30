@@ -10,12 +10,18 @@
 <script lang="ts">
   import { docs } from '@/routes'
 
-  let { ready = $bindable(), resubmission }: { ready: boolean[]; resubmission: boolean } = $props()
+  let {
+    ready = $bindable(),
+    alreadyBuilt = $bindable(),
+    resubmission,
+  }: { ready: boolean[]; alreadyBuilt: boolean; resubmission: boolean } = $props()
 </script>
 
 <p class="text-center text-sm text-ink-soft">
   {#if resubmission}
     Welcome back! A reviewer will look at it again, along with what they said last time.
+  {:else if alreadyBuilt}
+    A reviewer will read your journals and repo.
   {:else}
     A reviewer will read your journals and repo, then fund the parts you need to build it.
   {/if}
@@ -49,3 +55,17 @@
     {/each}
   </ul>
 </fieldset>
+
+<label
+  class={[
+    'mt-4 flex cursor-pointer items-start gap-3 rounded-xl border-2 px-3.5 py-3 text-sm transition-colors',
+    alreadyBuilt ? 'border-[#1cb0f6] bg-[#e8f7ff]' : 'border-dashed border-paper-rim hover:border-ink/25',
+  ]}
+>
+  <input
+    type="checkbox"
+    bind:checked={alreadyBuilt}
+    class="mt-0.5 size-4.5 shrink-0 rounded border-ink/30 text-[#1cb0f6] focus:ring-[#1cb0f6]"
+  />
+  <span class="text-ink">I’ve already built the project, and I don’t need funding.</span>
+</label>

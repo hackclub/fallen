@@ -8,7 +8,7 @@ class AdminSignOffSerializer < ApplicationSerializer
     internal_reason: [ :string, nullable: true ], proposed_at: :string, rubric: "Record<string, string>", ai: :boolean, logged_minutes: :number, counted_minutes: :number,
     journals: "{ id: string; created_at: string; excerpt: string; logged_minutes: number; counted_minutes: number; reason: string | null; note: string | null }[]"
 
-  attributes :requested_cents, :created_at
+  attributes :already_built, :requested_cents, :created_at
   # Microseconds, not JSON's milliseconds: it comes back on sign-off to name the exact proposal the admin read.
   attribute(:proposed_at) { |submission| submission.proposed_at&.iso8601(6) }
   attribute(:id) { |submission| submission.public_id }

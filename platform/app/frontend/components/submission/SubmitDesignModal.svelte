@@ -97,7 +97,8 @@
     }
   }
 
-  const current = $derived(STEPS[step])
+  const steps = $derived(draft.alreadyBuilt ? STEPS.filter((s) => s.key !== 'bom') : STEPS)
+  const current = $derived(steps[step])
   const blocker = $derived.by((): string | null => {
     switch (current.key) {
       case 'ready':
@@ -123,7 +124,7 @@
   })
 
   function go(to: StepKey) {
-    step = STEPS.findIndex((s) => s.key === to)
+    step = steps.findIndex((s) => s.key === to)
   }
 
   function back() {
@@ -149,9 +150,10 @@
           note: draft.note,
           used_ai: draft.usedAi,
           ai_usage: draft.usedAi ? draft.aiUsage : '',
-          bom_csv: draft.bomCsv,
+          already_built: draft.alreadyBuilt,
+          bom_csv: draft.alreadyBuilt ? '' : draft.bomCsv,
           screenshots: draft.screenshots.map((s) => s.id),
-          items: draft.items.map(itemPayload),
+          items: draft.alreadyBuilt ? [] : draft.items.map(itemPayload),
         },
       },
       {
@@ -192,7 +194,7 @@
   <Modal
     titleId="submit-design-title"
     title={current.title}
-    eyebrow="{step + 1}/{STEPS.length}"
+    eyebrow="{step + 1}/{steps.length}"
     {onClose}
     class={current.key === 'bom' ? 'max-w-4xl' : 'max-w-2xl'}
   >
@@ -200,7 +202,7 @@
       <!-- Only the step scrolls; the Back/Next buttons below stay in view however short the window is. -->
       <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pt-2 md:px-9">
         <ol class="mb-5 flex items-center justify-center gap-1.5" aria-label="Steps">
-          {#each STEPS as s, i (s.key)}
+          {#each steps as s, i (s.key)}
             <li>
               <button
                 type="button"
@@ -222,7 +224,7 @@
         </ol>
 
         {#if current.key === 'ready'}
-          <ReadyStep bind:ready={draft.ready} {resubmission} />
+          <ReadyStep bind:ready={draft.ready} bind:alreadyBuilt={draft.alreadyBuilt} {resubmission} />
         {:else if current.key === 'repo'}
           <RepoStep
             projectId={project.id}

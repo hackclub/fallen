@@ -9,6 +9,7 @@
 #  id                        :bigint           not null, primary key
 #  ai_generated              :boolean          default(FALSE), not null
 #  ai_usage                  :text
+#  already_built             :boolean          default(FALSE), not null
 #  approved_cents            :integer
 #  bom_csv                   :text
 #  checks                    :jsonb            not null
@@ -174,20 +175,22 @@ class Submission < ApplicationRecord
   def includes_part?(kind) = made_with.include?(kind)
 
   # Sends the project in, or returns an unsaved Submission whose errors say why not. `items` are BomItem attribute
-  # hashes, `screenshots` signed blob ids.
-  def self.submit(project:, user:, snapshot:, made_with:, note:, items:, screenshots:, bom_csv: nil, used_ai: false, ai_usage: nil)
+  # hashes, `screenshots` signed blob ids. A project `already_built` asks for no funding, so it has no parts list.
+  def self.submit(project:, user:, snapshot:, made_with:, note:, items:, screenshots:, bom_csv: nil, used_ai: false, ai_usage: nil, already_built: false)
     used_ai = ActiveModel::Type::Boolean.new.cast(used_ai) || false
+    already_built = ActiveModel::Type::Boolean.new.cast(already_built) || false
+    items = [] if already_built
     submission = new(project:, user:, repo_snapshot: snapshot, repo_url: snapshot&.url.to_s, commit_sha: snapshot&.commit_sha,
       made_with: Array(made_with).map(&:to_s) & SubmissionChecks::MADE_WITH, note: note.to_s.strip.presence,
-      used_ai:, ai_usage: (ai_usage.to_s.strip.presence if used_ai),
-      bom_csv: bom_csv.to_s.byteslice(0, BomImport::MAX_BYTES).presence)
+      used_ai:, ai_usage: (ai_usage.to_s.strip.presence if used_ai), already_built:,
+      bom_csv: (bom_csv.to_s.byteslice(0, BomImport::MAX_BYTES).presence unless already_built))
     Array(items).first(BomItem::MAX_ITEMS).each_with_index do |attrs, i|
       submission.bom_items.build(attrs.to_h.symbolize_keys.slice(*BomItem::FIELDS).merge(position: i))
     end
     submission.screenshots.attach(Array(screenshots).first(MAX_SCREENSHOTS).compact_blank)
     submission.requested_cents = submission.bom_items.sum(&:requested_cents)
     submission.checks = SubmissionChecks.new(project:, snapshot:, made_with: submission.made_with,
-      screenshots: submission.screenshots.attachments.size, items: submission.bom_items).run
+      screenshots: submission.screenshots.attachments.size, items: submission.bom_items, already_built:).run
 
     submission.refuse_unless_ready
     submission.save if submission.errors.empty?

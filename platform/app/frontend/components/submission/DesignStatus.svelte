@@ -49,9 +49,10 @@
           Design waiting for review
         </h2>
         <p class="mt-1 font-outfit text-sm text-sky-ice/70">
-          Sent {formatDate(submission.created_at)}, asking for {money(submission.requested_cents)}. A reviewer
-          will read your journals and check your repo. When your project has been reviewed, you’ll receive a
-          Slack message!
+          Sent {formatDate(submission.created_at)}, {submission.already_built
+            ? 'already built, so no funding asked'
+            : `asking for ${money(submission.requested_cents)}`}. A reviewer will read your journals and check
+          your repo. When your project has been reviewed, you’ll receive a Slack message!
         </p>
       </div>
       {#if canWithdraw}
@@ -70,7 +71,7 @@
           <span class="font-display text-3xl text-white">{money(submission.approved_cents)}</span> to build
           it. {payout}
         </p>
-      {:else}
+      {:else if !submission.already_built}
         <p class="mt-1 font-outfit text-sm text-sky-ice/70">Start building!!</p>
       {/if}
       {#if submission.feedback}

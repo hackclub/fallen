@@ -43,11 +43,16 @@
     </div>
     <div>
       <dt class="text-xs text-ink-soft">Funding asked for</dt>
-      <dd class="font-[Jua] text-2xl leading-tight text-ink">{money(requestedCents(draft.items))}</dd>
-      <dd class="text-xs text-ink-soft">
-        {draft.items.length}
-        {draft.items.length === 1 ? 'row' : 'rows'} in the bill of materials
-      </dd>
+      {#if draft.alreadyBuilt}
+        <dd class="font-[Jua] text-2xl leading-tight text-ink">None</dd>
+        <dd class="text-xs text-ink-soft">It’s already built</dd>
+      {:else}
+        <dd class="font-[Jua] text-2xl leading-tight text-ink">{money(requestedCents(draft.items))}</dd>
+        <dd class="text-xs text-ink-soft">
+          {draft.items.length}
+          {draft.items.length === 1 ? 'row' : 'rows'} in the bill of materials
+        </dd>
+      {/if}
     </div>
     <div>
       <dt class="text-xs text-ink-soft">Screenshots</dt>

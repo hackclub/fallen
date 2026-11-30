@@ -63,7 +63,12 @@
       header: 'Submitted by',
       cell: ({ row }) => renderComponent(PersonChip, { person: row.original.submitter }),
     },
-    { id: 'asked', header: 'Asked for', cell: ({ row }) => money(row.original.requested_cents) },
+    {
+      id: 'asked',
+      header: 'Asked for',
+      cell: ({ row }) =>
+        row.original.already_built ? 'Built, no funding' : money(row.original.requested_cents),
+    },
     tab === 'queue' || tab === 'flagged' || tab === 'sign_off'
       ? {
           id: 'waiting',

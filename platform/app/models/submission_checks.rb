@@ -19,7 +19,8 @@ class SubmissionChecks
 
   def self.blocking?(checks) = checks.any? { |check| check["status"] == "fail" }
 
-  def initialize(project:, snapshot:, made_with:, screenshots:, items:)
+  def initialize(project:, snapshot:, made_with:, screenshots:, items:, already_built: false)
+    @already_built = already_built
     @project = project
     @snapshot = snapshot
     @made_with = Array(made_with) & MADE_WITH
@@ -28,7 +29,7 @@ class SubmissionChecks
   end
 
   def run
-    [ *repo_checks, screenshot_check, *bom_checks, *journal_checks ].compact.map { |check| check.to_h.transform_keys(&:to_s) }
+    [ *repo_checks, screenshot_check, *(bom_checks unless @already_built), *journal_checks ].compact.map { |check| check.to_h.transform_keys(&:to_s) }
   end
 
   private
@@ -49,9 +50,9 @@ class SubmissionChecks
       *(@made_with.include?("pcb") ? pcb_checks(paths) : []),
       *(@made_with.include?("cad") ? cad_checks(paths) : []),
       (check("firmware", "Firmware is in the repo", paths.any? { |p| p.match?(FIRMWARE) }, "Add your firmware's source code.") if @made_with.include?("firmware")),
-      check("repo_bom", "bom.csv is in the repo", @snapshot.bom_path.present? && @snapshot.bom_csv.present?,
+      (check("repo_bom", "bom.csv is in the repo", @snapshot.bom_path.present? && @snapshot.bom_csv.present?,
         @snapshot.bom_path.present? ? "#{@snapshot.bom_path} in your repo is empty. Commit the parts list there too." : "Commit your bom.csv too, so the repo has everything.",
-        level: "warn")
+        level: "warn") unless @already_built)
     ]
   end
 

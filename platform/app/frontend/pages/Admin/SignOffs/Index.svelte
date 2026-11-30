@@ -41,7 +41,9 @@
   function signOff(s: AdminSignOff) {
     const what =
       s.verdict === 'approved'
-        ? `approve it and send ${money(s.requested_cents)}`
+        ? s.already_built
+          ? 'approve it (already built, no funding)'
+          : `approve it and send ${money(s.requested_cents)}`
         : s.verdict === 'returned'
           ? 'return it to them'
           : 'reject it for good'
@@ -121,10 +123,14 @@
               </div>
               <div>
                 <p class="text-xs text-muted-foreground">Funding</p>
-                <p class="font-mono">
-                  {s.verdict === 'approved' ? money(s.requested_cents) : '$0'}
-                  <span class="text-muted-foreground">of {money(s.requested_cents)} asked</span>
-                </p>
+                {#if s.already_built}
+                  <p>Already built, none asked</p>
+                {:else}
+                  <p class="font-mono">
+                    {s.verdict === 'approved' ? money(s.requested_cents) : '$0'}
+                    <span class="text-muted-foreground">of {money(s.requested_cents)} asked</span>
+                  </p>
+                {/if}
               </div>
             </div>
 

@@ -42,6 +42,8 @@ export interface SubmissionDraft {
   note: string
   usedAi: boolean
   aiUsage: string
+  // Built already and asks for no funding: the popup skips the bill of materials (Submission#already_built).
+  alreadyBuilt: boolean
 }
 
 export interface Check {
@@ -68,6 +70,7 @@ export const emptyDraft = (repoUrl = ''): SubmissionDraft => ({
   note: '',
   usedAi: false,
   aiUsage: '',
+  alreadyBuilt: false,
 })
 
 const storageKey = (projectId: string) => `fallen:submission:${projectId}`
@@ -254,7 +257,8 @@ export async function runChecks(projectId: string, draft: SubmissionDraft): Prom
     snapshot_id: draft.snapshot?.id,
     made_with: draft.madeWith,
     screenshots: draft.screenshots.length,
-    items: draft.items.map(itemPayload),
+    already_built: draft.alreadyBuilt,
+    items: draft.alreadyBuilt ? [] : draft.items.map(itemPayload),
   })
   return data.checks
 }

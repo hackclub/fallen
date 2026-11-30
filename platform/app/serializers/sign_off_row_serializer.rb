@@ -6,7 +6,7 @@ class SignOffRowSerializer < ApplicationSerializer
   typelize id: :string, project_title: :string, verdict: "'approved' | 'returned' | 'rejected'", proposed_at: :string,
     copy_check_status: "'pending' | 'match' | 'clear' | 'unscreenable' | 'failed' | null", copy_check_holds: :boolean
 
-  attributes :requested_cents, :created_at
+  attributes :already_built, :requested_cents, :created_at
   attribute(:id) { |submission| submission.public_id }
   attribute(:project_title) { |submission| submission.project.title }
   attribute(:verdict) { |submission| submission.proposed_review["verdict"] }

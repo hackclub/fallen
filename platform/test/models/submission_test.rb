@@ -7,6 +7,7 @@ require "test_helper"
 #  id                        :bigint           not null, primary key
 #  ai_generated              :boolean          default(FALSE), not null
 #  ai_usage                  :text
+#  already_built             :boolean          default(FALSE), not null
 #  approved_cents            :integer
 #  bom_csv                   :text
 #  checks                    :jsonb            not null
@@ -94,6 +95,17 @@ class SubmissionTest < ActiveSupport::TestCase
     assert_equal 1, submission.screenshots.count
     assert_includes submission.checks.map { it["key"] }, "pcb_source"
     refute SubmissionChecks.blocking?(submission.checks)
+  end
+
+  test "a project already built asks for no funding and keeps no parts list" do
+    submission = submit_design(projects(:station), already_built: "1")
+
+    assert submission.persisted?, submission.errors.full_messages.to_sentence
+    assert submission.already_built?
+    assert_equal 0, submission.requested_cents
+    assert_empty submission.bom_items
+    assert_nil submission.bom_csv
+    refute submission.checks.any? { it["key"].start_with?("bom") || it["key"] == "repo_bom" }
   end
 
   test "someone who used AI says what for, and someone who didn't keeps no description" do
