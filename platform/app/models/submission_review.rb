@@ -159,7 +159,7 @@ class SubmissionReview
   def needs_sign_off? = !reviewer.admin? && @signed_off_by.nil?
   def returned? = verdict == "returned"
   def self.human_attribute_name(attribute, options = {})
-    { "cut" => "Internal cut" }.fetch(attribute.to_s) { super }
+    { "cut" => "Internal deflation" }.fetch(attribute.to_s) { super }
   end
 
   def save
@@ -303,7 +303,7 @@ class SubmissionReview
     changed << "#{questions} rubric #{"answer".pluralize(questions)}" if questions.positive?
     calls = covered.count { call_for(it, was) != call_for(it, self) }
     changed << (calls == 1 ? "1 journal's time" : "#{calls} journals' time") if calls.positive?
-    changed << "the internal cut (was #{was.cut ? "#{was.cut} minutes" : "none"})" if was.cut != cut
+    changed << "the internal deflation (was #{was.cut ? "#{was.cut} minutes" : "none"})" if was.cut != cut
     return [ "#{head}." ] if changed.empty?
 
     # Feedback can run past a note's 2,000 characters: split it rather than lose the end.

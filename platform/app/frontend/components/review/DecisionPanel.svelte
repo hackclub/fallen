@@ -81,7 +81,7 @@
   let cutHours = $state(draft.cut == null ? '' : String(+(draft.cut / 60).toFixed(2)))
   const cutBlocker = $derived(
     draft.cut != null && (draft.cut < 1 || draft.cut > countedMinutes)
-      ? `The internal cut can be at most the ${formatMinutes(countedMinutes)} that count`
+      ? `The internal deflation can be at most the ${formatMinutes(countedMinutes)} that count`
       : null,
   )
 
@@ -100,7 +100,7 @@
       changes.feedback && 'the feedback',
       changes.rubric && `${changes.rubric} rubric answer${changes.rubric === 1 ? '' : 's'}`,
       changes.journals && `${changes.journals} journal${changes.journals === 1 ? '’s' : 's’'} time`,
-      changes.cut && 'the internal cut',
+      changes.cut && 'the internal deflation',
     ].filter((c): c is string => !!c),
   )
 
@@ -387,7 +387,7 @@
     {#if !ai && page.can.cut && (!decided || draft.cut)}
       <div class="space-y-1.5">
         <p class="text-xs text-muted-foreground">
-          Internal Cut <span class="text-muted-foreground/60">(not shown to user)</span>
+          Internal Deflation <span class="text-muted-foreground/60">(not shown to user)</span>
         </p>
         <div class="flex items-center gap-2 text-xs text-muted-foreground">
           {#if decided}
@@ -521,7 +521,7 @@
       </p>
       {#if !ai && page.can.cut && draft.cut}
         <p class="text-center text-xs text-muted-foreground">
-          Returning keeps your journal calls for the next review, but not the internal cut.
+          Returning keeps your journal calls for the next review, but not the internal deflation.
         </p>
       {/if}
 

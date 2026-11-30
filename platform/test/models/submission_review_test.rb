@@ -149,7 +149,7 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     edits = { verdict: "approved", feedback: "", internal_reason: "Looks right", rubric: Submission::RUBRIC.keys.index_with { "yes" }, journals: calls, cut: 10 }
     assert SubmissionReview.sign_off(@submission.reload, admin, proposed_at: @submission.proposed_at, edits:).save
     assert_equal 10, @submission.reload.internal_deflated_minutes
-    assert_match "the internal cut (was none)", @submission.project.reviewer_notes.last.body
+    assert_match "the internal deflation (was none)", @submission.project.reviewer_notes.last.body
 
     @submission = submit_design(projects(:unlinked))
     @journals = SubmissionReview.journals_for(@submission).order(:created_at, :id).to_a
