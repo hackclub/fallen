@@ -5,8 +5,6 @@
 # was cut and why, and who signed it off. It ends on the line that leads into the part staff write by hand in Airtable
 # ("Manual Justification": why the hours fit Unified, and similar projects there).
 module YswsJustification
-  JOURNALING_RULES = "https://hwdocs.hackclub.dev/journaling/"
-
   module_function
 
   def render(submission, first_name:, commits: Github.commit_range(submission.repo_url, submission.commit_sha))
@@ -31,7 +29,7 @@ module YswsJustification
         commits ? "The repository has commits from #{day(commits.first)} to #{day(commits.last)}: #{commits_url(submission.repo_url)}" : "The repository: #{submission.repo_url}"
       ].compact.join(" "),
       [
-        "It was approved on #{moment(submission.decided_at)} by #{submission.reviewer&.display_name || "a reviewer"}, who read, audited and inspected every single journal against the repo and our journaling rules (#{JOURNALING_RULES}), and checked the design against what a finished, buildable project needs (#{url_helpers.docs_url(page: "submitting", host:)}).",
+        "It was approved on #{moment(submission.decided_at)} by #{submission.reviewer&.display_name || "a reviewer"}, who read, audited and inspected every single journal against the repo and our journaling rules (#{url_helpers.docs_url(page: "journaling", host:)}), and checked the design against what a finished, buildable project needs (#{url_helpers.docs_url(page: "submitting", host:)}).",
         ("It then went through a second sign-off by #{signer.display_name}." if second)
       ].compact.join(" "),
       "What was built:\n#{project.description.to_s.strip.presence || project.title}",

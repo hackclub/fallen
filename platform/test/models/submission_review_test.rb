@@ -381,6 +381,7 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     assert_match "0.5h was deflated", text
     assert_match "Idle or AFK time: Long gap mid-session", text
     assert_match "The repository: #{@submission.repo_url}", text
+    assert_match "our journaling rules (http://localhost:3000/docs/journaling)", text
     assert_match "staff member #{admin.display_name.split.first},", text
   end
 
