@@ -9,27 +9,19 @@ export interface CommunityEvent {
 }
 
 export const events: CommunityEvent[] = [
-  { start: '2026-11-23T18:00-05:00', end: '2026-11-23T19:30-05:00', title: 'Game sesh', host: 'Qweezi' },
-  { start: '2026-11-24T12:00-05:00', end: '2026-11-24T13:30-05:00', title: 'Game sesh', host: 'Ayush' },
-  { start: '2026-11-24T16:00-05:00', end: '2026-11-24T17:00-05:00', title: 'Review lock in', host: 'sophia' },
+  { start: '2026-11-30T18:00-05:00', end: '2026-11-30T19:30-05:00', title: 'Game sesh', host: 'Qweezi' },
+  { start: '2026-11-30T22:00-05:00', end: '2026-11-30T23:00-05:00', title: 'Review lock in', host: 'sophia' },
+  { start: '2026-12-01T12:00-05:00', end: '2026-12-01T13:30-05:00', title: 'Game sesh', host: 'Ayush' },
+  { start: '2026-12-02T12:00-05:00', end: '2026-12-02T13:30-05:00', title: 'Yap time', host: 'Ayush' },
   {
-    start: '2026-11-25T12:00-05:00',
-    end: '2026-11-25T13:30-05:00',
-    title: 'Yap time',
-    host: 'Rehan',
-  },
-  { start: '2026-11-25T16:00-05:00', end: '2026-11-25T17:00-05:00', title: 'Review lock in', host: 'sophia' },
-
-  {
-    start: '2026-11-26T19:00-05:00',
-    end: '2026-11-26T22:00-05:00',
+    start: '2026-12-03T17:00-05:00',
+    end: '2026-12-03T22:00-05:00',
     title: 'Hardware help',
     host: 'santiagocuenta112az',
   },
-  { start: '2026-11-27T21:00-05:00', end: '2026-11-27T22:30-05:00', title: 'Yap time', host: 'Qweezi' },
-
-  { start: '2026-11-28T12:00-05:00', end: '2026-11-28T13:30-05:00', title: 'Hardware help', host: 'Ayush' },
-  { start: '2026-11-28T23:00-05:00', end: '2026-11-28T00:00-05:00', title: 'Game sesh', host: 'Qweezi' },
-  // { start: '2026-11-22T12:00-05:00', end: '2026-11-22T13:30-05:00', title: 'Yap time', host: 'Rehan' },
-  { start: '2026-11-29T21:00-05:00', end: '2026-11-29T22:00-05:00', title: 'Review lock in', host: '' },
+  { start: '2026-12-04T21:00-05:00', end: '2026-12-04T22:30-05:00', title: 'Yap time', host: 'Qweezi' },
+  { start: '2026-12-05T12:00-05:00', end: '2026-12-05T13:30-05:00', title: 'Hardware help', host: 'DS010' },
+  { start: '2026-12-05T23:00-05:00', end: '2026-12-06T00:00-05:00', title: 'Game sesh', host: 'Qweezi' },
+  { start: '2026-12-06T12:00-05:00', end: '2026-12-06T13:30-05:00', title: 'Hardware help' },
+  { start: '2026-12-06T21:00-05:00', end: '2026-12-06T22:00-05:00', title: 'Game sesh', host: 'arsh' },
 ]
