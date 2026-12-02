@@ -2,54 +2,94 @@
 # again when it is sent (Submission.submit), so the popup can't be skipped. A failed check blocks; a warning is
 # shown to the person and to the reviewer. Built from what we already have (the RepoSnapshot, the journals), so it
 # never touches the network.
+#
+# Nobody is asked what their project has. A PCB file or gerbers in the repo means it has a PCB, a STEP, CAD source,
+# STL or Onshape link means it has 3D-modeled parts, and either one needs its source files. When the repo shows
+# neither, both are needed unless the person ticks that their project doesn't have one (`without`), which the
+# reviewer sees.
 class SubmissionChecks
-  MADE_WITH = %w[pcb cad firmware].freeze
+  WAIVABLE = %w[pcb cad].freeze
+  # Checks read from the repository, which a re-check (Submission#recheck_repo!) replaces.
+  REPO_KEYS = %w[repo readme readme_images pcb_source gerbers step cad_source firmware repo_bom design_files no_pcb no_cad].freeze
   PCB_SOURCE = /\.(?:kicad_pcb|kicad_sch|kicad_pro|brd|sch|pcbdoc|schdoc|prjpcb|epro|eprj|fzz|lch|dip)\z/i
   GERBERS = /gerber|\.(?:gbr|gtl|gbl|gto|gbo|gts|gbs|gko|gm1|drl|xln)\z/i
   STEP = /\.(?:step|stp)\z/i
   CAD_SOURCE = /\.(?:f3d|f3z|fcstd|scad|blend|sldprt|sldasm|ipt|iam|skp|3dm|shapr|onshape)\z/i
-  FIRMWARE = /\.(?:ino|c|cc|cpp|h|hpp|py|rs|go|zig|ts|js|uf2|hex|elf|toml|yaml|yml|json)\z/i
+  MESH = /\.(?:stl|3mf)\z/i
+  ONSHAPE = /cad\.onshape\.com/i
   # Parts the funding docs ask people to design rather than buy (docs/project-funding.mdx).
   READY_MADE = /\b(?:dev\s*(?:board|kit)|development\s*board|arduino|esp32[-\s]?(?:devkit|wroom[-\s]?devkit|c3[-\s]?super\s*mini)|nodemcu|wemos|d1\s*mini|raspberry\s*pi\s*pico|pico\s*w?\b|feather|xiao|breakout|module)\b/i
   IMAGE = /!\[[^\]]*\]\([^)]+\)|<img\b/i
   SELF_CLAIMED_SHARE = 0.5
 
-  # A detail with a doc names a page under /docs; the [bracketed] words in it link there.
-  Check = Data.define(:key, :label, :status, :detail, :doc)
+  # A detail with a doc names a page under /docs; the [bracketed] words in it link there. A failure with `waive` goes
+  # away when the person ticks that their project has no such part.
+  Check = Data.define(:key, :label, :status, :detail, :doc, :waive)
 
   def self.blocking?(checks) = checks.any? { |check| check["status"] == "fail" }
 
-  def initialize(project:, snapshot:, made_with:, screenshots:, items:, already_built: false)
+  def initialize(project:, snapshot:, screenshots:, items:, without: [], already_built: false, stale_ok: false)
     @already_built = already_built
     @project = project
     @snapshot = snapshot
-    @made_with = Array(made_with) & MADE_WITH
+    @without = Array(without).map(&:to_s) & WAIVABLE
     @screenshots = screenshots
     @items = items
+    @stale_ok = stale_ok
   end
 
-  def run
-    [ *repo_checks, screenshot_check, *(bom_checks unless @already_built), *journal_checks ].compact.map { |check| check.to_h.transform_keys(&:to_s) }
+  def run = as_json([ *repo_checks, screenshot_check, *(bom_checks unless @already_built), *journal_checks ])
+  def run_repo = as_json(repo_checks)
+
+  # What the project has, from its repo and what the person ticked (Submission#made_with).
+  def made_with
+    return [] unless @snapshot&.done?
+
+    @made_with ||= WAIVABLE.select { |kind| detected?(kind) || !@without.include?(kind) }
   end
 
   private
 
-  def check(key, label, ok, detail, level: "fail", doc: nil) = Check.new(key:, label:, status: ok ? "pass" : level, detail: ok ? nil : detail, doc: ok ? nil : doc)
+  def as_json(checks) = checks.compact.map { |check| check.to_h.compact.transform_keys(&:to_s) }
+
+  def check(key, label, ok, detail, level: "fail", doc: nil, waive: nil)
+    Check.new(key:, label:, status: ok ? "pass" : level, detail: ok ? nil : detail, doc: ok ? nil : doc, waive: ok ? nil : waive)
+  end
+
+  def detected?(kind)
+    paths = (@paths ||= @snapshot.paths)
+    case kind
+    when "pcb" then paths.any? { |p| p.match?(PCB_SOURCE) || p.match?(GERBERS) }
+    when "cad" then onshape? || paths.any? { |p| p.match?(STEP) || p.match?(CAD_SOURCE) || p.match?(MESH) }
+    end
+  end
+
+  def onshape? = @snapshot.readme.to_s.match?(ONSHAPE)
+
+  # Ticked as missing while the repo shows none: fine, but the reviewer should know.
+  def waived_checks
+    if WAIVABLE.none? { |kind| made_with.include?(kind) }
+      return [ check("design_files", "Has design files", false, "We couldn't find a PCB or any 3D-modeled parts in your repo. Fallen projects are hardware you designed, so add your design files.") ]
+    end
+
+    [ (check("no_pcb", "No PCB", false, "You said your project doesn't have a PCB.", level: "warn") unless made_with.include?("pcb")),
+      (check("no_cad", "No 3D-modeled parts", false, "You said your project doesn't have any 3D-modeled parts.", level: "warn") unless made_with.include?("cad")) ]
+  end
 
   def repo_checks
     unless @snapshot&.done?
       return [ check("repo", "Repository is public", false, @snapshot&.error || "Check your repository first") ]
     end
-    return [ check("repo", "Repository is up to date", false, "It was read over #{RepoSnapshot::FRESH_FOR.inspect} ago. Check it again.") ] unless @snapshot.fresh?
+    return [ check("repo", "Repository is up to date", false, "It was read over #{RepoSnapshot::FRESH_FOR.inspect} ago. Check it again.") ] unless @stale_ok || @snapshot.fresh?
 
     paths = @snapshot.paths
     [
       check("repo", "Repository is public", true, nil),
       check("readme", "Has a README", @snapshot.readme_path.present?, "Add a README.md that says what your project is, why you made it and how to use it."),
       (check("readme_images", "README has pictures", @snapshot.readme.to_s.match?(IMAGE), "Show your 3D model, PCB and schematic in the README.", level: "warn") if @snapshot.readme_path),
-      *(@made_with.include?("pcb") ? pcb_checks(paths) : []),
-      *(@made_with.include?("cad") ? cad_checks(paths) : []),
-      (check("firmware", "Firmware is in the repo", paths.any? { |p| p.match?(FIRMWARE) }, "Add your firmware's source code.") if @made_with.include?("firmware")),
+      *(made_with.include?("pcb") ? pcb_checks(paths) : []),
+      *(made_with.include?("cad") ? cad_checks(paths) : []),
+      *waived_checks,
       (check("repo_bom", "bom.csv is in the repo", @snapshot.bom_path.present? && @snapshot.bom_csv.present?,
         @snapshot.bom_path.present? ? "#{@snapshot.bom_path} in your repo is empty. Commit the parts list there too." : "Commit your bom.csv too, so the repo has everything.",
         level: "warn") unless @already_built)
@@ -57,14 +97,15 @@ class SubmissionChecks
   end
 
   def pcb_checks(paths)
-    [ check("pcb_source", "PCB source files", paths.any? { |p| p.match?(PCB_SOURCE) }, "Add your PCB project (for KiCad: .kicad_pro, .kicad_sch and .kicad_pcb)."),
+    [ check("pcb_source", "PCB source files", paths.any? { |p| p.match?(PCB_SOURCE) }, "Add your PCB project (for KiCad: .kicad_pro, .kicad_sch and .kicad_pcb).",
+        waive: ("pcb" unless detected?("pcb"))),
       check("gerbers", "Gerbers", paths.any? { |p| p.match?(GERBERS) }, "Add your gerbers (a gerbers.zip is fine) so it can be made.", level: "warn") ]
   end
 
   def cad_checks(paths)
-    onshape = @snapshot.readme.to_s.match?(/cad\.onshape\.com/i)
-    [ check("step", "STEP files", paths.any? { |p| p.match?(STEP) }, "Export a .step of each part you modeled."),
-      check("cad_source", "CAD source", onshape || paths.any? { |p| p.match?(CAD_SOURCE) }, "Add your CAD source file (.f3d, .FCStd...) or an Onshape link in the README.", level: "warn") ]
+    waive = "cad" unless detected?("cad")
+    [ check("step", "STEP files", paths.any? { |p| p.match?(STEP) }, "Export a .step of each part you modeled.", waive:),
+      check("cad_source", "CAD source", onshape? || paths.any? { |p| p.match?(CAD_SOURCE) }, "Add your CAD source files (.f3d, .FCStd...) or an Onshape link in the README.", waive:) ]
   end
 
   def screenshot_check = check("screenshot", "Screenshot", @screenshots.positive?, "Add a screenshot that shows off your design.")

@@ -146,7 +146,7 @@
       {
         submission: {
           snapshot_id: draft.snapshot?.id,
-          made_with: draft.madeWith,
+          without: draft.without,
           note: draft.note,
           used_ai: draft.usedAi,
           ai_usage: draft.usedAi ? draft.aiUsage : '',
@@ -238,7 +238,14 @@
         {:else if current.key === 'bom'}
           <BomStep bind:items={draft.items} bind:bomCsv={draft.bomCsv} snapshot={draft.snapshot} />
         {:else if current.key === 'checks'}
-          <ChecksStep projectId={project.id} {draft} bind:checks onFix={go} {refreshRepo} />
+          <ChecksStep
+            projectId={project.id}
+            {draft}
+            bind:checks
+            bind:without={draft.without}
+            onFix={go}
+            {refreshRepo}
+          />
         {:else}
           <SendStep
             bind:note={draft.note}

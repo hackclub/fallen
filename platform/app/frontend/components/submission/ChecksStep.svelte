@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import CheckDetail from '@/components/submission/CheckDetail.svelte'
-  import { runChecks, type Check, type SubmissionDraft } from '@/lib/submission'
+  import { runChecks, type Check, type SubmissionDraft, type Waivable } from '@/lib/submission'
 
   type Fixable = 'ready' | 'repo' | 'screenshots' | 'bom'
 
@@ -11,12 +11,14 @@
     projectId,
     draft,
     checks = $bindable(),
+    without = $bindable(),
     onFix,
     refreshRepo,
   }: {
     projectId: string
     draft: SubmissionDraft
     checks: Check[] | null
+    without: Waivable[]
     onFix: (step: Fixable) => void
     // Reads the same repository again; false when that didn't work.
     refreshRepo: () => Promise<boolean>
@@ -34,7 +36,7 @@
     gerbers: 'repo',
     step: 'repo',
     cad_source: 'repo',
-    firmware: 'repo',
+    design_files: 'repo',
     repo_bom: 'repo',
     screenshot: 'screenshots',
     bom: 'bom',
@@ -72,6 +74,22 @@
   const failed = $derived(sorted.filter((c) => c.status === 'fail').length)
   const warned = $derived(sorted.filter((c) => c.status === 'warn').length)
   let showPassed = $state(false)
+
+  // A PCB or 3D-modeled parts the repo shows no sign of can be ticked away; the reviewer sees that it was.
+  const WAIVE: Record<Waivable, string> = {
+    pcb: 'My project doesn’t have a PCB',
+    cad: 'My project doesn’t have any 3D-modeled parts',
+  }
+  const waivable = $derived(
+    (Object.keys(WAIVE) as Waivable[]).filter(
+      (kind) => without.includes(kind) || checks?.some((c) => c.status === 'fail' && c.waive === kind),
+    ),
+  )
+
+  function waive(kind: Waivable, on: boolean) {
+    without = on ? [...without, kind] : without.filter((k) => k !== kind)
+    void run()
+  }
 </script>
 
 {#if running && !checks}
@@ -137,6 +155,24 @@
       {/if}
     {/each}
   </ul>
+
+  {#if waivable.length}
+    <fieldset class="mt-4 rounded-xl border-2 border-dashed border-paper-rim px-3.5 py-3">
+      <legend class="px-1 text-xs text-ink-soft">Doesn’t apply to you?</legend>
+      {#each waivable as kind (kind)}
+        <label class="flex cursor-pointer items-start gap-2.5 py-1 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={without.includes(kind)}
+            disabled={running}
+            onchange={(e) => waive(kind, e.currentTarget.checked)}
+            class="mt-0.5 size-4 shrink-0 accent-[#1cb0f6]"
+          />
+          {WAIVE[kind]}
+        </label>
+      {/each}
+    </fieldset>
+  {/if}
 
   <div class="mt-3 flex justify-between text-xs">
     <button

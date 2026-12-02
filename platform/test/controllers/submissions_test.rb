@@ -10,7 +10,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
   end
 
   def params_for(snapshot, blob)
-    { submission: { snapshot_id: snapshot.public_id, made_with: %w[pcb], note: "", screenshots: [ blob.signed_id ], items: bom_rows } }
+    { submission: { snapshot_id: snapshot.public_id, without: %w[cad], note: "", screenshots: [ blob.signed_id ], items: bom_rows } }
   end
 
   def upload = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("png"), filename: "r.png", content_type: "image/png", metadata: { Journal::UPLOADER_KEY => users(:member).id })
@@ -93,7 +93,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     post bom_imports_path, params: { csv: "Part,Qty,Price,Link\nLED,3,$0.10,https://x.com\n" }, as: :json
     assert_equal [ "LED", 3, 30 ], response.parsed_body["items"].first.values_at("name", "quantity", "total_cents")
 
-    post project_submission_check_path(projects(:station)), params: { snapshot_id: read_snapshot(projects(:station)).public_id, made_with: %w[pcb], screenshots: 1, items: bom_rows }, as: :json
+    post project_submission_check_path(projects(:station)), params: { snapshot_id: read_snapshot(projects(:station)).public_id, without: %w[cad], screenshots: 1, items: bom_rows }, as: :json
     assert_equal [], response.parsed_body["checks"].select { it["status"] == "fail" }
   end
 

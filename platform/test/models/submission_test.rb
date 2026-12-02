@@ -125,13 +125,13 @@ class SubmissionTest < ActiveSupport::TestCase
     project.journals.kept.needing_hours.update_all(duration_minutes: 30)
     snapshot = read_snapshot(project)
 
-    failing = Submission.submit(project:, user: project.user, snapshot:, made_with: %w[cad], note: nil, items: bom_rows, screenshots: [])
+    failing = Submission.submit(project:, user: project.user, snapshot:, note: nil, items: bom_rows, screenshots: [])
     refute failing.persisted?
     assert_match "screenshot", failing.errors[:checks].join
     assert_match(/step/i, failing.errors[:checks].join)
 
     snapshot.update!(fetched_at: 3.hours.ago)
-    stale = Submission.submit(project:, user: project.user, snapshot:, made_with: [], note: nil, items: bom_rows, screenshots: [])
+    stale = Submission.submit(project:, user: project.user, snapshot:, note: nil, items: bom_rows, screenshots: [])
     assert stale.errors[:repo_url].any?
 
     assert submit_design(project).persisted?
@@ -141,7 +141,7 @@ class SubmissionTest < ActiveSupport::TestCase
 
   test "only the team submits, and a resubmission says what changed" do
     project = projects(:station)
-    outsider = Submission.submit(project:, user: users(:newcomer), snapshot: read_snapshot(project), made_with: [], note: nil, items: bom_rows, screenshots: [])
+    outsider = Submission.submit(project:, user: users(:newcomer), snapshot: read_snapshot(project), note: nil, items: bom_rows, screenshots: [])
     assert_match "Only people on the team", outsider.errors[:base].join
 
     first = submit_design(project)
@@ -150,12 +150,62 @@ class SubmissionTest < ActiveSupport::TestCase
     assert_match "what you changed", second.errors[:note].join
   end
 
+  test "the repo decides what's needed: STLs need STEP and CAD source however it's ticked" do
+    project = projects(:station)
+    snapshot = read_snapshot(project)
+    snapshot.update!(tree: %w[README.md case.stl].map { { "path" => it, "type" => "blob" } })
+    checks = SubmissionChecks.new(project:, snapshot:, without: %w[pcb cad], screenshots: 1, items: []).run.index_by { it["key"] }
+
+    assert_equal [ "fail", "fail" ], checks.values_at("step", "cad_source").pluck("status")
+    assert_nil checks["step"]["waive"]
+    assert_equal "warn", checks["no_pcb"]["status"]
+    refute checks.key?("pcb_source")
+  end
+
+  test "a repo with no design files needs them unless the person ticks they don't have one, and not both" do
+    project = projects(:station)
+    snapshot = read_snapshot(project)
+    snapshot.update!(tree: [ { "path" => "README.md", "type" => "blob" } ])
+    run = ->(without) { SubmissionChecks.new(project:, snapshot:, without:, screenshots: 1, items: []).run.index_by { it["key"] } }
+
+    checks = run.([])
+    assert_equal [ "pcb", "cad", "cad" ], checks.values_at("pcb_source", "step", "cad_source").pluck("waive")
+
+    checks = run.(%w[pcb])
+    refute checks.key?("pcb_source")
+    assert_equal "warn", checks["no_pcb"]["status"]
+    assert_equal "fail", checks["step"]["status"]
+
+    assert_equal "fail", run.(%w[pcb cad])["design_files"]["status"]
+  end
+
+  test "what the project has is kept from the repo and the ticks" do
+    submission = submit_design(projects(:station))
+
+    assert_equal %w[pcb], submission.made_with
+    assert_equal "warn", submission.checks.find { it["key"] == "no_cad" }["status"]
+  end
+
+  test "rechecking a waiting submission reads its repo again and keeps the other checks" do
+    submission = submit_design(projects(:station))
+    submission.update_columns(checks: submission.checks.reject { it["key"].in?(SubmissionChecks::REPO_KEYS) }, made_with: [])
+    submission.repo_snapshot.update!(fetched_at: 1.day.ago)
+    submission.recheck_repo!
+
+    keys = submission.reload.checks.pluck("key")
+    assert_includes keys, "pcb_source"
+    assert_includes keys, "journals"
+    assert_not_includes keys, "step"
+    assert_not_includes keys, "no_cad"
+    assert_equal %w[pcb], submission.made_with
+  end
+
   test "an empty bom.csv in the repo is a warning, not a pass" do
     project = projects(:station)
     project.journals.kept.needing_hours.update_all(duration_minutes: 30)
     snapshot = read_snapshot(project)
     snapshot.update!(bom_csv: "")
-    check = SubmissionChecks.new(project:, snapshot:, made_with: [], screenshots: 1, items: bom_rows.map { BomItem.new(it) }).run.find { it["key"] == "repo_bom" }
+    check = SubmissionChecks.new(project:, snapshot:, without: %w[cad], screenshots: 1, items: bom_rows.map { BomItem.new(it) }).run.find { it["key"] == "repo_bom" }
 
     assert_equal "warn", check["status"]
     assert_match "is empty", check["detail"]
@@ -164,7 +214,7 @@ class SubmissionTest < ActiveSupport::TestCase
   test "a project with no journal hours fails with a link to the start-here docs, sent without the link brackets" do
     project = projects(:station)
     project.journals.kept.update_all(discarded_at: Time.current)
-    check = SubmissionChecks.new(project:, snapshot: read_snapshot(project), made_with: [], screenshots: 1, items: bom_rows.map { BomItem.new(it) }).run.find { it["key"] == "journals" }
+    check = SubmissionChecks.new(project:, snapshot: read_snapshot(project), without: %w[cad], screenshots: 1, items: bom_rows.map { BomItem.new(it) }).run.find { it["key"] == "journals" }
 
     assert_equal [ "fail", "start-here" ], check.values_at("status", "doc")
     assert_match "[here]", check["detail"]
@@ -178,7 +228,7 @@ class SubmissionTest < ActiveSupport::TestCase
     project = projects(:station)
     project.journals.kept.needing_hours.update_all(duration_minutes: 30)
     items = [ { kind: "part", name: "", quantity: 1, total_cents: 100, link: "javascript:alert(1)" } ]
-    submission = Submission.submit(project:, user: project.user, snapshot: read_snapshot(project), made_with: [], note: nil, items:, screenshots: [])
+    submission = Submission.submit(project:, user: project.user, snapshot: read_snapshot(project), note: nil, items:, screenshots: [])
 
     assert_match "row 1", submission.errors[:bom_items].join
   end
@@ -187,7 +237,7 @@ class SubmissionTest < ActiveSupport::TestCase
     project = projects(:station)
     stranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("png"), filename: "x.png", content_type: "image/png", metadata: { Journal::UPLOADER_KEY => users(:newcomer).id })
     project.journals.kept.needing_hours.update_all(duration_minutes: 30)
-    submission = Submission.submit(project:, user: project.user, snapshot: read_snapshot(project), made_with: [], note: nil, items: bom_rows, screenshots: [ stranger.signed_id ])
+    submission = Submission.submit(project:, user: project.user, snapshot: read_snapshot(project), note: nil, items: bom_rows, screenshots: [ stranger.signed_id ], without: %w[cad])
 
     assert_match "uploaded for this project", submission.errors[:screenshots].join
   end

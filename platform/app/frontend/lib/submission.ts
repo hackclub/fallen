@@ -4,7 +4,8 @@ import type { RepoSnapshot } from '@/types'
 
 // What the submit popup keeps while someone fills it in, saved in their browser so closing it loses nothing. A
 // saved repository check may have gone stale; the server says so on send (RepoSnapshot::FRESH_FOR).
-export type MadeWith = 'pcb' | 'cad' | 'firmware'
+// Parts a project can say it doesn't have, when its repo shows none (SubmissionChecks::WAIVABLE).
+export type Waivable = 'pcb' | 'cad'
 export type BomKind = 'part' | 'shipping' | 'tax'
 
 export interface DraftItem {
@@ -27,7 +28,7 @@ export interface Screenshot {
 }
 
 export interface SubmissionDraft {
-  madeWith: MadeWith[]
+  without: Waivable[]
   ready: boolean[]
   repoUrl: string
   // The link as typed when it was last checked, so editing it asks for a new check.
@@ -52,13 +53,14 @@ export interface Check {
   status: 'pass' | 'warn' | 'fail'
   detail: string | null
   doc?: string | null
+  waive?: Waivable | null
 }
 
 export const MAX_SCREENSHOTS = 5
 export const MAX_ITEMS = 200
 
 export const emptyDraft = (repoUrl = ''): SubmissionDraft => ({
-  madeWith: [],
+  without: [],
   ready: [],
   repoUrl,
   checkedUrl: '',
@@ -255,7 +257,7 @@ export async function repoBom(snapshot: RepoSnapshot): Promise<{ items: DraftIte
 export async function runChecks(projectId: string, draft: SubmissionDraft): Promise<Check[]> {
   const data = await postJson<{ checks: Check[] }>(projectSubmissionCheck(projectId).url, {
     snapshot_id: draft.snapshot?.id,
-    made_with: draft.madeWith,
+    without: draft.without,
     screenshots: draft.screenshots.length,
     already_built: draft.alreadyBuilt,
     items: draft.alreadyBuilt ? [] : draft.items.map(itemPayload),
