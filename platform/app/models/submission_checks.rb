@@ -3,8 +3,9 @@
 # shown to the person and to the reviewer. Built from what we already have (the RepoSnapshot, the journals), so it
 # never touches the network.
 #
-# Nobody is asked what their project has. A PCB file or gerbers in the repo means it has a PCB, a STEP, CAD source,
-# STL or Onshape link means it has 3D-modeled parts, and either one needs its source files. When the repo shows
+# Nobody is asked what their project has. A PCB file or gerbers in the repo means it has a PCB, a CAD source, STL or
+# Onshape link means it has 3D-modeled parts, and either one needs its source files. A STEP only counts as modeled
+# parts when there's no PCB, since EDA tools export one of the board. When the repo shows
 # neither, both are needed unless the person ticks that their project doesn't have one (`without`), which the
 # reviewer sees.
 class SubmissionChecks
@@ -60,7 +61,7 @@ class SubmissionChecks
     paths = (@paths ||= @snapshot.paths)
     case kind
     when "pcb" then paths.any? { |p| p.match?(PCB_SOURCE) || p.match?(GERBERS) }
-    when "cad" then onshape? || paths.any? { |p| p.match?(STEP) || p.match?(CAD_SOURCE) || p.match?(MESH) }
+    when "cad" then onshape? || paths.any? { |p| p.match?(CAD_SOURCE) || p.match?(MESH) || (p.match?(STEP) && !detected?("pcb")) }
     end
   end
 

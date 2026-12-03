@@ -171,6 +171,23 @@ class SubmissionTest < ActiveSupport::TestCase
     assert_equal "pass", checks["pcb_source"]["status"]
   end
 
+  test "a STEP of the board doesn't make a PCB project need CAD source" do
+    project = projects(:station)
+    snapshot = read_snapshot(project)
+    snapshot.update!(tree: [ "README.md", "hw/board.kicad_pcb", "hw/board.step", "hw/gerbers.zip" ].map { { "path" => it, "type" => "blob" } })
+    run = ->(without) { SubmissionChecks.new(project:, snapshot:, without:, screenshots: 1, items: []) }
+
+    assert_equal "cad", run.([]).run.index_by { it["key"] }["cad_source"]["waive"]
+    checker = run.(%w[cad])
+    checks = checker.run.index_by { it["key"] }
+    refute checks.key?("cad_source")
+    assert_equal "warn", checks["no_cad"]["status"]
+    assert_equal %w[pcb], checker.made_with
+
+    snapshot.update!(tree: [ "README.md", "case.step" ].map { { "path" => it, "type" => "blob" } })
+    assert_nil run.([]).run.index_by { it["key"] }["cad_source"]["waive"]
+  end
+
   test "a repo with no design files needs them unless the person ticks they don't have one, and not both" do
     project = projects(:station)
     snapshot = read_snapshot(project)
