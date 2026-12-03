@@ -114,7 +114,7 @@
 </Link>
 
 <div class="flex flex-wrap items-center gap-4">
-  <img src={user.avatar} alt="" class="size-14 rounded-full bg-muted object-cover" />
+  <img width="56" height="56" src={user.avatar} alt="" class="size-14 rounded-full bg-muted object-cover" />
   <div class="min-w-0">
     <div class="flex items-center gap-2">
       <h1 class="text-2xl font-semibold tracking-tight">{user.display_name}</h1>
@@ -241,31 +241,28 @@
   {#if streak}<StreakCard {user} {streak} canAdjust={can.streak} blocked={streak_blocked} />{/if}
 </Deferred>
 
-<!-- The day a journal counts for follows the timezone, so changes are limited and kept (User#change_timezone). -->
-<Deferred data="timezone_changes">
-  {#snippet fallback()}{/snippet}
-  {#if timezone_changes?.length}
-    <Card.Root class="mt-6">
-      <Card.Header>
-        <Card.Title>Timezone changes</Card.Title>
-        <Card.Description
-          >The latest first. A refused change came too soon after the last one.</Card.Description
-        >
-      </Card.Header>
-      <Card.Content>
-        <ul class="space-y-2 text-sm">
-          {#each timezone_changes as change (change.created_at + change.to)}
-            <li class="flex flex-wrap items-center gap-2">
-              <span class="text-muted-foreground tabular-nums">{formatDateTime(change.created_at)}</span>
-              <span>{change.from} → {change.to}</span>
-              {#if change.refused}<Badge variant="destructive" class="text-[10px]">Refused</Badge>{/if}
-            </li>
-          {/each}
-        </ul>
-      </Card.Content>
-    </Card.Root>
-  {/if}
-</Deferred>
+<!-- The day a journal counts for follows the timezone, so changes are limited and kept (User#change_timezone).
+     Most people have none, so there's no placeholder: skullet would draw lines for a card that usually never comes. -->
+{#if timezone_changes?.length}
+  <Card.Root class="mt-6">
+    <Card.Header>
+      <Card.Title>Timezone changes</Card.Title>
+      <Card.Description>The latest first. A refused change came too soon after the last one.</Card.Description
+      >
+    </Card.Header>
+    <Card.Content>
+      <ul class="space-y-2 text-sm">
+        {#each timezone_changes as change (change.created_at + change.to)}
+          <li class="flex flex-wrap items-center gap-2">
+            <span class="text-muted-foreground tabular-nums">{formatDateTime(change.created_at)}</span>
+            <span>{change.from} → {change.to}</span>
+            {#if change.refused}<Badge variant="destructive" class="text-[10px]">Refused</Badge>{/if}
+          </li>
+        {/each}
+      </ul>
+    </Card.Content>
+  </Card.Root>
+{/if}
 
 <h2 class="mt-8 mb-4 text-lg font-semibold tracking-tight">{user.display_name}'s projects</h2>
 <DataTable {columns} data={projects} noun="projects" />

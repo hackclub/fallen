@@ -17,6 +17,7 @@
   import { Input } from '@/components/admin/ui/input'
   import { Label } from '@/components/admin/ui/label'
   import Deferred from '@/components/Deferred.svelte'
+  import SwapLabel from '@/components/admin/SwapLabel.svelte'
   import Skeleton from '@/components/Skeleton.svelte'
   import * as ToggleGroup from '@/components/admin/ui/toggle-group'
   import { csrfToken } from '@/lib/csrf'
@@ -274,7 +275,10 @@
         class="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs break-all whitespace-pre-wrap">{command}</pre>
       <Dialog.Footer>
         <Button variant="outline" onclick={copy}>
-          {#if copied}<Check data-icon="inline-start" /> Copied{:else}<Copy data-icon="inline-start" /> Copy{/if}
+          <SwapLabel on={copied}>
+            {#snippet active()}<Check data-icon="inline-start" /> Copied{/snippet}
+            {#snippet idle()}<Copy data-icon="inline-start" /> Copy{/snippet}
+          </SwapLabel>
         </Button>
         <Button onclick={() => closeCreate(false)}>Done</Button>
       </Dialog.Footer>

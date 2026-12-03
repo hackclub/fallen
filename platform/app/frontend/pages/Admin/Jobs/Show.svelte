@@ -9,6 +9,7 @@
   import Check from '@lucide/svelte/icons/check'
   import Copy from '@lucide/svelte/icons/copy'
   import JobActions from '@/components/admin/jobs/JobActions.svelte'
+  import SwapLabel from '@/components/admin/SwapLabel.svelte'
   import { Badge } from '@/components/admin/ui/badge'
   import { Button } from '@/components/admin/ui/button'
   import * as Card from '@/components/admin/ui/card'
@@ -127,9 +128,10 @@
           onclick={() =>
             copy('error', `${job.error?.exception_class}: ${job.error_message}\n${job.backtrace.join('\n')}`)}
         >
-          {#if copied === 'error'}<Check data-icon="inline-start" /> Copied{:else}<Copy
-              data-icon="inline-start"
-            /> Copy{/if}
+          <SwapLabel on={copied === 'error'}>
+            {#snippet active()}<Check data-icon="inline-start" /> Copied{/snippet}
+            {#snippet idle()}<Copy data-icon="inline-start" /> Copy{/snippet}
+          </SwapLabel>
         </Button>
       </Card.Action>
     </Card.Header>
@@ -188,9 +190,10 @@
       <Card.Description>Records show as Model#id.</Card.Description>
       <Card.Action>
         <Button variant="ghost" size="sm" onclick={() => copy('arguments', job.arguments_json)}>
-          {#if copied === 'arguments'}<Check data-icon="inline-start" /> Copied{:else}<Copy
-              data-icon="inline-start"
-            /> Copy{/if}
+          <SwapLabel on={copied === 'arguments'}>
+            {#snippet active()}<Check data-icon="inline-start" /> Copied{/snippet}
+            {#snippet idle()}<Copy data-icon="inline-start" /> Copy{/snippet}
+          </SwapLabel>
         </Button>
       </Card.Action>
     </Card.Header>

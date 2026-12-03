@@ -118,13 +118,21 @@
     </DropdownMenu.Content>
   </DropdownMenu.Root>
 
-  {#if status === 'failed' && failedCount}
+  <!-- On the tab from the start and disabled while there's nothing to act on, rather than appearing when the count
+       arrives and pushing the queue filter across under the pointer -->
+  {#if status === 'failed'}
     <div class="ml-auto flex items-center gap-2">
-      <Button variant="outline" size="sm" onclick={() => (bulk = 'retry')}>
+      <Button variant="outline" size="sm" disabled={!failedCount} onclick={() => (bulk = 'retry')}>
         <RotateCcw data-icon="inline-start" />
         Retry {filtered ? 'matching' : 'all'}
       </Button>
-      <Button variant="outline" size="sm" class="hover:text-destructive" onclick={() => (bulk = 'discard')}>
+      <Button
+        variant="outline"
+        size="sm"
+        class="hover:text-destructive"
+        disabled={!failedCount}
+        onclick={() => (bulk = 'discard')}
+      >
         <Trash2 data-icon="inline-start" />
         Discard {filtered ? 'matching' : 'all'}
       </Button>

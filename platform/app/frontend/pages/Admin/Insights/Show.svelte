@@ -206,7 +206,13 @@
 
 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
   {#each tiles as tile (tile.label)}
-    <StatTile label={tile.label} value={tile.value} hint={tile.hint} tone={tile.tone} />
+    <StatTile
+      label={tile.label}
+      value={tile.value}
+      hint={tile.hint}
+      hinted={'hint' in tile}
+      tone={tile.tone}
+    />
   {/each}
 </div>
 

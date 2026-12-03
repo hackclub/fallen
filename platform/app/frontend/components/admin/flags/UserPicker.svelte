@@ -77,7 +77,13 @@
         {/if}
         {#each results as user (user.id)}
           <Command.Item value={user.id} onSelect={() => pick(user)} class="gap-2.5">
-            <img src={user.avatar} alt="" class="size-6 shrink-0 rounded-full bg-muted object-cover" />
+            <img
+              width="24"
+              height="24"
+              src={user.avatar}
+              alt=""
+              class="size-6 shrink-0 rounded-full bg-muted object-cover"
+            />
             <span class="min-w-0">
               <span class="block truncate text-sm">{user.name}</span>
               <span class="block truncate text-xs text-muted-foreground">{user.email}</span>

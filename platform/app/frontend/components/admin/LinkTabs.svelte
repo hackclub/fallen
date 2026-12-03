@@ -33,7 +33,11 @@
               : 'border-transparent text-muted-foreground hover:text-foreground',
           ]}
         >
-          {tab.label}
+          <!-- as wide as the label in the active tab's weight, so switching tabs doesn't nudge the ones after it -->
+          <span class="inline-grid">
+            <span class="col-start-1 row-start-1">{tab.label}</span>
+            <span class="invisible col-start-1 row-start-1 font-medium" aria-hidden="true">{tab.label}</span>
+          </span>
           {@render badge?.(tab.value)}
         </Link>
       {/if}

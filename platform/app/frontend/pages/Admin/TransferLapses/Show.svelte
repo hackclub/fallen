@@ -242,7 +242,12 @@
               <div class="mt-3 flex flex-wrap gap-2">
                 {#each entry.images as image (image)}
                   <a href={image} target="_blank" rel="noreferrer">
-                    <img src={image} alt="" loading="lazy" class="h-28 rounded-md border object-cover" />
+                    <img
+                      src={image}
+                      alt=""
+                      loading="lazy"
+                      class="aspect-4/3 h-28 rounded-md border object-cover"
+                    />
                   </a>
                 {/each}
               </div>

@@ -146,6 +146,8 @@
                   {#each flag.actors.slice(0, 4) as actor (actor.id)}
                     {#if actor.avatar}
                       <img
+                        width="16"
+                        height="16"
                         src={actor.avatar}
                         alt={actor.name ?? actor.id}
                         title={actor.name ?? actor.id}

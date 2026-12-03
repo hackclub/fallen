@@ -9,7 +9,7 @@
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
-  import Morph from '@/components/admin/Morph.svelte'
+  import TabCount from '@/components/admin/TabCount.svelte'
   import UserCell from '@/components/admin/UserCell.svelte'
   import IncidentDialog from '@/components/admin/streaks/IncidentDialog.svelte'
   import RestoreLink from '@/components/admin/streaks/RestoreLink.svelte'
@@ -139,14 +139,12 @@
 
 <LinkTabs {tabs} active={tab} class="mb-4">
   {#snippet badge(value)}
-    {@const count = value === 'broken' ? counts?.broken : value === 'incidents' ? counts?.incidents : null}
-    {#if count}
-      <span
-        class={[
-          'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums',
-          value === 'broken' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-        ]}><Morph text={count} /></span
-      >
+    {#if value === 'broken' || value === 'incidents'}
+      <TabCount
+        count={counts?.[value]}
+        morph
+        class={value === 'broken' ? 'bg-primary text-primary-foreground' : undefined}
+      />
     {/if}
   {/snippet}
 </LinkTabs>

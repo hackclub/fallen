@@ -200,7 +200,7 @@
 
 <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
   {#each rangeTiles as tile (tile.label)}
-    <StatTile label={tile.label} value={tile.value} hint={tile.hint} />
+    <StatTile label={tile.label} value={tile.value} hint={tile.hint} hinted={'hint' in tile} />
   {/each}
 </div>
 
@@ -306,7 +306,7 @@
   <Card.Content>
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {#each aiTiles as tile (tile.label)}
-        <StatTile label={tile.label} value={tile.value} hint={tile.hint} />
+        <StatTile label={tile.label} value={tile.value} hint={tile.hint} hinted={'hint' in tile} />
       {/each}
     </div>
     <div class="mt-4">

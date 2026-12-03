@@ -12,6 +12,7 @@
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import EmptyState from '@/components/admin/EmptyState.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
+  import TabCount from '@/components/admin/TabCount.svelte'
   import JobsToolbar from '@/components/admin/jobs/JobsToolbar.svelte'
   import QueuesTable from '@/components/admin/jobs/QueuesTable.svelte'
   import RecurringTable from '@/components/admin/jobs/RecurringTable.svelte'
@@ -132,17 +133,11 @@
 
 <LinkTabs {tabs} active={status} class="mb-4">
   {#snippet badge(value)}
-    {@const count = counts?.[value as JobStatus]}
-    {#if count}
-      <span
-        class={[
-          'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums',
-          value === 'failed' ? 'bg-destructive text-white' : 'bg-muted text-muted-foreground',
-        ]}
-      >
-        {formatCount(count, { compact: true })}
-      </span>
-    {/if}
+    <TabCount
+      count={counts?.[value as JobStatus]}
+      format={(n) => formatCount(n, { compact: true })}
+      class={value === 'failed' ? 'bg-destructive text-white' : undefined}
+    />
   {/snippet}
 </LinkTabs>
 

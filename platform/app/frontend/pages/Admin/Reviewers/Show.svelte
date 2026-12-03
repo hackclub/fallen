@@ -38,7 +38,13 @@
 {/snippet}
 
 {#snippet person(reviewer: AdminReviewer)}
-  <img src={reviewer.avatar} alt="" class="size-7 shrink-0 rounded-full bg-muted object-cover" />
+  <img
+    width="28"
+    height="28"
+    src={reviewer.avatar}
+    alt=""
+    class="size-7 shrink-0 rounded-full bg-muted object-cover"
+  />
   {reviewer.name}
 {/snippet}
 

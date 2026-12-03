@@ -493,7 +493,11 @@
                 {#if journal.images.some((image) => journal.body.includes(image.id))}
                   <div class="flex flex-wrap gap-2">
                     {#each journal.images.filter( (image) => journal.body.includes(image.id) ) as image (image.id)}
-                      <img src={image.url} alt={image.filename} class="h-20 rounded-md border object-cover" />
+                      <img
+                        src={image.url}
+                        alt={image.filename}
+                        class="aspect-4/3 h-20 rounded-md border object-cover"
+                      />
                     {/each}
                   </div>
                 {/if}
@@ -653,7 +657,12 @@
               <div class="mt-3 flex flex-wrap gap-2">
                 {#each entry.images as image (image)}
                   <a href={image} target="_blank" rel="noreferrer">
-                    <img src={image} alt="" loading="lazy" class="h-28 rounded-md border object-cover" />
+                    <img
+                      src={image}
+                      alt=""
+                      loading="lazy"
+                      class="aspect-4/3 h-28 rounded-md border object-cover"
+                    />
                   </a>
                 {/each}
               </div>

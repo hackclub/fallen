@@ -1,5 +1,6 @@
 <script lang="ts">
   import { router } from '@inertiajs/svelte'
+  import SwapLabel from '@/components/admin/SwapLabel.svelte'
   import Loader from '@lucide/svelte/icons/loader'
   import Send from '@lucide/svelte/icons/send'
   import { Button } from '@/components/admin/ui/button'
@@ -282,7 +283,10 @@
             {#if editError}<p class="text-xs text-red-600">{editError}</p>{/if}
             <div class="flex items-center gap-2">
               <Button size="sm" class="cursor-pointer" disabled={saving} onclick={saveEdit}
-                >{saving ? 'Saving...' : 'Save'}</Button
+                ><SwapLabel on={saving}>
+                  {#snippet active()}Saving...{/snippet}
+                  {#snippet idle()}Save{/snippet}
+                </SwapLabel></Button
               >
               <Button
                 size="sm"

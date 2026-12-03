@@ -8,6 +8,7 @@
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import FunnelChart from '@/components/admin/FunnelChart.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
+  import TabCount from '@/components/admin/TabCount.svelte'
   import CardTitle from '@/components/admin/qualifying/CardTitle.svelte'
   import OnTrackCard from '@/components/admin/qualifying/OnTrackCard.svelte'
   import SpreadCard from '@/components/admin/qualifying/SpreadCard.svelte'
@@ -132,7 +133,7 @@
     not_started: STATUSES.not_started.label,
   }
   const tabCount = (value: Tab) =>
-    value === 'recently_inactive' ? summary?.[value] : summary?.statuses[value]?.all
+    summary && (value === 'recently_inactive' ? summary[value] : (summary.statuses[value]?.all ?? 0))
   const tabs = (Object.keys(TAB_LABELS) as Tab[]).map((value) => ({
     value,
     label: TAB_LABELS[value],
@@ -227,13 +228,7 @@
 
 <LinkTabs {tabs} active={tab} class="mb-4">
   {#snippet badge(value)}
-    {@const n = tabCount(value as Tab)}
-    {#if n}
-      <span
-        class="rounded-full bg-muted px-1.5 py-0.5 text-[10px] leading-none font-medium text-muted-foreground tabular-nums"
-        >{formatCount(n)}</span
-      >
-    {/if}
+    <TabCount count={tabCount(value as Tab)} format={formatCount} />
   {/snippet}
 </LinkTabs>
 

@@ -9,8 +9,8 @@
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
+  import TabCount from '@/components/admin/TabCount.svelte'
   import ListToolbar from '@/components/admin/ListToolbar.svelte'
-  import Morph from '@/components/admin/Morph.svelte'
   import { Button } from '@/components/admin/ui/button'
   import { renderComponent } from '@/components/admin/ui/data-table'
   import Deferred from '@/components/Deferred.svelte'
@@ -139,26 +139,25 @@
 <svelte:head><title>Design review · Fallen Admin</title></svelte:head>
 
 <div>
-  <div class="mb-6 flex flex-wrap items-end gap-4">
-    <div class="min-w-0 flex-1">
-      <h1 class="text-2xl font-semibold tracking-tight">Design review</h1>
-      <p class="text-sm text-muted-foreground">
-        {#if counts}
-          {counts.queue} waiting{#if counts.oldest}, the oldest for {timeAgo(counts.oldest).replace(
-              ' ago',
-              '',
-            )}{/if}.
-        {:else}
-          &nbsp;
-        {/if}
-      </p>
-    </div>
+  <!-- The counts come in late, so the line under the heading spans the page on a phone and keeps its height -->
+  <div class="mb-6 grid grid-cols-[1fr_auto] items-end gap-x-4">
+    <h1 class="min-w-0 text-2xl font-semibold tracking-tight">Design review</h1>
+    <p class="col-span-2 row-start-2 min-h-lh text-sm text-muted-foreground sm:col-span-1">
+      {#if counts}
+        {counts.queue} waiting{#if counts.oldest}, the oldest for {timeAgo(counts.oldest).replace(
+            ' ago',
+            '',
+          )}{/if}.
+      {:else}
+        &nbsp;
+      {/if}
+    </p>
     {#if tab === 'sign_off' && shared().auth.user?.is_admin}
-      <Button size="lg" href={adminSignOffs.index().url} class="px-4">
+      <Button size="lg" href={adminSignOffs.index().url} class="col-start-2 row-start-1 px-4 sm:row-span-2">
         <Play data-icon="inline-start" /> Sign off
       </Button>
     {:else}
-      <Button size="lg" href={reviewNext().url} class="px-4">
+      <Button size="lg" href={reviewNext().url} class="col-start-2 row-start-1 px-4 sm:row-span-2">
         <Play data-icon="inline-start" /> Start reviewing
       </Button>
     {/if}
@@ -166,20 +165,18 @@
 
   <LinkTabs {tabs} active={tab} class="mb-4">
     {#snippet badge(value)}
-      {@const count = counts?.[value as 'queue' | 'sign_off' | 'flagged' | 'mine']}
-      {#if count && value !== 'decided'}
-        <span
-          class={[
-            'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums',
-            value === 'queue'
-              ? 'bg-primary text-primary-foreground'
-              : value === 'flagged'
-                ? 'bg-red-500 text-white'
-                : value === 'sign_off'
-                  ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
-                  : 'bg-muted text-muted-foreground',
-          ]}><Morph text={count} /></span
-        >
+      {#if value !== 'decided'}
+        <TabCount
+          count={counts?.[value as 'queue' | 'sign_off' | 'flagged' | 'mine']}
+          morph
+          class={value === 'queue'
+            ? 'bg-primary text-primary-foreground'
+            : value === 'flagged'
+              ? 'bg-red-500 text-white'
+              : value === 'sign_off'
+                ? 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+                : undefined}
+        />
       {/if}
     {/snippet}
   </LinkTabs>

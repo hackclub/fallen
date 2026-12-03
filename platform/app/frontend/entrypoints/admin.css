@@ -103,12 +103,46 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-geist: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-geist: 'Geist Variable', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Arial (or its metric twins on Linux) scaled to Geist's metrics, so text laid out before Geist arrives keeps its
+   width and line breaks when it swaps in. size-adjust is how much wider Geist set the admin pages' own text than
+   Arial did, at weights 400 to 600 (Capsize's letter-frequency average guessed 104.8% and overshot); the ascent and
+   descent are Geist's (1005 and 295 per 1000) divided by it. Measure again if the Geist version changes. */
+@font-face {
+  font-family: 'Geist Fallback';
+  font-weight: 400;
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'),
+    local('Arimo Regular'), local('Arimo-Regular');
+  ascent-override: 98.74%;
+  descent-override: 28.98%;
+  line-gap-override: 0%;
+  size-adjust: 101.78%;
+}
+@font-face {
+  font-family: 'Geist Fallback';
+  font-weight: 700;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'),
+    local('Arimo Bold'), local('Arimo-Bold');
+  ascent-override: 98.74%;
+  descent-override: 28.98%;
+  line-gap-override: 0%;
+  size-adjust: 101.78%;
 }
 
 /* Same as Tailwind's default radii, so rounded-* outside admin is unchanged. */
 :root {
   --radius: 0.5rem;
+}
+
+/* Room for a classic scrollbar (Windows, or macOS set to always show them) from the first paint, so a page doesn't
+   narrow by its width when deferred data makes it long enough to scroll. bits-ui's scroll lock sees this and leaves
+   the body's padding alone when a dialog opens. */
+html:has(.admin) {
+  scrollbar-gutter: stable;
 }
 
 .admin {

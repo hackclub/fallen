@@ -9,7 +9,7 @@
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
-  import Morph from '@/components/admin/Morph.svelte'
+  import TabCount from '@/components/admin/TabCount.svelte'
   import { Button } from '@/components/admin/ui/button'
   import { Input } from '@/components/admin/ui/input'
   import { renderComponent } from '@/components/admin/ui/data-table'
@@ -162,26 +162,27 @@
 <svelte:head><title>Journal review · Fallen Admin</title></svelte:head>
 
 <div>
-  <div class="mb-6 flex flex-wrap items-end gap-4">
-    <div class="min-w-0 flex-1">
-      <h1 class="text-2xl font-semibold tracking-tight">Journal review</h1>
-      <p class="text-sm text-muted-foreground">
-        {#if counts}
-          {counts.queue} waiting{#if counts.oldest}, the oldest for {timeAgo(counts.oldest).replace(
-              ' ago',
-              '',
-            )}{/if}.
-          {#if counts.reviewed_recently && counts.average_wait_seconds != null}
-            Last 7 days: {counts.reviewed_recently} reviewed, after waiting {wait(
-              counts.average_wait_seconds,
-            )} on average.
-          {/if}
-        {:else}
-          &nbsp;
+  <!-- The counts come in late, so the line under the heading spans the page on a phone and keeps the height the
+       longest version of it takes at each width -->
+  <div class="mb-6 grid grid-cols-[1fr_auto] items-end gap-x-4">
+    <h1 class="min-w-0 text-2xl font-semibold tracking-tight">Journal review</h1>
+    <p
+      class="col-span-2 row-start-2 min-h-[3lh] text-sm text-muted-foreground sm:col-span-1 sm:min-h-[2lh] lg:min-h-lh"
+    >
+      {#if counts}
+        {counts.queue} waiting{#if counts.oldest}, the oldest for {timeAgo(counts.oldest).replace(
+            ' ago',
+            '',
+          )}{/if}.
+        {#if counts.reviewed_recently && counts.average_wait_seconds != null}
+          Last 7 days: {counts.reviewed_recently} reviewed, after waiting {wait(counts.average_wait_seconds)} on
+          average.
         {/if}
-      </p>
-    </div>
-    <Button size="lg" href={journalReviewNext().url} class="px-4">
+      {:else}
+        &nbsp;
+      {/if}
+    </p>
+    <Button size="lg" href={journalReviewNext().url} class="col-start-2 row-start-1 px-4 sm:row-span-2">
       <Play data-icon="inline-start" /> Start reviewing
     </Button>
   </div>
@@ -200,14 +201,12 @@
 
   <LinkTabs {tabs} active={tab} class="mb-4">
     {#snippet badge(value)}
-      {@const count = badges[value] && counts ? counts[badges[value]] : 0}
-      {#if count}
-        <span
-          class={[
-            'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums',
-            value === 'queue' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-          ]}><Morph text={count} /></span
-        >
+      {#if badges[value]}
+        <TabCount
+          count={counts?.[badges[value]]}
+          morph
+          class={value === 'queue' ? 'bg-primary text-primary-foreground' : undefined}
+        />
       {/if}
     {/snippet}
   </LinkTabs>
@@ -215,7 +214,7 @@
   {#if tab === 'queue'}
     <div class="mb-4 flex flex-wrap gap-1.5">
       {#each [[null, 'All'], ...Object.entries(reasons)] as [value, label] (value ?? 'all')}
-        {@const count = value ? counts?.by_reason[value] : counts?.queue}
+        {@const count = counts && (value ? (counts.by_reason[value] ?? 0) : counts.queue)}
         <Link
           href={url(value ? { reason: value } : {})}
           preserveScroll
@@ -226,7 +225,10 @@
               : 'border-border text-muted-foreground hover:text-foreground',
           ]}
         >
-          {label}{#if count != null}<span class="ml-1 tabular-nums opacity-70">{count}</span>{/if}
+          {label}<!-- a digit's room while the counts load
+          --><span
+            class="ml-1 inline-block min-w-[1ch] tabular-nums opacity-70">{count ?? ''}</span
+          >
         </Link>
       {/each}
     </div>

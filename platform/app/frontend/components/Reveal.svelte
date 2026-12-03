@@ -8,12 +8,15 @@
   // draws a bone over each painted box in it (the <Skeleton> bars), shimmering on its own layer. Over about a screen
   // and a half skullet crossfades instead, and content already there on the first render shows at once.
   // The panes are skullet's wrapper divs, so put this where one block is expected, never among a grid's items.
+  // With an `id`, skullet remembers the content's shape (layout only, its text swapped for filler) in localStorage,
+  // and the next visit's skeleton takes that shape instead of `skeleton`'s, so a list of 3 doesn't load as 10 rows.
   let {
     loading,
     skeleton,
     children,
+    id,
     class: className,
-  }: { loading: boolean; skeleton?: Snippet; children: Snippet; class?: string } = $props()
+  }: { loading: boolean; skeleton?: Snippet; children: Snippet; id?: string; class?: string } = $props()
 
   // Content that came in over a skeleton has had its entrance, so a stagger-in inside it stays still (application.css)
   let swept = $state(untrack(() => loading))
@@ -35,6 +38,7 @@
     <Skeleton
       data={loading ? null : ('content' as const)}
       sample="skeleton"
+      {id}
       class={[className, swept && 'reveal-swept'].filter(Boolean).join(' ')}
     >
       {#snippet children(pane)}

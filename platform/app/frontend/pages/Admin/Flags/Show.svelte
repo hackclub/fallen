@@ -218,7 +218,13 @@
           {#each actors as actor (actor.id)}
             <li class="t-row-enter flex items-center gap-2.5 py-2">
               {#if actor.avatar}
-                <img src={actor.avatar} alt="" class="size-7 shrink-0 rounded-full bg-muted object-cover" />
+                <img
+                  width="28"
+                  height="28"
+                  src={actor.avatar}
+                  alt=""
+                  class="size-7 shrink-0 rounded-full bg-muted object-cover"
+                />
               {:else}
                 <span class="size-7 shrink-0 rounded-full bg-muted"></span>
               {/if}

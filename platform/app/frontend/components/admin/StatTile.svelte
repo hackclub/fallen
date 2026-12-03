@@ -4,17 +4,20 @@
   import * as Card from '@/components/admin/ui/card'
   import Skeleton from '@/components/Skeleton.svelte'
 
-  // A number on a card. `value` undefined shows a skeleton while a deferred prop loads.
+  // A number on a card. `value` undefined shows a skeleton while a deferred prop loads, with one for the hint line
+  // too when the tile has one (`hinted`), so the card doesn't grow when the hint comes with the number.
   let {
     label,
     value,
     hint,
+    hinted = false,
     tone = 'default',
     icon,
   }: {
     label: string
     value: string | number | undefined
     hint?: string
+    hinted?: boolean
     tone?: 'default' | 'bad' | 'warn' | 'good'
     icon?: Snippet
   } = $props()
@@ -40,6 +43,9 @@
         <Morph text={value} />
       {/if}
     </Card.Title>
-    {#if hint}<p class="text-xs text-muted-foreground">{hint}</p>{/if}
+    {#if hint}<p class="text-xs text-muted-foreground">{hint}</p>
+    {:else if hinted && value === undefined}<div class="flex h-4 items-center">
+        <Skeleton class="h-3 w-24 rounded-md" />
+      </div>{/if}
   </Card.Header>
 </Card.Root>

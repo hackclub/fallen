@@ -9,7 +9,7 @@
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
-  import Morph from '@/components/admin/Morph.svelte'
+  import TabCount from '@/components/admin/TabCount.svelte'
   import TransferCell from '@/components/admin/TransferCell.svelte'
   import TransferReachOut from '@/components/admin/TransferReachOut.svelte'
   import UserCell from '@/components/admin/UserCell.svelte'
@@ -141,14 +141,12 @@
 
 <LinkTabs {tabs} active={status} class="mb-4">
   {#snippet badge(value)}
-    {@const count = value === 'all' ? null : counts?.[value]}
-    {#if count}
-      <span
-        class={[
-          'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums',
-          value === 'pending' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-        ]}><Morph text={count} /></span
-      >
+    {#if value !== 'all'}
+      <TabCount
+        count={counts?.[value]}
+        morph
+        class={value === 'pending' ? 'bg-primary text-primary-foreground' : undefined}
+      />
     {/if}
   {/snippet}
 </LinkTabs>

@@ -13,17 +13,22 @@
 
 <div>
   <div class="overflow-hidden t-table">
-    <Table.Root>
+    <!-- fixed layout: in auto layout the bars' percentage widths feed back into the column widths, which settle a
+         frame after the first paint -->
+    <Table.Root class="table-fixed">
       <Table.Header>
         <Table.Row>
-          {#each headers as header (header)}<Table.Head>{header}</Table.Head>{/each}
+          <!-- the first column is usually the name, so it gets more room -->
+          {#each headers as header, c (header)}<Table.Head class={[c === 0 && 'w-2/5', 'truncate']}
+              >{header}</Table.Head
+            >{/each}
         </Table.Row>
       </Table.Header>
       <Table.Body>
         {#each { length: rows }, r (r)}
           <Table.Row>
             {#each headers as header, c (header)}
-              <Table.Cell>
+              <Table.Cell class="overflow-hidden">
                 {#if avatar && c === 0}
                   <div class="flex items-center gap-2.5">
                     <Skeleton class="size-7 shrink-0 rounded-full" />

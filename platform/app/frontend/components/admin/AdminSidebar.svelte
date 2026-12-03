@@ -151,7 +151,13 @@
   <div class="overflow-hidden border-t border-sidebar-border px-1.5 py-2">
     <div class="flex items-center gap-2 px-1 whitespace-nowrap">
       {#if user}
-        <img src={user.avatar} alt="" class="size-6 shrink-0 rounded-full bg-muted object-cover" />
+        <img
+          width="24"
+          height="24"
+          src={user.avatar}
+          alt=""
+          class="size-6 shrink-0 rounded-full bg-muted object-cover"
+        />
         {#if !collapsed}<span class="flex-1 truncate text-xs text-muted-foreground">{user.display_name}</span
           >{/if}
       {/if}
