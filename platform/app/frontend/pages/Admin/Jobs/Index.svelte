@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { usePoll } from '@inertiajs/svelte'
+  import { lastKnown } from '@/lib/lastKnown'
   import Link from '@/components/Link.svelte'
   import CircleCheck from '@lucide/svelte/icons/circle-check'
   import Gauge from '@lucide/svelte/icons/gauge'
@@ -39,7 +40,7 @@
     status,
     queue,
     query,
-    counts,
+    counts: freshCounts,
     queue_names,
     jobs,
     pagy,
@@ -58,6 +59,9 @@
     workers?: JobProcess[]
     recurring?: RecurringTask[]
   } = $props()
+
+  // What it was on the last visit until this visit's arrives, so the counts don't blank out on a tab switch
+  const counts = $derived(lastKnown('Admin/Jobs counts', freshCounts))
 
   const LIVE_KEY = 'admin-jobs-live'
   const tabs = [
@@ -133,11 +137,14 @@
 
 <LinkTabs {tabs} active={status} class="mb-4">
   {#snippet badge(value)}
-    <TabCount
-      count={counts?.[value as JobStatus]}
-      format={(n) => formatCount(n, { compact: true })}
-      class={value === 'failed' ? 'bg-destructive text-white' : undefined}
-    />
+    <!-- the queues, workers and recurring tabs have no count -->
+    {#if JOB_STATUSES.some((s) => s.value === value)}
+      <TabCount
+        count={counts?.[value as JobStatus]}
+        format={(n) => formatCount(n, { compact: true })}
+        class={value === 'failed' ? 'bg-destructive text-white' : undefined}
+      />
+    {/if}
   {/snippet}
 </LinkTabs>
 

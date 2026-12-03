@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import Link from '@/components/Link.svelte'
+  import { lastKnown } from '@/lib/lastKnown'
   import type { ColumnDef } from '@tanstack/table-core'
   import Megaphone from '@lucide/svelte/icons/megaphone'
   import DataTable from '@/components/admin/DataTable.svelte'
@@ -34,7 +35,7 @@
     tab,
     week,
     weeks,
-    counts,
+    counts: freshCounts,
     rows,
     pagy,
     can,
@@ -47,6 +48,9 @@
     pagy?: Pagy
     can: { create: boolean }
   } = $props()
+
+  // What it was on the last visit until this visit's arrives, so the counts don't blank out on a tab switch
+  const counts = $derived(lastKnown('Admin/Streaks counts', freshCounts))
 
   let creating = $state(false)
 
@@ -141,6 +145,7 @@
   {#snippet badge(value)}
     {#if value === 'broken' || value === 'incidents'}
       <TabCount
+        id="Admin/Streaks {value}"
         count={counts?.[value]}
         morph
         class={value === 'broken' ? 'bg-primary text-primary-foreground' : undefined}

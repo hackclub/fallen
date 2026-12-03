@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { Deferred } from '@inertiajs/svelte'
+  import { lastKnown } from '@/lib/lastKnown'
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import FunnelChart from '@/components/admin/FunnelChart.svelte'
@@ -59,7 +60,7 @@
     line_hours,
     quiet_days,
     lock_in,
-    summary,
+    summary: freshSummary,
     history,
     spread,
     hours_funnel,
@@ -89,6 +90,9 @@
     rows?: AdminQualifyingRow[]
     pagy?: Pagy
   } = $props()
+
+  // What it was on the last visit until this visit's arrives, so the counts don't blank out on a tab switch
+  const summary = $derived(lastKnown('Admin/Qualifying summary', freshSummary))
 
   // Counts among builders (people who have written a journal) rather than everyone on a team.
   // On by default: most people on a team never start, so percentages of everyone are all near zero.

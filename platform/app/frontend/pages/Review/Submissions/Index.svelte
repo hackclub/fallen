@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import Link from '@/components/Link.svelte'
+  import { lastKnown } from '@/lib/lastKnown'
   import type { ColumnDef } from '@tanstack/table-core'
   import Play from '@lucide/svelte/icons/play'
   import DataTable from '@/components/admin/DataTable.svelte'
@@ -26,7 +27,7 @@
   let {
     submissions,
     pagy,
-    counts,
+    counts: freshCounts,
     tab,
     query,
     matches,
@@ -45,6 +46,9 @@
     query: string
     matches?: Record<string, number> | null
   } = $props()
+
+  // What it was on the last visit until this visit's arrives, so the counts don't blank out on a tab switch
+  const counts = $derived(lastKnown('Review/Submissions counts', freshCounts))
 
   // Switching tabs keeps the search.
   const tabs = $derived(
@@ -167,6 +171,7 @@
     {#snippet badge(value)}
       {#if value !== 'decided'}
         <TabCount
+          id="Review/Submissions {value}"
           count={counts?.[value as 'queue' | 'sign_off' | 'flagged' | 'mine']}
           morph
           class={value === 'queue'

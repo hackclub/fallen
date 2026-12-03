@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { router } from '@inertiajs/svelte'
+  import { lastKnown } from '@/lib/lastKnown'
   import type { ColumnDef } from '@tanstack/table-core'
   import RefreshCw from '@lucide/svelte/icons/refresh-cw'
   import DataTable from '@/components/admin/DataTable.svelte'
@@ -24,7 +25,7 @@
   let {
     transfers,
     pagy,
-    counts,
+    counts: freshCounts,
     status,
     can,
   }: {
@@ -34,6 +35,9 @@
     status: string
     can: { sync: boolean; view_users: boolean }
   } = $props()
+
+  // What it was on the last visit until this visit's arrives, so the counts don't blank out on a tab switch
+  const counts = $derived(lastKnown('Admin/Transfers counts', freshCounts))
 
   let syncing = $state(false)
 
@@ -143,7 +147,8 @@
   {#snippet badge(value)}
     {#if value !== 'all'}
       <TabCount
-        count={counts?.[value]}
+        id="Admin/Transfers {value}"
+        count={counts && (counts[value] ?? 0)}
         morph
         class={value === 'pending' ? 'bg-primary text-primary-foreground' : undefined}
       />

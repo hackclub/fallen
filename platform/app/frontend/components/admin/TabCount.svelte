@@ -6,11 +6,14 @@
   // a one-digit badge's space, and a 0 still shows (muted), so the tabs after it don't move when it lands.
   let {
     count,
+    id,
     format = String,
     morph = false,
     class: className = 'bg-muted text-muted-foreground',
   }: {
     count: number | null | undefined
+    // Morph's: the same tab's count starts from what it last showed when the page is mounted again
+    id?: string
     format?: (n: number) => string
     // Rolls the number in with Morph; `format` is ignored then
     morph?: boolean
@@ -25,6 +28,6 @@
     class="rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums {count
       ? className
       : 'bg-muted text-muted-foreground'}"
-    >{#if morph}<Morph text={count} />{:else}{format(count)}{/if}</span
+    >{#if morph}<Morph text={count} {id} />{:else}{format(count)}{/if}</span
   >
 {/if}
