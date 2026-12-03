@@ -80,6 +80,7 @@ function sameRepoPath(url: string, links: RepoLinks): string | null {
 export function renderRepoMarkdown(markdown: string, links: RepoLinks): string {
   const html = marked.parse(markdown, { async: false, gfm: true, breaks: false }) as string
   const fragment = DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, RETURN_DOM_FRAGMENT: true })
+  if (!fragment) return ''
   // <picture> falls back to its <img>, so its other sources (which could be anywhere) are dropped.
   for (const source of fragment.querySelectorAll('source')) source.remove()
   for (const img of fragment.querySelectorAll('img')) {

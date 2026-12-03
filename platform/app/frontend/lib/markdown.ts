@@ -17,6 +17,7 @@ const PHOTO_PATH = /^\/rails\/active_storage\/blobs\/redirect\/([^/]+)\//
 export function renderMarkdown(markdown: string, photos: string[]): string {
   const html = marked.parse(markdown, { async: false }) as string
   const fragment = DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, RETURN_DOM_FRAGMENT: true })
+  if (!fragment) return ''
   for (const img of fragment.querySelectorAll('img')) {
     const id = img.getAttribute('src')?.match(PHOTO_PATH)?.[1]
     if (!id || !photos.includes(decodeURIComponent(id))) img.remove()
