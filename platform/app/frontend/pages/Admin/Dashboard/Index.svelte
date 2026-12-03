@@ -13,13 +13,14 @@
   import Deferred from '@/components/Deferred.svelte'
   import Skeleton from '@/components/Skeleton.svelte'
   import { formatMinutes } from '@/lib/format'
+  import { lastKnown } from '@/lib/lastKnown'
   import { adminInsights, adminJobs, adminProjects, adminUsers } from '@/routes'
 
   type ActivityPoint = { date: string; minutes: number; signups: number }
 
   let {
-    stats,
-    activity,
+    stats: freshStats,
+    activity: freshActivity,
     slack_configured,
   }: {
     stats?: {
@@ -33,6 +34,10 @@
     activity?: ActivityPoint[]
     slack_configured: boolean
   } = $props()
+
+  // What the dashboard showed last time until this visit's numbers arrive, so coming back doesn't blank it again
+  const stats = $derived(lastKnown('Admin/Dashboard stats', freshStats))
+  const activity = $derived(lastKnown('Admin/Dashboard activity', freshActivity))
 
   const tiles = $derived([
     { label: 'Users', value: stats?.users, href: adminUsers.index().url },
@@ -62,7 +67,7 @@
           {#if tile.value === undefined}
             <Skeleton class="h-9 w-16 rounded-md" />
           {:else}
-            <Morph text={tile.value} />
+            <Morph text={tile.value} id="dashboard {tile.label}" />
           {/if}
         </Card.Title>
       </Card.Header>
@@ -85,7 +90,7 @@
         <Card.Description>Last 30 days</Card.Description>
       </Card.Header>
       <Card.Content>
-        <Deferred data="activity">
+        <Deferred data="activity" ready={activity !== undefined}>
           {#snippet fallback()}<Skeleton class="h-[220px] w-full rounded-md" />{/snippet}
           {#if chart.key === 'minutes'}
             <ActivityChart

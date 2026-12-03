@@ -12,6 +12,7 @@
   import Wordmark from '@/components/Wordmark.svelte'
   import { adminDark, toggleAdminDark } from '@/lib/adminDark.svelte'
   import { isActive, navFor, panelHome } from '@/lib/adminNav'
+  import { lastKnown } from '@/lib/lastKnown'
   import { home } from '@/routes'
   import type { AdminSharedProps } from '@/types'
 
@@ -21,6 +22,8 @@
   const shared = $derived(usePage<AdminSharedProps>().props)
   const user = $derived(shared.auth.user)
   const pathname = $derived(page.url.split('?')[0])
+  // Deferred on every admin request, so without the last ones the badges would empty and roll back up on every click
+  const stats = $derived(lastKnown('admin_stats', shared.admin_stats))
 
   collapsed = initiallyCollapsed()
 
@@ -107,7 +110,7 @@
       <div class="space-y-0.5">
         {#each section.items as item (item.href)}
           {@const active = isActive(item, pathname)}
-          {@const stat = item.statKey && shared.admin_stats ? shared.admin_stats[item.statKey] : null}
+          {@const stat = item.statKey && stats ? stats[item.statKey] : null}
           {@const itemClass = `t-nav-item flex h-8 items-center gap-2 rounded-md px-2 py-1.5 text-sm whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-out ${
             active
               ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
@@ -128,7 +131,7 @@
                     item.alert ? 'bg-destructive text-white' : 'bg-muted text-muted-foreground',
                   ]}
                 >
-                  <Morph text={stat} />
+                  <Morph text={stat} id="sidebar {item.statKey}" />
                 </span>
               {/if}
             {/if}

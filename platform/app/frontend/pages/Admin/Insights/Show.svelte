@@ -3,7 +3,8 @@
 </script>
 
 <script lang="ts">
-  import { router, usePoll } from '@inertiajs/svelte'
+  import { page, router, usePoll } from '@inertiajs/svelte'
+  import { lastKnown } from '@/lib/lastKnown'
   import Link from '@/components/Link.svelte'
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import Gauge from '@lucide/svelte/icons/gauge'
@@ -36,11 +37,11 @@
     range,
     ranges,
     name,
-    summary,
-    series,
-    breakdown,
-    slowest,
-    statuses,
+    summary: summaryFresh,
+    series: seriesFresh,
+    breakdown: breakdownFresh,
+    slowest: slowestFresh,
+    statuses: statusesFresh,
   }: {
     kind: InsightsKind
     range: string
@@ -52,6 +53,13 @@
     slowest?: InsightsSlow[]
     statuses?: { status: string; count: number }[]
   } = $props()
+
+  // What this same view showed last time until this visit's arrives, so the tiles and charts don't blank again
+  const summary = $derived(lastKnown(`Admin/Insights summary ${page.url}`, summaryFresh))
+  const series = $derived(lastKnown(`Admin/Insights series ${page.url}`, seriesFresh))
+  const breakdown = $derived(lastKnown(`Admin/Insights breakdown ${page.url}`, breakdownFresh))
+  const slowest = $derived(lastKnown(`Admin/Insights slowest ${page.url}`, slowestFresh))
+  const statuses = $derived(lastKnown(`Admin/Insights statuses ${page.url}`, statusesFresh))
 
   const RANGE_LABELS: Record<string, string> = {
     '1h': 'last hour',
@@ -235,7 +243,7 @@
         >
       </Card.Header>
       <Card.Content>
-        <Deferred data="series">
+        <Deferred data="series" ready={series !== undefined}>
           {#snippet fallback()}<Skeleton class="h-[220px] w-full rounded-md" />{/snippet}
           <TimeSeriesChart
             points={series ?? []}
@@ -257,7 +265,7 @@
         <Card.Description>Median and 95th percentile</Card.Description>
       </Card.Header>
       <Card.Content>
-        <Deferred data="series">
+        <Deferred data="series" ready={series !== undefined}>
           {#snippet fallback()}<Skeleton class="h-[220px] w-full rounded-md" />{/snippet}
           <TimeSeriesChart
             kind="line"
@@ -282,7 +290,7 @@
           <Card.Description>Ordered by total time spent, where a speed-up pays off most.</Card.Description>
         </Card.Header>
         <Card.Content>
-          <Deferred data="breakdown">
+          <Deferred data="breakdown" ready={breakdown !== undefined}>
             {#snippet fallback()}
               <div class="space-y-2">
                 {#each { length: 8 }, i (i)}<Skeleton class="h-9 w-full rounded-md" />{/each}
@@ -302,7 +310,7 @@
             <Card.Description>By status</Card.Description>
           </Card.Header>
           <Card.Content>
-            <Deferred data="statuses">
+            <Deferred data="statuses" ready={statuses !== undefined}>
               {#snippet fallback()}<Skeleton class="h-12 w-full rounded-md" />{/snippet}
               <div class="flex h-2.5 overflow-hidden rounded-full bg-muted">
                 {#each statuses ?? [] as row (row.status)}
@@ -334,7 +342,7 @@
           <Card.Description>The {name ? '' : 'single '}longest in the range</Card.Description>
         </Card.Header>
         <Card.Content>
-          <Deferred data="slowest">
+          <Deferred data="slowest" ready={slowest !== undefined}>
             {#snippet fallback()}
               <div class="space-y-3">
                 {#each { length: 5 }, i (i)}<Skeleton class="h-8 w-full rounded-md" />{/each}

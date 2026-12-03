@@ -1,5 +1,5 @@
 <script lang="ts" generics="TData">
-  import { router } from '@inertiajs/svelte'
+  import { page, router } from '@inertiajs/svelte'
   import ArrowDown from '@lucide/svelte/icons/arrow-down'
   import ArrowUp from '@lucide/svelte/icons/arrow-up'
   import { getCoreRowModel, getSortedRowModel, type ColumnDef, type SortingState } from '@tanstack/table-core'
@@ -52,6 +52,8 @@
   })
 
   const singular = $derived(noun.replace(/s$/, ''))
+  // The footer's counts start from what this list last said, so coming back to it doesn't roll them in again
+  const morphId = $derived(`${page.component} ${noun}`)
 
   function goToPage(pageNumber: number) {
     const url = new URL(window.location.href)
@@ -117,13 +119,14 @@
         {#if pagy.count === 0}
           No {noun}
         {:else if pagy.pages <= 1}
-          <Morph text="{pagy.count} {pagy.count === 1 ? singular : noun}" />
+          <Morph text="{pagy.count} {pagy.count === 1 ? singular : noun}" id="{morphId} total" />
         {:else}
           <Morph
             text="Showing {(pagy.page - 1) * pagy.limit + 1}–{Math.min(
               pagy.page * pagy.limit,
               pagy.count,
             )} of {pagy.count} {noun}"
+            id="{morphId} total"
           />
         {/if}
       </span>
@@ -137,7 +140,7 @@
           >
             Previous
           </Button>
-          <Morph text="{pagy.page} / {pagy.pages}" class="tabular-nums" />
+          <Morph text="{pagy.page} / {pagy.pages}" id="{morphId} page" class="tabular-nums" />
           <Button
             variant="outline"
             size="sm"

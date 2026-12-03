@@ -3,6 +3,8 @@
 </script>
 
 <script lang="ts">
+  import { page } from '@inertiajs/svelte'
+  import { lastKnown } from '@/lib/lastKnown'
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import ListToolbar from '@/components/admin/ListToolbar.svelte'
@@ -17,7 +19,7 @@
   let {
     projects,
     pagy,
-    total_count,
+    total_count: freshTotal,
     query,
     include_deleted,
   }: {
@@ -28,6 +30,9 @@
     include_deleted: boolean
   } = $props()
 
+  // The last count for this same search until this visit's arrives, so it doesn't blank and roll in again
+  const total_count = $derived(lastKnown(`Admin/Projects total ${page.url}`, freshTotal))
+
   const columns = projectColumns()
 </script>
 
@@ -36,7 +41,10 @@
 <div class="mb-4 flex items-center gap-2">
   <h1 class="text-2xl font-semibold tracking-tight">Projects</h1>
   <Badge variant="secondary" class="text-sm">
-    {#if total_count == null}<Skeleton class="h-4 w-8 rounded-md" />{:else}<Morph text={total_count} />{/if}
+    {#if total_count == null}<Skeleton class="h-4 w-8 rounded-md" />{:else}<Morph
+        text={total_count}
+        id="Admin/Projects total"
+      />{/if}
   </Badge>
 </div>
 

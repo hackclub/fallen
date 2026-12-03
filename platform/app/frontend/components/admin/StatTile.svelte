@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '@inertiajs/svelte'
   import type { Snippet } from 'svelte'
   import Morph from '@/components/admin/Morph.svelte'
   import * as Card from '@/components/admin/ui/card'
@@ -40,7 +41,8 @@
       {#if value === undefined}
         <Skeleton class="h-8 w-20 rounded-md" />
       {:else}
-        <Morph text={value} />
+        <!-- named by page and label, so coming back to the page starts from the number it showed -->
+        <Morph text={value} id="{page.component} {label}" />
       {/if}
     </Card.Title>
     {#if hint}<p class="text-xs text-muted-foreground">{hint}</p>
