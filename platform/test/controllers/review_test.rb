@@ -20,6 +20,53 @@ class ReviewTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "the queue searches by project, maker name or email, GitHub repo or Fallen link, on every tab" do
+    sign_in_as @reviewer
+    project = @submission.project
+    teammate = users(:admin)
+    project.memberships.create!(user: teammate)
+    ids = ->(**query) { load_deferred(review_submissions_path(**query), "Review/Submissions/Index", "submissions")["submissions"].pluck("id") }
+    found = [ @submission.public_id ]
+
+    {
+      "project title, any case" => project.title.first(4).swapcase,
+      "submitter's name" => @submission.user.display_name,
+      "submitter's email" => @submission.user.email.upcase,
+      "a teammate's name" => teammate.display_name,
+      "a teammate's email" => teammate.email,
+      "owner/repo" => "someone/thing",
+      "the repo link" => "https://github.com/someone/thing",
+      "an ssh clone url" => "git@github.com:someone/thing.git",
+      "a page in the repo" => "https://www.github.com/someone/thing/tree/main/hardware",
+      "the project's Fallen link" => "https://fallen.example.com#{project_path(project)}",
+      "the review page's link" => "http://localhost:3000#{review_submission_path(@submission)}",
+      "a maker's admin page" => "/admin/users/#{teammate.public_id}",
+      "a bare id" => project.public_id
+    }.each { |what, query| assert_equal found, ids.(query:), "searching by #{what}" }
+
+    {
+      "nothing like it" => "no project is called this",
+      "LIKE wildcards" => "100%_",
+      "a longer repo name" => "https://github.com/someone/thing-two",
+      "another project's link" => project_path(projects(:unlinked))
+    }.each { |what, query| assert_empty ids.(query:), "searching by #{what}" }
+
+    # What people paste by accident: a null byte (Postgres refuses it) or a page of text.
+    assert_equal found, ids.(query: "#{project.title}\u0000")
+    assert_empty ids.(query: "#{project.title} #{"x" * 5000}")
+    # A repo named like a Fallen id is still a repo.
+    @submission.update_columns(repo_url: "https://github.com/someone/prj_board")
+    assert_equal found, ids.(query: "https://github.com/someone/prj_board")
+
+    # Not on the tab you're on: empty, but the page says which tab has it.
+    %w[sign_off mine decided flagged].each do |tab|
+      props = load_deferred(review_submissions_path(tab:, query: project.title), "Review/Submissions/Index", "submissions", "matches")
+      assert_empty props["submissions"]
+      assert_equal({ "queue" => 1, "sign_off" => 0, "mine" => 0, "decided" => 0, "flagged" => 0 }.except(tab), props["matches"])
+    end
+    assert_nil inertia_props(review_submissions_path, "Review/Submissions/Index")["matches"]
+  end
+
   test "a design reviewer works the queue: next claims it, the page shows the evidence, deciding moves on" do
     sign_in_as @reviewer
     rows = load_deferred(review_submissions_path, "Review/Submissions/Index", "submissions", "pagy", "counts")

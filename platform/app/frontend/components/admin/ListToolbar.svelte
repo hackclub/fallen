@@ -19,18 +19,21 @@
   }: {
     url: string
     query: string
-    includeDeleted: boolean
+    includeDeleted?: boolean
     reload: string[]
     placeholder: string
-    deletedLabel: string
+    // Leave out for lists with nothing deleted: the Options menu goes with it.
+    deletedLabel?: string
   } = $props()
 
   // svelte-ignore state_referenced_locally
   let search = $state(query)
   // svelte-ignore state_referenced_locally
-  let deleted = $state(includeDeleted)
+  let deleted = $state(includeDeleted ?? false)
   let searching = $state(false)
   let timer: ReturnType<typeof setTimeout> | undefined
+  // A search still waiting when the toolbar goes (a tab switch) would otherwise fire and load the page just left.
+  $effect(() => () => clearTimeout(timer))
 
   function visit() {
     clearTimeout(timer)
@@ -72,27 +75,29 @@
     </InputGroup.Root>
   </form>
 
-  <div class="ml-auto">
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger>
-        {#snippet child({ props })}
-          <Button {...props} variant="outline" size="sm">
-            <SlidersHorizontal data-icon="inline-start" />
-            Options
-          </Button>
-        {/snippet}
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content align="end" class="min-w-56">
-        <DropdownMenu.CheckboxItem
-          checked={deleted}
-          onCheckedChange={(checked) => {
-            deleted = checked
-            visit()
-          }}
-        >
-          {deletedLabel}
-        </DropdownMenu.CheckboxItem>
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
-  </div>
+  {#if deletedLabel}
+    <div class="ml-auto">
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>
+          {#snippet child({ props })}
+            <Button {...props} variant="outline" size="sm">
+              <SlidersHorizontal data-icon="inline-start" />
+              Options
+            </Button>
+          {/snippet}
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content align="end" class="min-w-56">
+          <DropdownMenu.CheckboxItem
+            checked={deleted}
+            onCheckedChange={(checked) => {
+              deleted = checked
+              visit()
+            }}
+          >
+            {deletedLabel}
+          </DropdownMenu.CheckboxItem>
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
+    </div>
+  {/if}
 </div>

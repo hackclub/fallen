@@ -9,6 +9,7 @@
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
+  import ListToolbar from '@/components/admin/ListToolbar.svelte'
   import Morph from '@/components/admin/Morph.svelte'
   import { Button } from '@/components/admin/ui/button'
   import { renderComponent } from '@/components/admin/ui/data-table'
@@ -27,6 +28,8 @@
     pagy,
     counts,
     tab,
+    query,
+    matches,
   }: {
     submissions?: ReviewQueueRow[]
     pagy?: Pagy
@@ -39,18 +42,30 @@
       oldest: string | null
     }
     tab: string
+    query: string
+    matches?: Record<string, number> | null
   } = $props()
 
-  const tabs = [
-    { value: 'queue', label: 'Queue' },
-    { value: 'sign_off', label: 'Awaiting sign-off' },
-    { value: 'mine', label: 'My reviews' },
-    { value: 'decided', label: 'All decided' },
-    { value: 'flagged', label: 'Flagged' },
-  ].map((t) => ({
-    ...t,
-    href: reviewSubmissions.reviewRoot({ query: t.value === 'queue' ? {} : { tab: t.value } }).url,
-  }))
+  // Switching tabs keeps the search.
+  const tabs = $derived(
+    [
+      { value: 'queue', label: 'Queue' },
+      { value: 'sign_off', label: 'Awaiting sign-off' },
+      { value: 'mine', label: 'My reviews' },
+      { value: 'decided', label: 'All decided' },
+      { value: 'flagged', label: 'Flagged' },
+    ].map((t) => ({
+      ...t,
+      href: reviewSubmissions.reviewRoot({
+        query: { ...(t.value === 'queue' ? {} : { tab: t.value }), ...(query ? { query } : {}) },
+      }).url,
+    })),
+  )
+
+  // Matches for the search on the tabs you're not on, in tab order.
+  const elsewhere = $derived(
+    matches ? tabs.filter((t) => matches[t.value]).map((t) => ({ ...t, count: matches[t.value] })) : [],
+  )
 
   const columns: ColumnDef<ReviewQueueRow>[] = $derived([
     {
@@ -168,6 +183,26 @@
       {/if}
     {/snippet}
   </LinkTabs>
+
+  {#key tab}
+    <ListToolbar
+      url={reviewSubmissions.reviewRoot({ query: tab === 'queue' ? {} : { tab } }).url}
+      {query}
+      reload={['submissions', 'matches']}
+      placeholder="Search project, maker name or email, GitHub repo or Fallen link"
+    />
+  {/key}
+
+  {#if query && elsewhere.length}
+    <p class="-mt-2 mb-3 text-sm text-muted-foreground">
+      {#if submissions?.length}Also{/if}
+      {#each elsewhere as t, i (t.value)}{#if i > 0}{', '}{/if}<Link
+          href={t.href}
+          class="font-medium text-foreground underline underline-offset-2"
+          >{t.count}{i === 0 ? (t.count === 1 ? ' match' : ' matches') : ''} in {t.label}</Link
+        >{/each}.
+    </p>
+  {/if}
 
   <Deferred data={['submissions', 'pagy']}>
     {#snippet fallback()}

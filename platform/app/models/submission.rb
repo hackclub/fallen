@@ -154,6 +154,7 @@ class Submission < ApplicationRecord
   scope :queued, -> { pending.where(flagged_at: nil, proposed_at: nil) }
   scope :awaiting_sign_off, -> { pending.where.not(proposed_at: nil) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+  scope :matching, ->(query) { SubmissionSearch.apply(self, query) }
   # The queue as one reviewer sees it: what was sent back to them first, then the one waiting longest. What was sent
   # back to someone else stays theirs and isn't in it, unless they can no longer review it (SENT_BACK_REVIEWER_CAN_TAKE),
   # so it never sits out of everyone's reach.

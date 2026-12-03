@@ -7,16 +7,15 @@ class Review::SubmissionsController < Review::ApplicationController
   def index
     tab = TABS.include?(params[:tab]) ? params[:tab] : "queue"
     scope = policy_scope([ :review, Submission ]).where.not(status: "withdrawn")
-    rows = case tab
-    when "queue" then queue_list(scope)
-    when "sign_off" then scope.awaiting_sign_off.order(:proposed_at, :id)
-    when "mine" then scope.decided.where(reviewer: true_user).order(decided_at: :desc)
-    when "decided" then scope.decided.order(decided_at: :desc)
-    else scope.pending.where.not(flagged_at: nil).order(:created_at)
-    end
+    query = SubmissionSearch.clean(params[:query])
+    rows = tab_rows(scope, tab)
+    rows = rows.matching(query) if query.present?
 
     render inertia: "Review/Submissions/Index", props: {
       tab:,
+      query:,
+      # While searching, how many it finds on the other tabs, so a match on one you're not on isn't missed.
+      matches: (InertiaRails.defer(group: "table") { search_matches(scope, tab, query) } if query.present?),
       counts: InertiaRails.defer(group: "table") { queue_counts(scope) },
       **deferred_table(rows.includes(:project, :user, :reviewer, :claimed_by, :proposed_by, :sent_back_by, :sent_back_to), ReviewQueueRowSerializer, :submissions) do |records|
         { resubmitted: Submission.where(project_id: records.map(&:project_id), status: "returned").distinct.pluck(:project_id).to_set }
@@ -144,6 +143,20 @@ class Review::SubmissionsController < Review::ApplicationController
   # The Queue tab: what the reviewer can be given next (Submission.queue_for). Admins see the whole queue, decisions sent
   # back to someone else included, with theirs still first.
   def queue_list(scope) = true_user.admin? ? scope.queued.in_queue_order_for(true_user) : scope.queue_for(true_user)
+
+  def tab_rows(scope, tab)
+    case tab
+    when "queue" then queue_list(scope)
+    when "sign_off" then scope.awaiting_sign_off.order(:proposed_at, :id)
+    when "mine" then scope.decided.where(reviewer: true_user).order(decided_at: :desc)
+    when "decided" then scope.decided.order(decided_at: :desc)
+    else scope.pending.where.not(flagged_at: nil).order(:created_at)
+    end
+  end
+
+  def search_matches(scope, tab, query)
+    (TABS - [ tab ]).index_with { tab_rows(scope, it).reorder(nil).matching(query).count }
+  end
 
   def queue_counts(scope)
     queue = queue_list(scope).reorder(nil)
