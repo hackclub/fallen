@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { cn } from '@/lib/utils'
   import Link from '@/components/Link.svelte'
   import { lastKnown } from '@/lib/lastKnown'
   import type { ColumnDef } from '@tanstack/table-core'
@@ -12,7 +13,7 @@
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
   import TabCount from '@/components/admin/TabCount.svelte'
   import ListToolbar from '@/components/admin/ListToolbar.svelte'
-  import { Button } from '@/components/admin/ui/button'
+  import { buttonVariants } from '@/components/admin/ui/button'
   import { renderComponent } from '@/components/admin/ui/data-table'
   import Deferred from '@/components/Deferred.svelte'
   import PersonChip from '@/components/review/PersonChip.svelte'
@@ -157,13 +158,19 @@
       {/if}
     </p>
     {#if tab === 'sign_off' && shared().auth.user?.is_admin}
-      <Button size="lg" href={adminSignOffs.index().url} class="col-start-2 row-start-1 px-4 sm:row-span-2">
+      <Link
+        href={adminSignOffs.index().url}
+        class={cn(buttonVariants({ size: 'lg' }), 'col-start-2 row-start-1 px-4 sm:row-span-2')}
+      >
         <Play data-icon="inline-start" /> Sign off
-      </Button>
+      </Link>
     {:else}
-      <Button size="lg" href={reviewNext().url} class="col-start-2 row-start-1 px-4 sm:row-span-2">
+      <Link
+        href={reviewNext().url}
+        class={cn(buttonVariants({ size: 'lg' }), 'col-start-2 row-start-1 px-4 sm:row-span-2')}
+      >
         <Play data-icon="inline-start" /> Start reviewing
-      </Button>
+      </Link>
     {/if}
   </div>
 

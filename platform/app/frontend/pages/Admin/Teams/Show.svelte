@@ -3,8 +3,7 @@
 </script>
 
 <script lang="ts">
-  import { page, router, usePoll } from '@inertiajs/svelte'
-  import { lastKnown } from '@/lib/lastKnown'
+  import { router, usePoll } from '@inertiajs/svelte'
   import Link from '@/components/Link.svelte'
   import ChartColumn from '@lucide/svelte/icons/chart-column'
   import Trophy from '@lucide/svelte/icons/trophy'
@@ -54,13 +53,13 @@
     paid,
     win_bonus,
     can,
-    history: historyFresh,
-    teams: teamsFresh,
-    timeline: timelineFresh,
-    overall_timeline: overall_timelineFresh,
+    history,
+    teams,
+    timeline,
+    overall_timeline,
     weekdays,
-    leaders: leadersFresh,
-    projects: projectsFresh,
+    leaders,
+    projects,
     contributors,
   }: {
     week: { start: string; finish: string }
@@ -80,16 +79,6 @@
     projects?: Project[]
     contributors?: { team: string; people: Leader[]; pagy: Pagy } | null
   } = $props()
-
-  // What this same week showed last time until this visit's arrives, so the race doesn't blank and roll in again
-  const history = $derived(lastKnown(`Admin/Teams history ${page.url}`, historyFresh))
-  const teams = $derived(lastKnown(`Admin/Teams teams ${page.url}`, teamsFresh))
-  const timeline = $derived(lastKnown(`Admin/Teams timeline ${page.url}`, timelineFresh))
-  const overall_timeline = $derived(
-    lastKnown(`Admin/Teams overall_timeline ${page.url}`, overall_timelineFresh),
-  )
-  const leaders = $derived(lastKnown(`Admin/Teams leaders ${page.url}`, leadersFresh))
-  const projects = $derived(lastKnown(`Admin/Teams projects ${page.url}`, projectsFresh))
 
   const PETS = Object.keys(PET_NAMES)
   const teamName = (pet: string) => `Team ${PET_NAMES[pet] ?? pet}`
@@ -450,7 +439,7 @@
           <Card.Title>{teamName(pet)}</Card.Title>
         </Card.Header>
         <Card.Content class="space-y-6">
-          <Deferred data="leaders" ready={leaders !== undefined}>
+          <Deferred data="leaders">
             {#snippet fallback()}{@render loading()}{/snippet}
             {@const rows = leaders?.filter((row) => row.pet === pet) ?? []}
             {@const count = teams?.find((team) => team.pet === pet)?.contributors ?? 0}
@@ -468,7 +457,7 @@
             {/if}
           </Deferred>
 
-          <Deferred data="projects" ready={projects !== undefined}>
+          <Deferred data="projects">
             {#snippet fallback()}{@render loading()}{/snippet}
             {@const rows = projects?.filter((row) => row.pet === pet) ?? []}
             {#if rows.length}

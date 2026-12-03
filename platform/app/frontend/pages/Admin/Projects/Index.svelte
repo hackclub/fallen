@@ -3,8 +3,6 @@
 </script>
 
 <script lang="ts">
-  import { page } from '@inertiajs/svelte'
-  import { lastKnown } from '@/lib/lastKnown'
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import ListToolbar from '@/components/admin/ListToolbar.svelte'
@@ -19,7 +17,7 @@
   let {
     projects,
     pagy,
-    total_count: freshTotal,
+    total_count,
     query,
     include_deleted,
   }: {
@@ -29,9 +27,6 @@
     query: string
     include_deleted: boolean
   } = $props()
-
-  // The last count for this same search until this visit's arrives, so it doesn't blank and roll in again
-  const total_count = $derived(lastKnown(`Admin/Projects total ${page.url}`, freshTotal))
 
   const columns = projectColumns()
 </script>

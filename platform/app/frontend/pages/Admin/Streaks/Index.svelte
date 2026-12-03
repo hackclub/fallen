@@ -15,7 +15,7 @@
   import IncidentDialog from '@/components/admin/streaks/IncidentDialog.svelte'
   import RestoreLink from '@/components/admin/streaks/RestoreLink.svelte'
   import StreakLog from '@/components/admin/streaks/StreakLog.svelte'
-  import { Button } from '@/components/admin/ui/button'
+  import { Button, buttonVariants } from '@/components/admin/ui/button'
   import { renderComponent } from '@/components/admin/ui/data-table'
   import Deferred from '@/components/Deferred.svelte'
   import {
@@ -200,8 +200,20 @@
     </div>
     {#if pagy && pagy.pages > 1}
       <div class="mt-3 flex justify-end gap-2">
-        {#if pagy.prev}<Button variant="outline" size="sm" href={pageHref(pagy.prev)}>Newer</Button>{/if}
-        {#if pagy.next}<Button variant="outline" size="sm" href={pageHref(pagy.next)}>Older</Button>{/if}
+        {#if pagy.prev}<Link
+            href={pageHref(pagy.prev)}
+            preserveScroll
+            preserveState
+            only={['rows', 'pagy']}
+            class={buttonVariants({ variant: 'outline', size: 'sm' })}>Newer</Link
+          >{/if}
+        {#if pagy.next}<Link
+            href={pageHref(pagy.next)}
+            preserveScroll
+            preserveState
+            only={['rows', 'pagy']}
+            class={buttonVariants({ variant: 'outline', size: 'sm' })}>Older</Link
+          >{/if}
       </div>
     {/if}
   </Deferred>

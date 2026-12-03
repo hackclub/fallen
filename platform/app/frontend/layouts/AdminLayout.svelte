@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import { onMount, type Snippet } from 'svelte'
   import { BitsConfig } from 'bits-ui'
   import AdminCommandPalette from '@/components/admin/AdminCommandPalette.svelte'
   import AdminToaster from '@/components/admin/AdminToaster.svelte'
@@ -7,6 +7,10 @@
   import { adminDark } from '@/lib/adminDark.svelte'
 
   let { children }: { children?: Snippet } = $props()
+
+  // Admin's own background has taken over from the one the page head set before it drew (admin.css), which mustn't
+  // follow a visit out to the public pages
+  onMount(() => delete document.documentElement.dataset.adminTheme)
 
   let paletteOpen = $state(false)
   let sidebarCollapsed = $state(true)

@@ -90,11 +90,10 @@
     <InputGroup.Root class="flex-1 sm:max-w-sm">
       <InputGroup.Addon><SearchIcon /></InputGroup.Addon>
       <InputGroup.Input type="search" bind:value={search} {oninput} placeholder="Search job classes" />
-      {#if searching}
-        <InputGroup.Addon align="inline-end"
-          ><LoaderCircle class="animate-spin text-muted-foreground" /></InputGroup.Addon
-        >
-      {/if}
+      <!-- always there, so the input and its clear button don't move when a search starts and ends -->
+      <InputGroup.Addon align="inline-end" class={[!searching && 'invisible']} aria-hidden={!searching}>
+        <LoaderCircle class="animate-spin text-muted-foreground" />
+      </InputGroup.Addon>
     </InputGroup.Root>
   </form>
 

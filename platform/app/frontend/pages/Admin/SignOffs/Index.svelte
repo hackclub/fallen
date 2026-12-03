@@ -5,7 +5,7 @@
 <script lang="ts">
   import ClipboardCheck from '@lucide/svelte/icons/clipboard-check'
   import EmptyState from '@/components/admin/EmptyState.svelte'
-  import { Button } from '@/components/admin/ui/button'
+  import { Button, buttonVariants } from '@/components/admin/ui/button'
   import * as Card from '@/components/admin/ui/card'
   import Deferred from '@/components/Deferred.svelte'
   import Link from '@/components/Link.svelte'
@@ -79,7 +79,9 @@
       changed. Sending one back puts the project back in the queue.
     </p>
   </div>
-  <Button href={reviewNextSignOff().url}><Play data-icon="inline-start" /> Start signing off</Button>
+  <Link href={reviewNextSignOff().url} class={buttonVariants()}
+    ><Play data-icon="inline-start" /> Start signing off</Link
+  >
 </div>
 
 <Deferred data={['submissions', 'pagy']}>
@@ -199,8 +201,9 @@
               <Button size="sm" variant="outline" disabled={busy === s.id} onclick={() => sendBack(s)}
                 >Send back to the queue</Button
               >
-              <Button size="sm" variant="outline" href={reviewSubmission(s.id).url}
-                >Edit, then sign off</Button
+              <Link
+                href={reviewSubmission(s.id).url}
+                class={buttonVariants({ size: 'sm', variant: 'outline' })}>Edit, then sign off</Link
               >
             </div>
           </Card.Content>

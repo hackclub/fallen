@@ -208,7 +208,7 @@
   <Card.Root>
     {@render titled('Hours', hourSeries)}
     <Card.Content>
-      <Deferred data="daily" ready={daily !== undefined}>
+      <Deferred data="daily">
         {#snippet fallback()}<Skeleton class="h-[220px] w-full rounded-md" />{/snippet}
         <TimeSeriesChart {points} format={hours} series={hourSeries} />
       </Deferred>
@@ -217,7 +217,7 @@
   <Card.Root>
     {@render titled('People', peopleSeries)}
     <Card.Content>
-      <Deferred data="daily" ready={daily !== undefined}>
+      <Deferred data="daily">
         {#snippet fallback()}<Skeleton class="h-[220px] w-full rounded-md" />{/snippet}
         <TimeSeriesChart
           kind="line"
@@ -234,7 +234,7 @@
   <Card.Root class="lg:col-span-2">
     {@render titled('Funnel')}
     <Card.Content>
-      <Deferred data="funnel" ready={funnel !== undefined}>
+      <Deferred data="funnel">
         {#snippet fallback()}
           <div class="space-y-3">
             {#each { length: 9 }, i (i)}<Skeleton class="h-8 w-full rounded-md" />{/each}
@@ -247,7 +247,7 @@
   <Card.Root>
     {@render titled('Signups')}
     <Card.Content>
-      <Deferred data="daily" ready={daily !== undefined}>
+      <Deferred data="daily">
         {#snippet fallback()}<Skeleton class="h-[220px] w-full rounded-md" />{/snippet}
         <TimeSeriesChart
           {points}
@@ -262,7 +262,7 @@
 <Card.Root class="mt-4">
   {@render titled('Sources')}
   <Card.Content>
-    <Deferred data="sources" ready={sources !== undefined}>
+    <Deferred data="sources">
       {#snippet fallback()}
         <div class="space-y-2">
           {#each { length: 5 }, i (i)}<Skeleton class="h-6 w-full rounded-md" />{/each}
@@ -310,7 +310,7 @@
       {/each}
     </div>
     <div class="mt-4">
-      <Deferred data="writing" ready={writing !== undefined}>
+      <Deferred data="writing">
         {#snippet fallback()}<Skeleton class="h-[220px] w-full rounded-md" />{/snippet}
         <TimeSeriesChart
           points={aiPoints}

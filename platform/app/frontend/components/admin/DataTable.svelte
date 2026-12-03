@@ -5,6 +5,8 @@
   import { getCoreRowModel, getSortedRowModel, type ColumnDef, type SortingState } from '@tanstack/table-core'
   import { Button } from '@/components/admin/ui/button'
   import Morph from '@/components/admin/Morph.svelte'
+  import { deferredProps } from '@/lib/deferredProps'
+  import { steadyColumns } from '@/lib/steadyColumns'
   import { createSvelteTable, FlexRender } from '@/components/admin/ui/data-table'
   import * as Table from '@/components/admin/ui/table'
   import type { Pagy } from '@/types'
@@ -55,16 +57,34 @@
   // The footer's counts start from what this list last said, so coming back to it doesn't roll them in again
   const morphId = $derived(`${page.component} ${noun}`)
 
+  // Inside a Deferred, the next page asks for that block's props alone, so this page's rows stay up (dimmed) until it
+  // comes instead of the block falling back to its skeleton for a whole new visit
+  const reload = deferredProps.get()
+  let paging = $state(false)
+
   function goToPage(pageNumber: number) {
     const url = new URL(window.location.href)
     url.searchParams.set('page', String(pageNumber))
-    router.get(url.pathname + url.search, {}, { preserveState: true, preserveScroll: true })
+    router.get(
+      url.pathname + url.search,
+      {},
+      {
+        preserveState: true,
+        preserveScroll: true,
+        ...(reload && { only: reload() }),
+        onStart: () => (paging = true),
+        onFinish: () => (paging = false),
+      },
+    )
   }
 </script>
 
 <div>
-  <div class="overflow-hidden t-table">
-    <Table.Root>
+  <div
+    class={['overflow-hidden t-table transition-opacity duration-150', paging && 'opacity-60']}
+    aria-busy={paging}
+  >
+    <Table.Root {@attach steadyColumns}>
       <Table.Header>
         {#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
           <Table.Row>

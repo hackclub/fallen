@@ -14,14 +14,22 @@
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-    <%= vite_client_tag %>
-    <%= vite_typescript_tag "inertia" %>
-    <%# The admin pages render once their scripts have run, and only then would the browser ask for Geist, so text laid
-        out in the fallback would reflow when it came. Fetched alongside the scripts instead, it's there for the first
-        render. The same file admin.css points at, so it's one download. %>
     <% if request.path.start_with?("/admin") %>
+      <%# Before the stylesheets and scripts: an inline script waits for every stylesheet above it, and holding the
+          parser there would hold up this preload and the page's own chunks below it. %>
+      <%# Admin draws itself once its scripts run, in its own light or dark (lib/adminDark.svelte.ts). Until then the
+          page behind it takes the same background, so it doesn't flash the other one first. %>
+      <%= javascript_tag nonce: true do %>
+        try { var d = localStorage.getItem('admin-dark'); document.documentElement.dataset.adminTheme = (d === null ? matchMedia('(prefers-color-scheme: dark)').matches : d === 'true') ? 'dark' : 'light' } catch (e) {}
+      <% end %>
+      <%# The admin pages render once their scripts have run, and only then would the browser ask for Geist, so text
+          laid out in the fallback would reflow when it came. Fetched alongside the scripts instead, it's there for the
+          first render. The same file admin.css points at, so it's one download. %>
       <%= tag.link rel: "preload", href: vite_asset_path("/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"), as: "font", type: "font/woff2", crossorigin: "anonymous" %>
     <% end %>
+
+    <%= vite_client_tag %>
+    <%= vite_typescript_tag "inertia" %>
     <%= inertia_page_preload_tags %>
     <%= inertia_ssr_head %>
   </head>

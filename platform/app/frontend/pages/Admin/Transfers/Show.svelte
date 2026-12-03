@@ -22,7 +22,7 @@
   import UserCell from '@/components/admin/UserCell.svelte'
   import * as AlertDialog from '@/components/admin/ui/alert-dialog'
   import { Badge } from '@/components/admin/ui/badge'
-  import { Button } from '@/components/admin/ui/button'
+  import { Button, buttonVariants } from '@/components/admin/ui/button'
   import * as Card from '@/components/admin/ui/card'
   import { Input } from '@/components/admin/ui/input'
   import { Label } from '@/components/admin/ui/label'
@@ -341,9 +341,12 @@
           : `Message ${snapshot?.owner.name ?? 'the owner'} on Slack`}
       </Button>
     {/if}
-    <Button variant="outline" size="sm" href={adminTransferLapse(transfer.id).url}>
+    <Link
+      href={adminTransferLapse(transfer.id).url}
+      class={buttonVariants({ variant: 'outline', size: 'sm' })}
+    >
       <Video data-icon="inline-start" /> Lapse review
-    </Button>
+    </Link>
     <Button variant="outline" size="sm" href={transfer.source_url} target="_blank" rel="noreferrer">
       Original project <ExternalLink data-icon="inline-end" />
     </Button>

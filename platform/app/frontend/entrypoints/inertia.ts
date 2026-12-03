@@ -1,6 +1,7 @@
 import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/svelte'
 import DefaultLayout from '@/layouts/DefaultLayout.svelte'
 import { chunk, untilReload } from '@/lib/chunks'
+import { keepDeferredProps } from '@/lib/keepDeferred'
 import '@/lib/toasts'
 import '@/entrypoints/application.css'
 
@@ -17,6 +18,9 @@ const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 router.on('before', (event) => {
   event.detail.visit.headers['X-Browser-Timezone'] = timezone
 })
+
+// The admin panel and the review queues show what a view had last time while its deferred props reload.
+keepDeferredProps((component) => component.startsWith('Admin/') || component.startsWith('Review/'))
 
 // During a rolling deploy the HTML and its chunks can come from different pods, so a chunk 404s until the old pod
 // is gone, which takes up to a minute. Reload a few times, waiting longer each time, to get a consistent set; the

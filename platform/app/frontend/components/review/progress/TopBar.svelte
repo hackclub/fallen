@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Link from '@/components/Link.svelte'
   import { router } from '@inertiajs/svelte'
   import Bot from '@lucide/svelte/icons/bot'
   import MessageSquareText from '@lucide/svelte/icons/message-square-text'
@@ -7,7 +8,7 @@
   import Sun from '@lucide/svelte/icons/sun'
   import * as AlertDialog from '@/components/admin/ui/alert-dialog'
   import { Badge } from '@/components/admin/ui/badge'
-  import { Button } from '@/components/admin/ui/button'
+  import { Button, buttonVariants } from '@/components/admin/ui/button'
   import { Textarea } from '@/components/admin/ui/textarea'
   import Key from '@/components/review/Key.svelte'
   import DueBadge from '@/components/review/progress/DueBadge.svelte'
@@ -62,7 +63,9 @@
 <div
   class="relative z-40 flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-4 py-3"
 >
-  <Button variant="outline" href={journalReviewRoot().url}>End session <Key class="ml-1">E</Key></Button>
+  <Link href={journalReviewRoot().url} class={buttonVariants({ variant: 'outline' })}
+    >End session <Key class="ml-1">E</Key></Link
+  >
   {#if page.status.due_since}
     <Button variant="ghost" onclick={skip}>Skip <Key class="ml-1">S</Key></Button>
   {/if}

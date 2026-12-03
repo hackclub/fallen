@@ -13,7 +13,7 @@
   import PayoutStatus from '@/components/admin/grants/PayoutStatus.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
   import * as Alert from '@/components/admin/ui/alert'
-  import { Button } from '@/components/admin/ui/button'
+  import { Button, buttonVariants } from '@/components/admin/ui/button'
   import * as Card from '@/components/admin/ui/card'
   import { renderComponent } from '@/components/admin/ui/data-table'
   import Deferred from '@/components/Deferred.svelte'
@@ -205,7 +205,9 @@
           ? 'Each approval is sent as soon as the review is in.'
           : 'Approvals wait here until someone presses Send. Turn on the flag to send them as soon as they’re approved.'}
       </p>
-      <Button size="sm" variant="outline" href={adminFlag(hcb.flag).url}>The {hcb.flag} flag</Button>
+      <Link href={adminFlag(hcb.flag).url} class={buttonVariants({ size: 'sm', variant: 'outline' })}
+        >The {hcb.flag} flag</Link
+      >
     </Card.Content>
   </Card.Root>
   <Card.Root>

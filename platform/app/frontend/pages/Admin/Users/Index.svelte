@@ -3,8 +3,6 @@
 </script>
 
 <script lang="ts">
-  import { page } from '@inertiajs/svelte'
-  import { lastKnown } from '@/lib/lastKnown'
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import ListToolbar from '@/components/admin/ListToolbar.svelte'
@@ -19,19 +17,11 @@
   let {
     users,
     pagy,
-    total_count: freshTotal,
+    total_count,
     query,
     include_deleted,
-  }: {
-    users?: AdminUser[]
-    pagy?: Pagy
-    total_count?: number
-    query: string
-    include_deleted: boolean
-  } = $props()
-
-  // The last count for this same search until this visit's arrives, so it doesn't blank and roll in again
-  const total_count = $derived(lastKnown(`Admin/Users total ${page.url}`, freshTotal))
+  }: { users?: AdminUser[]; pagy?: Pagy; total_count?: number; query: string; include_deleted: boolean } =
+    $props()
 </script>
 
 <svelte:head><title>Users · Fallen Admin</title></svelte:head>

@@ -141,8 +141,20 @@
 /* Room for a classic scrollbar (Windows, or macOS set to always show them) from the first paint, so a page doesn't
    narrow by its width when deferred data makes it long enough to scroll. bits-ui's scroll lock sees this and leaves
    the body's padding alone when a dialog opens. */
-html:has(.admin) {
+html:has(.admin),
+html[data-admin-theme] {
   scrollbar-gutter: stable;
+}
+
+/* The page behind admin before its scripts have drawn it, in admin's light or dark rather than the system's
+   (layouts/inertia.html.erb sets the attribute, AdminLayout removes it once it's there). */
+html[data-admin-theme='light'] body {
+  background-color: oklch(1 0 0);
+  color-scheme: light;
+}
+html[data-admin-theme='dark'] body {
+  background-color: oklch(0.145 0 0);
+  color-scheme: dark;
 }
 
 .admin {

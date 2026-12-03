@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { cn } from '@/lib/utils'
   import Link from '@/components/Link.svelte'
   import { lastKnown } from '@/lib/lastKnown'
   import type { ColumnDef } from '@tanstack/table-core'
@@ -11,7 +12,7 @@
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
   import TabCount from '@/components/admin/TabCount.svelte'
-  import { Button } from '@/components/admin/ui/button'
+  import { Button, buttonVariants } from '@/components/admin/ui/button'
   import { Input } from '@/components/admin/ui/input'
   import { renderComponent } from '@/components/admin/ui/data-table'
   import Deferred from '@/components/Deferred.svelte'
@@ -186,9 +187,12 @@
         &nbsp;
       {/if}
     </p>
-    <Button size="lg" href={journalReviewNext().url} class="col-start-2 row-start-1 px-4 sm:row-span-2">
+    <Link
+      href={journalReviewNext().url}
+      class={cn(buttonVariants({ size: 'lg' }), 'col-start-2 row-start-1 px-4 sm:row-span-2')}
+    >
       <Play data-icon="inline-start" /> Start reviewing
-    </Button>
+    </Link>
   </div>
 
   {#if can_add}
