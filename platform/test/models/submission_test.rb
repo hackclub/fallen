@@ -162,6 +162,15 @@ class SubmissionTest < ActiveSupport::TestCase
     refute checks.key?("pcb_source")
   end
 
+  test "an EasyEDA Pro project counts as PCB source" do
+    project = projects(:station)
+    snapshot = read_snapshot(project)
+    snapshot.update!(tree: [ "README.md", "pcb/eda project/ProPrj_lilfish.epro2", "pcb/gerber/Gerber_PCB.zip" ].map { { "path" => it, "type" => "blob" } })
+    checks = SubmissionChecks.new(project:, snapshot:, without: %w[cad], screenshots: 1, items: []).run.index_by { it["key"] }
+
+    assert_equal "pass", checks["pcb_source"]["status"]
+  end
+
   test "a repo with no design files needs them unless the person ticks they don't have one, and not both" do
     project = projects(:station)
     snapshot = read_snapshot(project)

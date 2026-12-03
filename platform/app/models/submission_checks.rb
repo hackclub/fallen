@@ -11,7 +11,7 @@ class SubmissionChecks
   WAIVABLE = %w[pcb cad].freeze
   # Checks read from the repository, which a re-check (Submission#recheck_repo!) replaces.
   REPO_KEYS = %w[repo readme readme_images pcb_source gerbers step cad_source firmware repo_bom design_files no_pcb no_cad].freeze
-  PCB_SOURCE = /\.(?:kicad_pcb|kicad_sch|kicad_pro|brd|sch|pcbdoc|schdoc|prjpcb|epro|eprj|fzz|lch|dip)\z/i
+  PCB_SOURCE = /\.(?:kicad_pcb|kicad_sch|kicad_pro|brd|sch|pcbdoc|schdoc|prjpcb|epro2?|eprj2?|epru|fzz|lch|dip)\z/i
   GERBERS = /gerber|\.(?:gbr|gtl|gbl|gto|gbo|gts|gbs|gko|gm1|drl|xln)\z/i
   STEP = /\.(?:step|stp)\z/i
   CAD_SOURCE = /\.(?:f3d|f3z|fcstd|scad|blend|sldprt|sldasm|ipt|iam|skp|3dm|shapr|onshape)\z/i
@@ -97,7 +97,7 @@ class SubmissionChecks
   end
 
   def pcb_checks(paths)
-    [ check("pcb_source", "PCB source files", paths.any? { |p| p.match?(PCB_SOURCE) }, "Add your PCB project (for KiCad: .kicad_pro, .kicad_sch and .kicad_pcb).",
+    [ check("pcb_source", "PCB source files", paths.any? { |p| p.match?(PCB_SOURCE) }, "Add your PCB project (for KiCad: .kicad_pro, .kicad_sch and .kicad_pcb; for EasyEDA Pro: the .epro2 file).",
         waive: ("pcb" unless detected?("pcb"))),
       check("gerbers", "Gerbers", paths.any? { |p| p.match?(GERBERS) }, "Add your gerbers (a gerbers.zip is fine) so it can be made.", level: "warn") ]
   end
