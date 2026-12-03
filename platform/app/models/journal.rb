@@ -163,7 +163,9 @@ class Journal < ApplicationRecord
   def duration_text = Duration.format(duration_minutes)
 
   # How much writing there is, leaving out embedded photos (Markdown images).
-  def self.written_text(text) = text.to_s.gsub(/!\[[^\]]*\]\([^)]*\)/, "").strip
+  # Invisible format characters (\p{Cf}: left-to-right marks, zero-width spaces, BOM) are not writing, and Ruby's strip
+  # leaves them in, so a body of only those and photos would otherwise pass as text.
+  def self.written_text(text) = text.to_s.gsub(/!\[[^\]]*\]\([^)]*\)/, "").gsub(/\p{Cf}/, "").strip
   def self.written_length(text) = written_text(text).length
   def self.body_length_needed(minutes) = minutes.to_i <= 60 ? MIN_BODY_LENGTH : (minutes.to_i / 120.0).ceil * BODY_LENGTH_PER_TWO_HOURS
   def multi_part? = slack_parts.size > 1

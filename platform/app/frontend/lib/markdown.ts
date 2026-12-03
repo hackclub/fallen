@@ -72,7 +72,7 @@ function rowPhotos(fragment: DocumentFragment) {
 
 // Characters of writing, leaving out embedded photos, as Journal.written_length counts them on the server.
 export function writtenLength(markdown: string): number {
-  return markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim().length
+  return markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\p{Cf}/gu, '').trim().length
 }
 
 // The writing a journal needs: this much up to an hour, then more per two hours, rounded up (Journal.body_length_needed).
