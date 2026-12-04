@@ -53,6 +53,15 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     assert_enqueued_jobs 1, only: SubmissionDecidedJob
   end
 
+  test "an approval for less than a dollar sends nothing" do
+    @submission.bom_items.each { it.update!(owned: true) }
+    @submission.bom_items.first.update!(owned: false, quantity: 1, unit_cents: 0, total_cents: 1)
+
+    assert review.save
+    assert_equal 1, @submission.reload.approved_cents
+    assert_nil @submission.grant_payout
+  end
+
   test "every journal needs a call, and a reason when it's cut" do
     partial = review(journals: calls.except(@journals.first.public_id))
     refute partial.save

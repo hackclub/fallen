@@ -206,7 +206,7 @@ class SubmissionReview
         approved_cents: verdict == "approved" ? items.sum(&:funded_cents) : nil, claimed_by: nil, claim_expires_at: nil,
         review_draft: nil, review_draft_at: nil, review_draft_by: nil, proposed_review: nil, proposed_at: nil, proposed_by: nil,
         sent_back_at: nil, sent_back_by: nil, sent_back_to: nil)
-      GrantPayout.create!(submission:, user: submission.user, amount_cents: submission.approved_cents) if submission.approved? && submission.approved_cents.positive?
+      GrantPayout.create!(submission:, user: submission.user, amount_cents: submission.approved_cents) if submission.approved? && submission.approved_cents >= GrantPayout::MIN_CENTS
       if @signed_off_by
         sign_off_notes(covered).each { submission.project.reviewer_notes.create!(submission:, user: @signed_off_by, body: it) }
       end

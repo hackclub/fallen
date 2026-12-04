@@ -47,6 +47,8 @@ class GrantPayout < ApplicationRecord
 
   STATUSES = %w[pending sending sent failed].freeze
   FLAG = :hcb_auto_grants
+  # Below this an approval funds nothing: a card grant for a few cents is noise in the queue and on HCB.
+  MIN_CENTS = 100
 
   belongs_to :submission
   belongs_to :user
