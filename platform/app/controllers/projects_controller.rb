@@ -109,17 +109,17 @@ class ProjectsController < ApplicationController
 
   private
 
-  # Who on the team still has to verify. Their own link goes through Hack Club Auth and back through signing in, which
-  # picks up their new status. Teammates' statuses are asked for again in the background, at most every few minutes.
+  # Who on the team still has to verify, with the link to Hack Club Auth's verification page. Everyone's status,
+  # yours too, is asked for again in the background, at most every few minutes.
   def verification_props(project)
     waiting = project.unverified_teammates
     return if waiting.empty?
 
-    (waiting - [ current_user ]).each do |teammate|
+    waiting.each do |teammate|
       RefreshVerificationJob.perform_later(teammate) if Rails.cache.write("verification_refresh:#{teammate.id}", true, expires_in: VERIFICATION_REFRESH_EVERY, unless_exist: true)
     end
     {
-      you: ({ pending: current_user.verification_pending?, url: HCA.verify_portal_url(return_to: sign_in_url(return_to: "#{project_path(project)}#submit")) } if waiting.include?(current_user)),
+      you: ({ pending: current_user.verification_pending?, url: HCA.verification_url } if waiting.include?(current_user)),
       teammates: (waiting - [ current_user ]).map { { name: it.display_name, pending: it.verification_pending? } }
     }
   end

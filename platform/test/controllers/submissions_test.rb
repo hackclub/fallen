@@ -63,9 +63,12 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
   test "with Hack Club Auth on, sending waits for a verified identity, and the popup links to verifying" do
     with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
       users(:member).update!(hca_scopes: "openid address", verification_status: "needs_submission")
-      verification = inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]
+      verification = nil
+      assert_enqueued_with(job: RefreshVerificationJob, args: [ users(:member) ]) do
+        verification = inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]
+      end
       refute verification["you"]["pending"]
-      assert_equal "https://hca.dinosaurbbq.org/portal/verify?#{{ return_to: sign_in_url(return_to: "#{project_path(projects(:station))}#submit") }.to_query}", verification["you"]["url"]
+      assert_equal "https://hca.dinosaurbbq.org/verifications/status", verification["you"]["url"]
       assert_no_difference("Submission.count") do
         post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
       end

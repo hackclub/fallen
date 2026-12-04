@@ -77,8 +77,8 @@ module HCA
   # Where someone adds an address to their Hack Club Auth account; it sends them back to `return_to`.
   def address_portal_url(return_to:) = "#{host}/portal/address?#{{ return_to: }.to_query}"
 
-  # Where someone verifies their identity, or sees how their verification is going; it sends them back to `return_to`.
-  def verify_portal_url(return_to:) = "#{host}/portal/verify?#{{ return_to: }.to_query}"
+  # Where someone verifies their identity, or sees how their verification is going.
+  def verification_url = "#{host}/verifications/status"
 
   def adult?(identity)
     birthday = identity["birthday"].presence or return false

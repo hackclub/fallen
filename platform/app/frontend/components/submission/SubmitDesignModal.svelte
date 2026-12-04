@@ -199,7 +199,7 @@
           Hack Club Auth is still checking your ID. You can submit once it's verified.
         {:else}
           Everyone on the team verifies their identity before submitting. Hack Club Auth will walk you through
-          it, then bring you back here.
+          it. Come back here to submit once it's verified.
         {/if}
       </p>
       {#if verification.teammates.length}
