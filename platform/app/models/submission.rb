@@ -92,7 +92,9 @@ class Submission < ApplicationRecord
   self.ignored_columns += %w[ysws_airtable_id]
   has_paper_trail skip: %i[bom_csv checks copy_check]
 
-  KINDS = %w[design].freeze
+  # A design asks for funding to build it. A build is sent in once it's built: after an approved design, or on its
+  # own when it was built without funding (already_built). Each covers only the journals since the last approval.
+  KINDS = %w[design build].freeze
   STATUSES = %w[pending approved returned rejected withdrawn].freeze
   DECIDED = %w[approved returned rejected].freeze
   MAX_SCREENSHOTS = 5
@@ -184,17 +186,19 @@ class Submission < ApplicationRecord
   def self.submit(project:, user:, snapshot:, note:, items:, screenshots:, without: [], bom_csv: nil, used_ai: false, ai_usage: nil, already_built: false)
     used_ai = ActiveModel::Type::Boolean.new.cast(used_ai) || false
     already_built = ActiveModel::Type::Boolean.new.cast(already_built) || false
+    already_built = true if approved.exists?(project:, kind: "design")
     items = [] if already_built
     submission = new(project:, user:, repo_snapshot: snapshot, repo_url: snapshot&.url.to_s, commit_sha: snapshot&.commit_sha,
       note: note.to_s.strip.presence,
-      used_ai:, ai_usage: (ai_usage.to_s.strip.presence if used_ai), already_built:,
+      used_ai:, ai_usage: (ai_usage.to_s.strip.presence if used_ai), already_built:, kind: already_built ? "build" : "design",
       bom_csv: (bom_csv.to_s.byteslice(0, BomImport::MAX_BYTES).presence unless already_built))
     Array(items).first(BomItem::MAX_ITEMS).each_with_index do |attrs, i|
       submission.bom_items.build(attrs.to_h.symbolize_keys.slice(*BomItem::FIELDS).merge(position: i))
     end
     submission.screenshots.attach(Array(screenshots).first(MAX_SCREENSHOTS).compact_blank)
     submission.requested_cents = submission.bom_items.sum(&:requested_cents)
-    checker = SubmissionChecks.new(project:, snapshot:, without:, screenshots: submission.screenshots.attachments.size, items: submission.bom_items, already_built:)
+    checker = SubmissionChecks.new(project:, snapshot:, without:, screenshots: submission.screenshots.attachments.size, items: submission.bom_items, already_built:,
+      journals_since: last_approved_cutoff(project))
     submission.checks = checker.run
     submission.made_with = checker.made_with
 
@@ -242,6 +246,18 @@ class Submission < ApplicationRecord
   # earlier when staff set journals_until to leave out build journals logged while it waited.
   def journals_cutoff = journals_until || created_at
 
+  # Where this submission's journals start: after the cutoff of the project's last approved submission before it, so
+  # a build doesn't count the design's hours again (SubmissionReview.journals_for). Nil for the first one.
+  def journals_since = self.class.last_approved_cutoff(project, before: created_at)
+
+  def self.last_approved_cutoff(project, before: nil)
+    scope = approved.where(project:)
+    scope = scope.where(created_at: ...before) if before
+    scope.maximum(Arel.sql("COALESCE(journals_until, created_at)"))
+  end
+
+  def build? = kind == "build"
+
   # The project's hours as staff count them, for YSWS: the time that counts less the reviewer's internal cut
   # (internal_deflated_minutes). The person never sees the cut, and their journals, XP and funding don't move with it.
   def internal_minutes
@@ -277,10 +293,11 @@ class Submission < ApplicationRecord
   def refuse_unless_ready
     errors.add(:base, "Only people on the team can submit this project") unless project.on_team?(user)
     errors.add(:base, "This project is already waiting for review") if Submission.pending.exists?(project:)
-    errors.add(:base, "This design was already approved") if Submission.approved.exists?(project:, kind:)
+    errors.add(:base, "This design was already approved") if Submission.approved.exists?(project:, kind: "design") && !build?
+    errors.add(:base, "This build was already approved") if Submission.approved.exists?(project:, kind: "build")
     errors.add(:base, "This project was rejected, so it can't be submitted again") if Submission.where(project:, status: "rejected").exists?
     errors.add(:repo_url, "needs checking again: it was checked over #{RepoSnapshot::FRESH_FOR.inspect} ago") unless repo_snapshot&.project_id == project.id && repo_snapshot.fresh?
-    errors.add(:note, "should say what you changed since the last review") if note.blank? && Submission.where(project:, status: "returned").exists?
+    errors.add(:note, "should say what you changed since the last review") if note.blank? && returned_since_approval?
     bom_items.each_with_index do |item, i|
       item.errors.full_messages.each { |message| errors.add(:bom_items, "row #{i + 1}: #{message}") } unless item.valid?
     end
@@ -289,6 +306,12 @@ class Submission < ApplicationRecord
   end
 
   private
+
+  def returned_since_approval?
+    since = self.class.last_approved_cutoff(project)
+    returns = Submission.where(project:, status: "returned")
+    (since ? returns.where(created_at: since..) : returns).exists?
+  end
 
   def screenshots_are_images
     screenshots.attachments.select(&:new_record?).each do |attachment|

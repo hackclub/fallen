@@ -30,6 +30,23 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     refute props["submission"].key?("internal_reason"), "reviewers' notes stay on the review side"
   end
 
+  test "an approved design opens the popup again for its build, which asks for no funding" do
+    post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
+    design = Submission.last
+    design.update_columns(status: "approved", decided_at: Time.current)
+    props = inertia_props(project_path(projects(:station)), "Projects/Show")
+    assert props["can"]["submit"]
+    assert props["design_approved"]
+
+    travel 1.minute
+    journal = projects(:station).journals.build(user: users(:member), body: "Soldered it", duration_minutes: 60, source: "web")
+    journal.save!(validate: false)
+    post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
+    props = inertia_props(project_path(projects(:station)), "Projects/Show")
+    assert_equal [ "pending", "build", true, 0 ], props["submission"].values_at("status", "kind", "already_built", "requested_cents")
+    refute props["can"]["submit"]
+  end
+
   test "with Hack Club Auth on, the popup asks for the address first and sending waits for it" do
     with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
       assert inertia_props(project_path(projects(:station)), "Projects/Show")["submit_needs_address"]

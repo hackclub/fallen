@@ -101,7 +101,9 @@ class Admin::SignOffsController < Admin::ApplicationController
   # The journals each review covers (SubmissionReview.journals_for), in one query for the page.
   # `photos` also loads their uploads, for the desk, which shows each journal in full.
   def journals_for(records, photos: false)
-    journals = Journal.kept.where(project_id: records.map(&:project_id)).where.not(duration_minutes: nil).order(:created_at, :id)
+    # Every one waiting for sign-off came after its project's approved submissions, so none of theirs count.
+    journals = Journal.kept.where(project_id: records.map(&:project_id)).where.not(duration_minutes: nil)
+      .where(SubmissionReview.not_approved_before).order(:created_at, :id)
     journals = journals.includes(images_attachments: :blob) if photos
     journals = journals.group_by(&:project_id)
     records.to_h { |submission| [ submission.id, (journals[submission.project_id] || []).select { it.created_at <= submission.journals_cutoff } ] }

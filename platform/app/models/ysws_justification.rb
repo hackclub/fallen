@@ -23,13 +23,22 @@ module YswsJustification
     internal = rows.sum { it.journal.reviewed_minutes || it.journal.duration_minutes } - minutes
     project_cut = everyone.sum { it.journal.duration_minutes - it.approved } + submission.internal_deflated_minutes.to_i
     timelapsed = rows.count { it.timelapses.any? }
-    returns = project.submissions.where(status: "returned").where(created_at: ...submission.created_at).count
+    since = submission.journals_since
+    returns = project.submissions.where(status: "returned").where(created_at: (since || Time.at(0))...submission.created_at).count
+    design = project.submissions.approved.where(kind: "design").where(created_at: ...submission.created_at).first if submission.build?
     signer = submission.signed_off_by || submission.reviewer
     second = signer && submission.reviewer && signer != submission.reviewer
     submitter = names[submission.user_id] || submission.user.display_name.split.first
 
     [
-      "This is the design submission of \"#{project.title}\" for Fallen, submitted on #{moment(submission.created_at)}.",
+      if design
+        "This is the build submission of \"#{project.title}\" for Fallen, submitted on #{moment(submission.created_at)}, this project is built. " \
+          "Its design was approved on #{moment(design.decided_at)} in an earlier submission, and only the journals logged after that are counted here."
+      elsif submission.build?
+        "This is the submission of \"#{project.title}\" for Fallen, submitted on #{moment(submission.created_at)}, this project is built."
+      else
+        "This is the design submission of \"#{project.title}\" for Fallen, submitted on #{moment(submission.created_at)}."
+      end,
       ("It was sent back #{returns} #{"time".pluralize(returns)} for changes before this version." if returns.positive?),
       ("#{project.title} was built by a team of #{names.size}: #{names.values.to_sentence}. This submission only covers #{first_name}'s work." if team),
       [
@@ -38,7 +47,7 @@ module YswsJustification
         commits ? "The repository has commits from #{day(commits.first)} to #{day(commits.last)}: #{commits_url(submission.repo_url)}" : "The repository: #{submission.repo_url}"
       ].compact.join(" "),
       [
-        "It was approved on #{moment(submission.decided_at)} by #{submission.reviewer&.display_name || "a reviewer"}, who read, audited and inspected every single journal against the repo and our journaling rules (#{url_helpers.docs_url(page: "journaling", host:)}), and checked the design against what a finished, buildable project needs (#{url_helpers.docs_url(page: "submitting", host:)}).",
+        "It was approved on #{moment(submission.decided_at)} by #{submission.reviewer&.display_name || "a reviewer"}, who read, audited and inspected every single journal against the repo and our journaling rules (#{url_helpers.docs_url(page: "journaling", host:)}), and checked the #{submission.build? ? "project against what a finished project needs" : "design against what a finished, buildable project needs"} (#{url_helpers.docs_url(page: "submitting", host:)}).",
         ("It then went through a second sign-off by #{signer.display_name}." if second)
       ].compact.join(" "),
       "What was built:\n#{project.description.to_s.strip.presence || project.title}",

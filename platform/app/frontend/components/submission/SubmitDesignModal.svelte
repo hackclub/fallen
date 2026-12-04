@@ -28,6 +28,7 @@
     project,
     directUploadUrl,
     resubmission,
+    designApproved,
     needsAddress,
     verification,
     onClose,
@@ -35,6 +36,8 @@
     project: Project
     directUploadUrl: string
     resubmission: boolean
+    // The design is approved, so this is its build: it has to be built, and asks for no funding (Submission.submit).
+    designApproved: boolean
     // Hack Club Auth hasn't shared their address yet (User#needs_hca_address?). Signing in again asks for it, then
     // comes back here with the popup open; the draft below waits in the browser.
     needsAddress: boolean
@@ -110,7 +113,9 @@
   const blocker = $derived.by((): string | null => {
     switch (current.key) {
       case 'ready':
-        return draft.ready.filter(Boolean).length < PROMISES.length ? 'Tick every box when it’s true' : null
+        return draft.ready.filter(Boolean).length < PROMISES.length || (designApproved && !draft.alreadyBuilt)
+          ? 'Tick every box when it’s true'
+          : null
       case 'repo':
         if (draft.snapshot?.status !== 'done') return 'Check your repository first'
         return null
@@ -282,7 +287,12 @@
         </ol>
 
         {#if current.key === 'ready'}
-          <ReadyStep bind:ready={draft.ready} bind:alreadyBuilt={draft.alreadyBuilt} {resubmission} />
+          <ReadyStep
+            bind:ready={draft.ready}
+            bind:alreadyBuilt={draft.alreadyBuilt}
+            {resubmission}
+            {designApproved}
+          />
         {:else if current.key === 'repo'}
           <RepoStep
             projectId={project.id}

@@ -29,8 +29,10 @@ class SubmissionChecks
 
   def self.blocking?(checks) = checks.any? { |check| check["status"] == "fail" }
 
-  def initialize(project:, snapshot:, screenshots:, items:, without: [], already_built: false, stale_ok: false)
+  # `journals_since` is where a build's journals start (Submission.last_approved_cutoff): only those count here.
+  def initialize(project:, snapshot:, screenshots:, items:, without: [], already_built: false, stale_ok: false, journals_since: nil)
     @already_built = already_built
+    @journals_since = journals_since
     @project = project
     @snapshot = snapshot
     @without = Array(without).map(&:to_s) & WAIVABLE
@@ -136,13 +138,15 @@ class SubmissionChecks
 
   def journal_checks
     journals = @project.journals.kept.written_here
+    journals = journals.where("journals.created_at > ?", @journals_since) if @journals_since
     logged = journals.where.not(duration_minutes: nil)
     minutes = logged.sum(:duration_minutes)
     claimed = logged.where(hours_self_claimed: true).sum(:duration_minutes)
     short = logged.pluck(:body, :duration_minutes).count { |body, m| Journal.written_length(body) < Journal.body_length_needed(m) }
     flagged = WritingCheck.where(journal_id: journals.select(:id)).flagged.exists?
     [
-      check("journals", "Has journals", minutes.positive?, "Log journals first. You must have a finished design by this point! Learn more [here]!", doc: "start-here"),
+      @journals_since ? check("journals", "Has journals", minutes.positive?, "Log journals of your build first.") :
+        check("journals", "Has journals", minutes.positive?, "Log journals first. You must have a finished design by this point! Learn more [here]!", doc: "start-here"),
       check("journal_hours", "Every journal has hours", !journals.needing_hours.exists?, "Some journals still need their hours."),
       check("self_claimed", "Hours are backed by tracked time", minutes.zero? || claimed < minutes * SELF_CLAIMED_SHARE, "Most of the hours weren't tracked (huddle or Lapse). Reviewers will look closely at those journals, so make sure they're detailed. If you're unsure, check [this] out.", level: "warn", doc: "journaling"),
       check("journal_length", "Journals explain the work", short.zero?, "#{short} #{short == 1 ? "journal is" : "journals are"} short for the time logged.", level: "warn"),

@@ -153,14 +153,15 @@ module SlackMessages
   def submission_decided(submission)
     project = escape(submission.project.title)
     feedback = escape(submission.feedback.to_s.truncate(2500))
+    what = submission.build? ? "build" : "design"
     lines =
       case submission.status
       when "approved"
         funding = submission.approved_cents.to_i.positive? ? " for #{Money.format(submission.approved_cents)} of funding" : ""
-        [ ":tada: The design of *#{project}* was approved#{funding}!",
+        [ ":tada: The #{what} of *#{project}* was approved#{funding}!",
           ("We'll send it to #{escape(submission.user.display_name)} by email, as an HCB card grant." if submission.approved_cents.to_i.positive?) ]
-      when "returned" then [ ":hammer_and_wrench: The design of *#{project}* needs a few changes before it can be approved. Please fix them and resubmit it." ]
-      else [ "The design of *#{project}* wasn't approved, and can't be submitted again." ]
+      when "returned" then [ ":hammer_and_wrench: The #{what} of *#{project}* needs a few changes before it can be approved. Please fix them and resubmit it." ]
+      else [ "The #{what} of *#{project}* wasn't approved, and can't be submitted again." ]
       end
     lines << "\nFrom the reviewer:\n#{feedback.gsub(/^/, '> ')}" if feedback.present?
     text = submission.rejected? && submission.ai_generated? ? feedback : lines.compact.join("\n")
@@ -170,7 +171,11 @@ module SlackMessages
 
   # In the project's thread when its design is approved or sent back (SubmissionDecidedJob). The feedback stays in DMs.
   def submission_decided_in_thread(submission)
-    text = submission.approved? ? ":white_check_mark: Design approved! Get building!!" : ":hammer_and_wrench: Design review: a few changes needed before it's approved."
+    text = if submission.build?
+      submission.approved? ? ":white_check_mark: Build approved!" : ":hammer_and_wrench: Build review: a few changes needed before it's approved."
+    else
+      submission.approved? ? ":white_check_mark: Design approved! Get building!!" : ":hammer_and_wrench: Design review: a few changes needed before it's approved."
+    end
     { text: text, blocks: [ SlackBot::Blocks.context(text) ] }
   end
 

@@ -27,6 +27,8 @@
     })
   }
 
+  const noun = $derived(submission?.kind === 'build' ? 'Build' : 'Design')
+
   const cut = $derived(
     submission?.bom_items.filter((item) => item.verdict && item.verdict !== 'approved') ?? [],
   )
@@ -46,7 +48,7 @@
             ><span class="absolute inline-flex size-full animate-ping rounded-full bg-sky-300 opacity-60"
             ></span><span class="relative inline-flex size-2.5 rounded-full bg-sky-300"></span></span
           >
-          Design waiting for review
+          {noun} waiting for review
         </h2>
         <p class="mt-1 font-outfit text-sm text-sky-ice/70">
           Sent {formatDate(submission.created_at)}, {submission.already_built
@@ -65,7 +67,7 @@
 {:else if submission?.status === 'approved'}
   <section class="glass overflow-hidden">
     <div class="px-5 py-5 md:px-6">
-      <h2 class="font-montserrat text-lg font-semibold text-white">Design approved!</h2>
+      <h2 class="font-montserrat text-lg font-semibold text-white">{noun} approved!</h2>
       {#if (submission.approved_cents ?? 0) > 0}
         <p class="mt-1 font-outfit text-pale-blue">
           <span class="font-display text-3xl text-white">{money(submission.approved_cents)}</span> to build
@@ -103,6 +105,9 @@
       </details>
     {/if}
   </section>
+  {#if canSubmit}
+    {@render submitRow('Submit your build', 'Built it? Submit it for review!')}
+  {/if}
 {:else if submission?.status === 'returned'}
   <section class="glass px-5 py-5 md:px-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -125,7 +130,7 @@
   </section>
 {:else if submission?.status === 'rejected'}
   <section class="glass px-5 py-5 md:px-6">
-    <h2 class="font-montserrat text-lg font-semibold text-white">Design not approved</h2>
+    <h2 class="font-montserrat text-lg font-semibold text-white">{noun} not approved</h2>
     {#if submission.feedback}
       <blockquote
         class="mt-2 border-l-2 border-white/25 pl-3 font-outfit text-sm whitespace-pre-wrap text-sky-ice/80"
@@ -135,6 +140,13 @@
     {/if}
   </section>
 {:else if canSubmit}
+  {@render submitRow(
+    'Submit your design',
+    'Finished designing it? Submit it for review to get the parts funded!',
+  )}
+{/if}
+
+{#snippet submitRow(title: string, detail: string)}
   <button
     type="button"
     onclick={() => (sfx.select(), onSubmit())}
@@ -155,13 +167,9 @@
       >
     </span>
     <span class="min-w-0 flex-1 basis-56">
-      <span class="block font-montserrat text-lg font-semibold tracking-[-0.02em] text-white"
-        >Submit your design</span
-      >
-      <span class="mt-0.5 block font-outfit text-sm text-sky-ice/60"
-        >Finished designing it? Submit it for review to get the parts funded!</span
-      >
+      <span class="block font-montserrat text-lg font-semibold tracking-[-0.02em] text-white">{title}</span>
+      <span class="mt-0.5 block font-outfit text-sm text-sky-ice/60">{detail}</span>
     </span>
     <span class="pill-cream h-11 text-base max-sm:hidden">Submit</span>
   </button>
-{/if}
+{/snippet}

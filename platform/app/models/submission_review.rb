@@ -37,8 +37,22 @@ class SubmissionReview
   attr_reader :submission, :reviewer, :verdict, :feedback, :internal_reason, :rubric, :journals, :cut
 
   # The journals a review covers: every one with hours logged on the project before it was submitted
-  # (Submission#journals_cutoff).
-  def self.journals_for(submission) = submission.project.journals.kept.where.not(duration_minutes: nil).where(created_at: ..submission.journals_cutoff)
+  # (Submission#journals_cutoff) and after the last approved submission before it (Submission#journals_since).
+  def self.journals_for(submission)
+    submission.project.journals.kept.where.not(duration_minutes: nil).where(created_at: ..submission.journals_cutoff)
+      .where(not_approved_before(submission.created_at))
+  end
+
+  # Journals no approved submission of their project (sent before `before`, if given) covered already. In the same
+  # query, so a page listing reviews pays nothing for it.
+  def self.not_approved_before(before = nil)
+    sql = <<~SQL.squish
+      NOT EXISTS (SELECT 1 FROM submissions approved WHERE approved.project_id = journals.project_id
+        AND approved.status = 'approved' AND COALESCE(approved.journals_until, approved.created_at) >= journals.created_at
+        #{"AND approved.created_at < :before" if before})
+    SQL
+    Journal.sanitize_sql([ sql, { before: } ])
+  end
 
   # The submission the reviewer should look at next: the one they hold, else one sent back to them, else the one waiting
   # longest that isn't their own team's, held by someone else, sent back to someone else, or skipped. `signing_off` is

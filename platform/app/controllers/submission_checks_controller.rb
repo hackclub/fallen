@@ -11,7 +11,8 @@ class SubmissionChecksController < ApplicationController
     snapshot = project.repo_snapshots.find_by_public_id(params[:snapshot_id])
     items = Array(params[:items]).first(BomItem::MAX_ITEMS).map { |item| BomItem.new(item.permit(*BomItem::FIELDS)) }
     checks = SubmissionChecks.new(project:, snapshot:, without: Array(params[:without]), screenshots: params[:screenshots].to_i, items:,
-      already_built: ActiveModel::Type::Boolean.new.cast(params[:already_built]) || false).run
+      already_built: ActiveModel::Type::Boolean.new.cast(params[:already_built]) || Submission.approved.exists?(project:, kind: "design"),
+      journals_since: Submission.last_approved_cutoff(project)).run
     render json: { checks: }
   end
 end

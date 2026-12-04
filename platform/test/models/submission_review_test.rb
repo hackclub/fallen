@@ -399,6 +399,44 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     assert_match "staff member #{admin.display_name.split.first},", text
   end
 
+  test "a build after the approved design covers only the journals logged since, and each kind is approved once" do
+    assert review.save
+    project = @submission.project
+    travel 1.minute
+    built = project.journals.build(user: project.user, body: "Soldered the board and flashed it", duration_minutes: 90, source: "web")
+    built.save!(validate: false)
+    travel 1.minute
+
+    refute submit_design(project).errors.added?(:base, "This design was already approved"), "a design approval leaves room for its build"
+    build = Submission.find_by!(project:, kind: "build")
+    assert build.already_built?, "a build after a design asks for no funding"
+    assert_empty build.bom_items
+    assert_equal [ built ], SubmissionReview.journals_for(build).to_a
+    assert_equal 90, build.internal_minutes
+    assert_equal @submission.journals_cutoff.to_i, build.journals_since.to_i
+
+    @submission = build
+    @journals = [ built ]
+    assert review.save
+    text = YswsJustification.render(build.reload, person: build.user, names: { build.user_id => "Ada" }, minutes: build.internal_minutes, commits: nil)
+    assert_match "This is the build submission of \"#{project.title}\" for Fallen, submitted on #{YswsJustification.moment(build.created_at)}, this project is built.", text
+    assert_match "only the journals logged after that are counted here", text
+    assert_match built.public_id, text
+    SubmissionReview.journals_for(Submission.find_by!(project:, kind: "design")).each { refute_match it.public_id, text }
+
+    assert submit_design(project).errors.added?(:base, "This build was already approved")
+  end
+
+  test "the YSWS justification of a project sent in already built doesn't call it a design" do
+    @submission.update_columns(already_built: true, kind: "build")
+    assert review.save
+
+    text = YswsJustification.render(@submission.reload, person: @submission.user, names: { @submission.user_id => "Ada" }, minutes: @submission.internal_minutes, commits: nil)
+    assert_match "This is the submission of \"#{@submission.project.title}\" for Fallen, submitted on #{YswsJustification.moment(@submission.created_at)}, this project is built.", text
+    assert_match "checked the project against what a finished project needs", text
+    assert_no_match(/design/i, text)
+  end
+
   test "a team's design is one YSWS row per person who journaled, with only their own journals and hours" do
     teammate = users(:newcomer)
     projects(:station).memberships.create!(user: teammate)

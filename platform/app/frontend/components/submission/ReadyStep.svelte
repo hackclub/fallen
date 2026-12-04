@@ -14,7 +14,8 @@
     ready = $bindable(),
     alreadyBuilt = $bindable(),
     resubmission,
-  }: { ready: boolean[]; alreadyBuilt: boolean; resubmission: boolean } = $props()
+    designApproved,
+  }: { ready: boolean[]; alreadyBuilt: boolean; resubmission: boolean; designApproved: boolean } = $props()
 </script>
 
 <p class="text-center text-sm text-ink-soft">
@@ -67,5 +68,9 @@
     bind:checked={alreadyBuilt}
     class="mt-0.5 size-4.5 shrink-0 rounded border-ink/30 text-[#1cb0f6] focus:ring-[#1cb0f6]"
   />
-  <span class="text-ink">I’ve already built the project, and I don’t need funding.</span>
+  <span class="text-ink"
+    >{designApproved
+      ? 'I’ve already built the project.'
+      : 'I’ve already built the project, and I don’t need funding.'}</span
+  >
 </label>

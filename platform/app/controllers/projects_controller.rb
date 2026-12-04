@@ -36,6 +36,8 @@ class ProjectsController < ApplicationController
     submission = Submission.latest_for(@project) if insider
     ActiveRecord::Associations::Preloader.new(records: [ submission ], associations: [ :bom_items, :grant_payout, { screenshots_attachments: :blob } ]).call if submission
     can_submit = can_submit?(submission)
+    # Once the design is approved, the next submission is its build (Submission.submit).
+    design_approved = can_submit && (submission&.approved? || (submission&.build? && Submission.approved.exists?(project: @project, kind: "design")))
 
     render inertia: "Projects/Show", props: {
       project: ProjectSerializer.render(@project, covers: Project.journal_covers([ @project ]), **totals),
@@ -54,6 +56,7 @@ class ProjectsController < ApplicationController
       submit_needs_address: can_submit && current_user.needs_hca_address?,
       # And before that, everyone on the team verified (Project#unverified_teammates).
       submit_verification: (verification_props(@project) if can_submit),
+      design_approved:,
       # Journal review (ProgressReview): what reviewers said, what's left to fix, XP held back, and asking for one.
       journal_review: InertiaRails.defer { journal_review_props(@project) if insider },
       can: {
@@ -135,7 +138,7 @@ class ProjectsController < ApplicationController
   # Whether the project can go for design review now: on the team, the flag on, and nothing waiting or decided for good.
   def can_submit?(latest)
     Flipper.enabled?(SubmissionsController::FLAG, current_user) && policy(Submission.new(project: @project)).create? &&
-      (latest.nil? || latest.returned?)
+      (latest.nil? || latest.returned? || (latest.approved? && !latest.build?))
   end
 
   def move_targets
