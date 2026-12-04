@@ -87,7 +87,7 @@ class GrantPayout < ApplicationRecord
   rescue Hcb::Error, KeyError => e
     update!(status: "pending", error: e.message)
   rescue StandardError => e
-    update!(status: "failed", error: "#{e.class}: #{e.message.truncate(500)}. It may have reached HCB: use Check HCB before sending again.")
+    update!(status: "failed", error: "#{e.class}: #{e.message.truncate(500)}. It may have reached HCB; trying again checks first.")
     Sentry.capture_exception(e)
   end
 
@@ -105,7 +105,7 @@ class GrantPayout < ApplicationRecord
       update!(status: "pending", error: nil)
     else
       update!(status: "failed", error: "HCB shows #{Money.format(extra)} more than Fallen has sent #{user.email}, which doesn't match " \
-        "this #{Money.format(amount_cents)}. Sort it out on HCB, then Mark sent or Check HCB again.")
+        "this #{Money.format(amount_cents)}. Sort it out on HCB, then mark it sent or try again.")
     end
   rescue Hcb::Error => e
     update!(error: e.message)

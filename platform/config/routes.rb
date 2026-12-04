@@ -215,6 +215,7 @@ Rails.application.routes.draw do
           get :connect, as: :hcb_connect
           get :callback, as: :hcb_callback
           post :sync, as: :hcb_sync
+          post :send_all
         end
       end
       # Design reviewers' decisions waiting for an admin to sign them off (SubmissionReview#propose).

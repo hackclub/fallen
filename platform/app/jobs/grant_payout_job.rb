@@ -9,6 +9,8 @@ class GrantPayoutJob < ApplicationJob
   def perform(payout, by_hand: false, check: false)
     return payout.check_hcb! if check
 
+    # Trying a failed one again: if the first try did reach HCB, this settles it as sent instead of sending twice.
+    payout.check_hcb! if by_hand && payout.failed?
     payout.send! if payout.pending? && (by_hand || GrantPayout.automatic?)
   end
 end

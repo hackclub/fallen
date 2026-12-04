@@ -16,6 +16,7 @@
     data,
     pagy,
     noun = 'results',
+    empty,
     rowClass,
   }: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -23,6 +24,8 @@
     data: TData[]
     pagy?: Pagy
     noun?: string
+    // What an empty list says instead of "No {noun}."
+    empty?: string
     rowClass?: (row: TData) => string | undefined
   } = $props()
 
@@ -52,6 +55,9 @@
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   })
+
+  // A column's meta.class (text-right for amounts) goes on its header and every cell.
+  const columnClass = (def: { meta?: unknown }) => (def.meta as { class?: string } | undefined)?.class
 
   const singular = $derived(noun.replace(/s$/, ''))
   // The footer's counts start from what this list last said, so coming back to it doesn't roll them in again
@@ -89,7 +95,7 @@
         {#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
           <Table.Row>
             {#each headerGroup.headers as header (header.id)}
-              <Table.Head>
+              <Table.Head class={columnClass(header.column.columnDef)}>
                 {#if !header.isPlaceholder}
                   {#if header.column.getCanSort()}
                     <button
@@ -117,7 +123,7 @@
             style="animation-delay: {Math.min(i, 10) * 20}ms"
           >
             {#each row.getVisibleCells() as cell (cell.id)}
-              <Table.Cell>
+              <Table.Cell class={columnClass(cell.column.columnDef)}>
                 <FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
               </Table.Cell>
             {/each}
@@ -125,7 +131,7 @@
         {:else}
           <Table.Row>
             <Table.Cell colspan={columns.length} class="h-24 text-center text-muted-foreground"
-              >No {noun}.</Table.Cell
+              >{empty ?? `No ${noun}.`}</Table.Cell
             >
           </Table.Row>
         {/each}

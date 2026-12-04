@@ -29,6 +29,15 @@ class Admin::GrantsController < Admin::ApplicationController
     redirect_back fallback_location: admin_grants_path
   end
 
+  # Review and send: every unsent payout the admin was shown, in one go.
+  def send_all
+    authorize [ :admin, GrantPayout ], :send_all?
+    policy_scope([ :admin, GrantPayout ]).where_public_ids(Array(params[:ids])).where(status: "pending").find_each do |payout|
+      GrantPayoutJob.perform_later(payout, by_hand: true)
+    end
+    redirect_back fallback_location: admin_grants_path
+  end
+
   def check
     payout = find_and_authorize(:check?)
     GrantPayoutJob.perform_later(payout, check: true)

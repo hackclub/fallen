@@ -1,35 +1,39 @@
 <script lang="ts">
-  import LoaderCircle from '@lucide/svelte/icons/loader-circle'
   import { inFlight } from '@/lib/grantSends.svelte'
   import type { AdminGrantPayout } from '@/types'
 
   let { payout }: { payout: AdminGrantPayout } = $props()
-  const STYLES = {
-    pending: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-    sending: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
-    sent: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400',
-    failed: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400',
-  }
+
   // Pressed here and not settled yet: shown as under way before the job has even picked it up.
   const pressed = $derived(inFlight.get(payout.id)?.kind)
-  const status = $derived(pressed === 'send' ? 'sending' : payout.status)
-  const label = $derived(
-    pressed === 'check'
-      ? 'checking HCB'
-      : status === 'pending'
-        ? 'unsent'
-        : status === 'sent' && payout.via === 'manual'
-          ? 'sent by hand'
-          : status,
-  )
+  const state = $derived.by(() => {
+    if (pressed === 'send') return { label: 'On its way', tone: 'moving' }
+    if (pressed === 'check') return { label: 'Asking HCB', tone: 'moving' }
+    if (payout.status === 'sending')
+      return {
+        label: payout.stuck ? 'No answer from HCB' : 'On its way',
+        tone: payout.stuck ? 'bad' : 'moving',
+      }
+    if (payout.status === 'sent')
+      return { label: payout.via === 'manual' ? 'Sent by hand' : 'Sent', tone: 'good' }
+    if (payout.status === 'failed' || payout.error) return { label: "Didn't go through", tone: 'bad' }
+    return { label: 'Waiting', tone: 'idle' }
+  })
+  const DOT = {
+    idle: 'bg-zinc-300 dark:bg-zinc-600',
+    moving: 'bg-sky-500 animate-pulse',
+    good: 'bg-emerald-500',
+    bad: 'bg-red-500',
+  }
 </script>
 
-<span class="flex flex-col gap-0.5">
-  <span
-    class="inline-flex w-fit items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium capitalize {STYLES[
-      pressed === 'check' ? 'sending' : status
-    ]}"
-    >{#if pressed}<LoaderCircle class="size-3 animate-spin" />{/if}{label}</span
-  >
-  {#if payout.error && !pressed}<span class="max-w-80 text-xs text-red-600">{payout.error}</span>{/if}
-</span>
+<div class="flex max-w-72 flex-col gap-0.5">
+  <span class="inline-flex items-center gap-1.5 text-sm">
+    <span class="size-1.5 shrink-0 rounded-full {DOT[state.tone as keyof typeof DOT]}"></span>{state.label}
+  </span>
+  {#if payout.error && !pressed && payout.status !== 'sent'}
+    <span class="line-clamp-2 pl-3 text-xs whitespace-normal text-muted-foreground" title={payout.error}
+      >{payout.error}</span
+    >
+  {/if}
+</div>

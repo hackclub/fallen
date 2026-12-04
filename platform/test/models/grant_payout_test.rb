@@ -92,7 +92,7 @@ class GrantPayoutTest < ActiveSupport::TestCase
       hcb[:lose_reply] = true
       @payout.send!
       assert @payout.reload.failed?
-      assert_match "Check HCB", @payout.error
+      assert_match "trying again checks first", @payout.error
 
       @payout.send!
       assert @payout.reload.failed?, "a failed send isn't tried again by itself"
@@ -110,6 +110,28 @@ class GrantPayoutTest < ActiveSupport::TestCase
       @payout.update!(status: "failed", error: "Faraday::TimeoutError")
       @payout.check_hcb!
       assert @payout.reload.pending?
+    end
+  end
+
+  test "trying a failed send again checks HCB first, so one that landed isn't sent twice" do
+    with_fake_hcb do |hcb|
+      hcb[:lose_reply] = true
+      @payout.send!
+      assert @payout.reload.failed?
+
+      hcb[:lose_reply] = false
+      GrantPayoutJob.perform_now(@payout, by_hand: true)
+      assert @payout.reload.sent?
+      assert_equal 1, hcb[:grants].size
+    end
+  end
+
+  test "trying a failed send again sends it when HCB never got it" do
+    with_fake_hcb do |hcb|
+      @payout.update!(status: "failed", error: "Faraday::TimeoutError")
+      GrantPayoutJob.perform_now(@payout, by_hand: true)
+      assert @payout.reload.sent?
+      assert_equal 1, hcb[:grants].size
     end
   end
 

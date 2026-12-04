@@ -13,22 +13,17 @@
   import PayoutStatus from '@/components/admin/grants/PayoutStatus.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
   import * as Alert from '@/components/admin/ui/alert'
-  import { Button, buttonVariants } from '@/components/admin/ui/button'
-  import * as Card from '@/components/admin/ui/card'
+  import { Button } from '@/components/admin/ui/button'
   import { renderComponent } from '@/components/admin/ui/data-table'
   import Deferred from '@/components/Deferred.svelte'
   import PersonChip from '@/components/review/PersonChip.svelte'
+  import PayoutRecipient from '@/components/admin/grants/PayoutRecipient.svelte'
+  import SendReceipt from '@/components/admin/grants/SendReceipt.svelte'
   import { formatDate, formatDateTime, timeAgo } from '@/lib/format'
-  import { inFlight, poll, settle } from '@/lib/grantSends.svelte'
+  import { inFlight, poll, send, settle } from '@/lib/grantSends.svelte'
   import { money } from '@/lib/submission'
   import { router } from '@inertiajs/svelte'
-  import {
-    adminFlag,
-    adminGrants,
-    hcbConnectAdminGrants,
-    hcbSyncAdminGrants,
-    reviewSubmissions,
-  } from '@/routes'
+  import { adminFlag, adminGrants, hcbConnectAdminGrants, hcbSyncAdminGrants } from '@/routes'
   import type { AdminGrantPayout, AdminHcbOrgGrant, Pagy } from '@/types'
 
   type Ledger = {
@@ -94,6 +89,12 @@
     if (payouts) settle(payouts)
   })
 
+  // Review and send: the unsent rows on this page that nobody has pressed yet and that haven't failed.
+  const ready = $derived(
+    (payouts ?? []).filter((p) => p.status === 'pending' && !p.error && !inFlight.has(p.id)),
+  )
+  let batchOpen = $state(false)
+
   const checkNow = () => router.post(hcbSyncAdminGrants().url, {}, { preserveScroll: true })
 
   const grantColumns: ColumnDef<AdminHcbOrgGrant>[] = [
@@ -137,11 +138,14 @@
     {
       id: 'recipient',
       header: 'To',
-      cell: ({ row }) => renderComponent(PersonChip, { person: row.original.recipient }),
+      cell: ({ row }) => renderComponent(PayoutRecipient, { payout: row.original }),
     },
-    { accessorKey: 'email', header: 'HCB email' },
-    { id: 'project', header: 'Project', cell: ({ row }) => row.original.project_title },
-    { id: 'amount', header: 'Amount', cell: ({ row }) => money(row.original.amount_cents) },
+    {
+      id: 'amount',
+      header: 'Amount',
+      meta: { class: 'text-right tabular-nums' },
+      cell: ({ row }) => money(row.original.amount_cents),
+    },
     {
       id: 'status',
       header: 'Status',
@@ -149,7 +153,8 @@
     },
     {
       id: 'when',
-      header: 'When',
+      header: '',
+      meta: { class: 'text-muted-foreground' },
       cell: ({ row }) =>
         row.original.sent_at
           ? formatDateTime(row.original.sent_at)
@@ -165,79 +170,48 @@
 
 <svelte:head><title>Grants · Fallen Admin</title></svelte:head>
 
-<div class="mb-5">
+<div class="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
   <h1 class="text-2xl font-semibold tracking-tight">Grants</h1>
-  <p class="text-sm text-muted-foreground">
-    Funding for approved designs, sent as HCB card grants: one card per person, topped up by each approval.
-    <Link href={reviewSubmissions.reviewRoot().url} class="underline">Design review queue</Link>
-  </p>
+  {#if hcb.connected}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      <span class="inline-flex items-center gap-1.5"
+        ><span class="size-1.5 rounded-full bg-emerald-500"></span>HCB connected</span
+      >
+      <Link href={adminFlag(hcb.flag).url} class="hover:text-foreground hover:underline"
+        >{hcb.automatic ? 'Sends on approval' : 'Sends by hand'}</Link
+      >
+      <span title={hcb.check_error ?? undefined} class={hcb.check_error ? 'text-red-600' : ''}
+        >{hcb.check_error
+          ? 'Last check failed'
+          : hcb.checked_at
+            ? `Checked ${timeAgo(hcb.checked_at)}`
+            : 'Never checked'}</span
+      >
+      <Button size="sm" variant="ghost" onclick={checkNow}>Check now</Button>
+    </div>
+  {/if}
 </div>
 
-<div class="mb-6 grid gap-4 md:grid-cols-3">
-  <Card.Root>
-    <Card.Header>
-      <Card.Description>HCB</Card.Description>
-      <Card.Title class="text-base">
-        {#if !hcb.configured}
-          Not set up
-        {:else if hcb.connected}
-          Connected
-        {:else}
-          Not connected
-        {/if}
-      </Card.Title>
-    </Card.Header>
-    <Card.Content class="space-y-2 text-sm text-muted-foreground">
-      {#if !hcb.configured}
-        <p>Set HCB_CLIENT_ID, HCB_CLIENT_SECRET and HCB_ORGANIZATION_ID.</p>
-      {:else if hcb.connected && hcb.connected_by}
-        <p>By {hcb.connected_by.name}. The token renews by itself.</p>
-      {/if}
-      {#if !hcb.writes}
-        <p class="text-amber-600">
-          Not production: sends are logged, not made. Set HCB_ALLOW_WRITES to send for real.
-        </p>
-      {/if}
-      {#if hcb.configured}
-        <Button size="sm" variant="outline" href={hcbConnectAdminGrants().url}
-          >{hcb.connected ? 'Reconnect' : 'Connect HCB'}</Button
-        >
-      {/if}
-    </Card.Content>
-  </Card.Root>
-  <Card.Root>
-    <Card.Header>
-      <Card.Description>Sending</Card.Description>
-      <Card.Title class="text-base">{hcb.automatic ? 'Automatic' : 'By hand'}</Card.Title>
-    </Card.Header>
-    <Card.Content class="space-y-2 text-sm text-muted-foreground">
-      <p>
-        {hcb.automatic
-          ? 'Each approval is sent as soon as the review is in.'
-          : 'Approvals wait here until someone presses Send. Turn on the flag to send them as soon as they’re approved.'}
-      </p>
-      <Link href={adminFlag(hcb.flag).url} class={buttonVariants({ size: 'sm', variant: 'outline' })}
-        >The {hcb.flag} flag</Link
-      >
-    </Card.Content>
-  </Card.Root>
-  <Card.Root>
-    <Card.Header>
-      <Card.Description>Totals</Card.Description>
-      <Card.Title class="font-mono text-base">
-        {totals ? money(totals.sent) : '...'}
-        <span class="text-sm font-normal text-muted-foreground">sent</span>
-      </Card.Title>
-    </Card.Header>
-    <Card.Content class="text-sm text-muted-foreground">
-      {totals ? `${money(totals.unsent)} in ${totals.unsent_count} still to send` : ''}
-    </Card.Content>
-  </Card.Root>
-</div>
+{#if !hcb.configured}
+  <Alert.Root class="mb-6">
+    <Alert.Title>HCB isn't set up</Alert.Title>
+    <Alert.Description>Set HCB_CLIENT_ID, HCB_CLIENT_SECRET and HCB_ORGANIZATION_ID.</Alert.Description>
+  </Alert.Root>
+{:else if !hcb.connected}
+  <Alert.Root class="mb-6">
+    <Alert.Title>HCB isn't connected</Alert.Title>
+    <Alert.Description>
+      <Button size="sm" class="mt-1" href={hcbConnectAdminGrants().url}>Connect HCB</Button>
+    </Alert.Description>
+  </Alert.Root>
+{/if}
+{#if hcb.configured && !hcb.writes}
+  <p class="mb-6 text-sm text-amber-600">Test mode: sends are logged, not made.</p>
+{/if}
 
 {#if hcb.connected}
   <Deferred data="ledger">
-    {#snippet fallback()}<div class="mb-6 h-16"></div>{/snippet}
+    {#snippet fallback()}{/snippet}
     {#if ledger && (ledger.mismatch_count > 0 || ledger.unmatched_count > 0)}
       <Alert.Root variant="destructive" class="mb-6">
         <Alert.Title>
@@ -246,57 +220,79 @@
             : `${ledger.unmatched_count} card ${ledger.unmatched_count === 1 ? 'grant goes' : 'grants go'} to emails no Fallen account has`}
         </Alert.Title>
         <Alert.Description>
-          {#if ledger.mismatch_count > 0}
-            <p>
-              Payouts to these people won't send until it's sorted. Find the grant on HCB that explains the
-              difference: mark the payout it belongs to as sent with that grant's id, or mark the grant as not
-              design funding.
-            </p>
-          {/if}
-          {#if ledger.unmatched_count > 0}
-            <p>
-              {ledger.unmatched_count} card {ledger.unmatched_count === 1 ? 'grant goes' : 'grants go'} to emails
-              no Fallen account has (On HCB tab). If one is someone's design funding, mark their payout sent with
-              its id; if not, mark it not design funding.
-            </p>
-          {/if}
           {#if ledger.mismatches.length}
-            <ul class="mt-2 space-y-1">
+            <ul class="mt-1 space-y-1">
               {#each ledger.mismatches as row (row.person.id)}
                 <li class="flex flex-wrap items-center gap-2">
                   <PersonChip person={row.person} />
-                  <span>{row.email}</span>
-                  <span class="font-mono"
-                    >HCB {money(row.hcb_cents)}, Fallen sent {money(row.fallen_cents)}</span
+                  <span class="tabular-nums"
+                    >HCB {money(row.hcb_cents)}, Fallen {money(row.fallen_cents)}</span
                   >
                 </li>
               {/each}
             </ul>
           {/if}
+          <p class="mt-1">
+            Their payouts wait until it matches.
+            {#if ledger.unmatched_count > 0 && tab !== 'hcb'}
+              <Link href={tabs[3].href} class="underline">See On HCB</Link>
+            {/if}
+          </p>
         </Alert.Description>
       </Alert.Root>
     {/if}
-    <div class="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-      <span
-        >HCB check: {hcb.checked_at ? `${timeAgo(hcb.checked_at)}` : 'never run'}{hcb.check_error
-          ? ` (last try failed: ${hcb.check_error})`
-          : ''}</span
-      >
-      {#if ledger}
-        <span>On HCB: <span class="font-mono">{money(ledger.hcb_total_cents)}</span> given</span>
-        <span>Unspent on live cards: <span class="font-mono">{money(ledger.hcb_balance_cents)}</span></span>
-        {#if ledger.expiring_count}<span class="text-amber-600"
-            >{ledger.expiring_count} with money left expire within a week</span
-          >{/if}
-      {/if}
-      <Button size="sm" variant="outline" onclick={checkNow}>Check HCB now</Button>
-    </div>
   </Deferred>
+{/if}
+
+{#if tab === 'unsent' && totals}
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-5 py-4">
+    {#if totals.unsent_count}
+      <div>
+        <div class="text-3xl font-semibold tracking-tight tabular-nums">{money(totals.unsent)}</div>
+        <div class="text-sm text-muted-foreground">
+          {totals.unsent_count}
+          {totals.unsent_count === 1 ? 'person' : 'people'} waiting{totals.sent
+            ? ` · ${money(totals.sent)} sent so far`
+            : ''}
+        </div>
+      </div>
+      {#if canSend && ready.length}
+        <Button onclick={() => (batchOpen = true)}
+          >Review and send{ready.length < totals.unsent_count ? ` ${ready.length}` : ''}</Button
+        >
+        <SendReceipt payouts={ready} bind:open={batchOpen} onconfirm={() => send(ready)} />
+      {/if}
+    {:else}
+      <div>
+        <div class="text-base font-medium">Everyone's been paid</div>
+        <div class="text-sm text-muted-foreground tabular-nums">{money(totals.sent)} sent so far</div>
+      </div>
+    {/if}
+  </div>
 {/if}
 
 <LinkTabs {tabs} active={tab} class="mb-4" />
 
 {#if tab === 'hcb'}
+  {#if hcb.connected}
+    <Deferred data="ledger">
+      {#snippet fallback()}<div class="mb-4 h-5"></div>{/snippet}
+      {#if ledger}
+        <div class="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+          <span
+            ><span class="text-foreground tabular-nums">{money(ledger.hcb_total_cents)}</span> given on HCB</span
+          >
+          <span
+            ><span class="text-foreground tabular-nums">{money(ledger.hcb_balance_cents)}</span> unspent on live
+            cards</span
+          >
+          {#if ledger.expiring_count}<span class="text-amber-600"
+              >{ledger.expiring_count} with money left expire this week</span
+            >{/if}
+        </div>
+      {/if}
+    </Deferred>
+  {/if}
   <Deferred data={['grants', 'pagy']}>
     {#snippet fallback()}
       <DataTableSkeleton headers={['To', 'HCB email', 'Purpose', 'Given', 'Left', 'Status', 'Ledger', '']} />
@@ -306,8 +302,14 @@
 {:else}
   <Deferred data={['payouts', 'pagy']}>
     {#snippet fallback()}
-      <DataTableSkeleton headers={['To', 'HCB email', 'Project', 'Amount', 'Status', 'When', '']} />
+      <DataTableSkeleton headers={['To', 'Amount', 'Status', '', '']} />
     {/snippet}
-    <DataTable {columns} data={payouts ?? []} {pagy} noun="payouts" />
+    <DataTable
+      {columns}
+      data={payouts ?? []}
+      {pagy}
+      noun="payouts"
+      empty={tab === 'unsent' ? 'Nobody is waiting.' : undefined}
+    />
   </Deferred>
 {/if}

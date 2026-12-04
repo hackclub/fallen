@@ -52,6 +52,18 @@ class AdminGrantsTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_jobs only: GrantPayoutJob
   end
 
+  test "review and send queues every unsent payout it was given" do
+    other = GrantPayout.create!(submission: submit_design(projects(:unlinked)), user: users(:member), amount_cents: 100)
+    @payout.update!(status: "sent")
+    HcbConnection.create!(connected_by: users(:admin), access_token: "t", token_expires_at: 1.hour.from_now)
+    with_env("HCB_CLIENT_ID" => "id", "HCB_CLIENT_SECRET" => "s", "HCB_ORGANIZATION_ID" => "org_x") do
+      assert_enqueued_with(job: GrantPayoutJob, args: [ other, { by_hand: true } ]) do
+        post send_all_admin_grants_path, params: { ids: [ @payout, other ].map(&:public_id) }
+      end
+    end
+    assert_enqueued_jobs 1, only: GrantPayoutJob # the sent one is left alone
+  end
+
   test "admins only" do
     sign_in_as users(:member)
     get admin_grants_path
