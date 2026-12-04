@@ -49,8 +49,8 @@ export function standing(item: ShopItem, wallet: Wallet | null): { label: string
 }
 
 export const toneClass: Record<Tone, string> = {
-  ok: 'bg-mint text-dark-purple',
-  locked: 'bg-white/10 text-sky-ice/80',
-  out: 'bg-hc-red/90 text-white',
-  trip: 'bg-parchment text-dark-purple',
+  ok: 'text-mint',
+  locked: 'text-sky-ice/70',
+  out: 'text-hc-red',
+  trip: 'text-parchment',
 }

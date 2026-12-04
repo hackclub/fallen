@@ -7,6 +7,7 @@
   import HoldButton from '@/components/HoldButton.svelte'
   import Link from '@/components/Link.svelte'
   import ItemImage from '@/components/shop/ItemImage.svelte'
+  import Ornament from '@/components/shop/Ornament.svelte'
   import { MAX_QUANTITY, refusal, type Wallet } from '@/components/shop/wallet'
   import { shop, shopItemOrders, signIn } from '@/routes'
   import type { ShopItem } from '@/types'
@@ -79,11 +80,19 @@
 
 <svelte:head><title>{item.name} · Shop · Fallen</title></svelte:head>
 
+{#snippet divider()}
+  <div class="my-6 flex items-center gap-2 text-paper-edge" aria-hidden="true">
+    <span class="h-px flex-1 bg-current"></span>
+    <span class="size-2 rotate-45 rounded-[1px] bg-tangerine/70"></span>
+    <span class="h-px flex-1 bg-current"></span>
+  </div>
+{/snippet}
+
 <div class="mx-auto max-w-lg pt-20 pb-10">
-  <div class="receipt relative font-outfit text-ink">
+  <div class="receipt relative font-lora text-ink">
     <Link
       href={shop.show()}
-      class="absolute -top-10 left-0 rounded-t-2xl bg-paper px-4 pt-2 pb-3 font-montserrat text-sm font-semibold text-ink-soft hover:text-ink"
+      class="absolute -top-10 left-0 rounded-t-2xl bg-paper px-4 pt-2 pb-3 font-lora text-sm font-semibold text-ink-soft hover:text-ink"
     >
       ‹ Shop
     </Link>
@@ -94,17 +103,17 @@
       </div>
 
       <p
-        class="mt-4 text-center font-montserrat text-[11px] font-semibold tracking-[0.3em] text-ink-soft uppercase"
+        class="mt-4 flex items-center justify-center gap-3 font-lora text-xs tracking-[0.3em] text-tangerine uppercase"
       >
-        Fallen shop
+        <Ornament class="h-auto w-14" /> Fallen shop <Ornament flip class="h-auto w-14" />
       </p>
-      <h1 class="mt-1 text-center font-display text-3xl">{item.name}</h1>
+      <h1 class="mt-1 text-center font-lora font-bold text-3xl">{item.name}</h1>
       {#if item.description}
         <p class="mt-2 text-center whitespace-pre-line text-ink-soft">{item.description}</p>
       {/if}
 
       {#if item.stock !== null || item.per_person_limit !== null}
-        <p class="mt-3 text-center font-montserrat text-xs font-semibold text-ink-soft">
+        <p class="mt-3 text-center font-lora text-xs font-semibold text-ink-soft">
           {[
             item.stock !== null && `${item.stock} left`,
             item.per_person_limit !== null &&
@@ -123,7 +132,7 @@
         </p>
       {/if}
 
-      <hr class="my-6 border-t-2 border-dashed border-paper-edge" />
+      {@render divider()}
 
       <div class="flex items-center justify-between gap-4">
         <div class="flex items-center gap-2">
@@ -134,7 +143,8 @@
             disabled={quantity <= 1}
             onclick={() => quantity--}>−</button
           >
-          <span class="w-8 text-center font-display text-2xl tabular-nums" aria-live="polite">{quantity}</span
+          <span class="w-8 text-center font-lora font-bold text-2xl tabular-nums" aria-live="polite"
+            >{quantity}</span
           >
           <button
             type="button"
@@ -145,11 +155,11 @@
           >
           <span class="ml-2 text-sm text-ink-soft tabular-nums">× {item.price} XP</span>
         </div>
-        <span class="font-display text-2xl tabular-nums">{total} XP</span>
+        <span class="font-lora font-bold text-2xl tabular-nums">{total} XP</span>
       </div>
 
       {#if wallet}
-        <hr class="my-6 border-t-2 border-dashed border-paper-edge" />
+        {@render divider()}
         {#if wallet.to_go > 0}
           <!-- Before qualifying there's no balance yet, only what's already promised out of it. -->
           <dl class="space-y-2 text-sm tabular-nums">
@@ -184,8 +194,10 @@
               <dd>−{total} XP</dd>
             </div>
             <div class="flex items-end justify-between pt-2">
-              <dt class="font-montserrat font-semibold">Left over</dt>
-              <dd class={['font-display text-3xl', left < 0 && !isEvent && 'text-hc-red']}>{left} XP</dd>
+              <dt class="font-lora font-semibold">Left over</dt>
+              <dd class={['font-lora font-bold text-3xl', left < 0 && !isEvent && 'text-hc-red']}>
+                {left} XP
+              </dd>
             </div>
           </dl>
           {#if isEvent && left < 0}
@@ -202,7 +214,7 @@
         >
           <input type="checkbox" bind:checked={flights} class="mt-1 size-5 accent-[#1cb0f6]" />
           <span>
-            <span class="font-montserrat font-semibold"
+            <span class="font-lora font-semibold"
               >I have booked my flight/am confident that I'll come to the event</span
             >
             <span class="mt-1 block text-sm text-ink-soft">
