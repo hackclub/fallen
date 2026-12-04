@@ -22,6 +22,18 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     SubmissionReview.new(@submission, reviewer:, verdict:, feedback:, internal_reason: "Looks right", rubric: Submission::RUBRIC.keys.index_with { "yes" }, journals:, ai:, cut:)
   end
 
+  test "journals logged after journals_until are left out of the design, and stay free to move" do
+    assert_operator @journals.size, :>, 1
+    build = @journals.last
+    @submission.update!(journals_until: build.created_at - 1.second)
+    @journals = SubmissionReview.journals_for(@submission).to_a
+
+    refute_includes @journals, build
+    assert review.save
+    assert_equal @journals.sum(&:duration_minutes), @submission.reload.internal_minutes
+    refute build.reload.send(:reviewed_in_design?)
+  end
+
   test "approving funds the parts list as asked and takes XP off a deflated journal" do
     journal = journals(:first)
     xp_before = journal.xp_entry.amount

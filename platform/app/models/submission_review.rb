@@ -36,8 +36,9 @@ class SubmissionReview
 
   attr_reader :submission, :reviewer, :verdict, :feedback, :internal_reason, :rubric, :journals, :cut
 
-  # The journals a review covers: every one with hours logged on the project before it was submitted.
-  def self.journals_for(submission) = submission.project.journals.kept.where.not(duration_minutes: nil).where(created_at: ..submission.created_at)
+  # The journals a review covers: every one with hours logged on the project before it was submitted
+  # (Submission#journals_cutoff).
+  def self.journals_for(submission) = submission.project.journals.kept.where.not(duration_minutes: nil).where(created_at: ..submission.journals_cutoff)
 
   # The submission the reviewer should look at next: the one they hold, else one sent back to them, else the one waiting
   # longest that isn't their own team's, held by someone else, sent back to someone else, or skipped. `signing_off` is

@@ -104,7 +104,7 @@ class Admin::SignOffsController < Admin::ApplicationController
     journals = Journal.kept.where(project_id: records.map(&:project_id)).where.not(duration_minutes: nil).order(:created_at, :id)
     journals = journals.includes(images_attachments: :blob) if photos
     journals = journals.group_by(&:project_id)
-    records.to_h { |submission| [ submission.id, (journals[submission.project_id] || []).select { it.created_at <= submission.created_at } ] }
+    records.to_h { |submission| [ submission.id, (journals[submission.project_id] || []).select { it.created_at <= submission.journals_cutoff } ] }
   end
 
   # The proposal the admin was looking at, at full precision (AdminSignOffSerializer). Missing or garbled reads as stale.

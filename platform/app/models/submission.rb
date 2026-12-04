@@ -3,7 +3,6 @@
 # to the repo after. One review decides it (SubmissionReview): approved, returned for changes, or rejected for
 # good. A returned project can be submitted again, which makes a new Submission.
 # == Schema Information
-# Schema version: 20261204001329
 #
 # Table name: submissions
 #
@@ -24,6 +23,7 @@
 #  flagged_at                :datetime
 #  internal_deflated_minutes :integer
 #  internal_reason           :text
+#  journals_until            :datetime
 #  kind                      :string           default("design"), not null
 #  lock_version              :integer          default(0), not null
 #  made_with                 :string           default([]), not null, is an Array
@@ -237,6 +237,10 @@ class Submission < ApplicationRecord
     data = data.to_h.stringify_keys.slice(*DRAFT_KEYS)
     data unless data.to_json.bytesize > MAX_DRAFT_BYTES
   end
+
+  # The last moment a journal can have been logged and still count toward this design: when it was submitted, or
+  # earlier when staff set journals_until to leave out build journals logged while it waited.
+  def journals_cutoff = journals_until || created_at
 
   # The project's hours as staff count them, for YSWS: the time that counts less the reviewer's internal cut
   # (internal_deflated_minutes). The person never sees the cut, and their journals, XP and funding don't move with it.

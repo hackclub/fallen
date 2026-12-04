@@ -220,7 +220,7 @@ class Journal < ApplicationRecord
   private
 
   # A decided design review covered it (SubmissionReview.journals_for), even a return that kept no call on it.
-  def reviewed_in_design? = Submission.decided.where(project_id:).where(created_at: created_at..).exists?
+  def reviewed_in_design? = Submission.decided.where(project_id:).where("COALESCE(journals_until, created_at) >= ?", created_at).exists?
 
   def body_long_enough
     length = Journal.written_length(body)

@@ -1,7 +1,6 @@
 require "test_helper"
 
 # == Schema Information
-# Schema version: 20261204001329
 #
 # Table name: submissions
 #
@@ -22,6 +21,7 @@ require "test_helper"
 #  flagged_at                :datetime
 #  internal_deflated_minutes :integer
 #  internal_reason           :text
+#  journals_until            :datetime
 #  kind                      :string           default("design"), not null
 #  lock_version              :integer          default(0), not null
 #  made_with                 :string           default([]), not null, is an Array

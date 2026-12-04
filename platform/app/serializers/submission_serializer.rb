@@ -3,7 +3,6 @@
 # A project's design submission as its team sees it: what was sent and, once decided, the outcome and the feedback.
 # What reviewers wrote for each other (internal_reason, notes) is only in the review serializers.
 # == Schema Information
-# Schema version: 20261204001329
 #
 # Table name: submissions
 #
@@ -24,6 +23,7 @@
 #  flagged_at                :datetime
 #  internal_deflated_minutes :integer
 #  internal_reason           :text
+#  journals_until            :datetime
 #  kind                      :string           default("design"), not null
 #  lock_version              :integer          default(0), not null
 #  made_with                 :string           default([]), not null, is an Array
