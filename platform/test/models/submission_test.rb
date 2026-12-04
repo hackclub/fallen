@@ -1,6 +1,7 @@
 require "test_helper"
 
 # == Schema Information
+# Schema version: 20261204001329
 #
 # Table name: submissions
 #
@@ -35,6 +36,7 @@ require "test_helper"
 #  sent_back_at              :datetime
 #  status                    :string           default("pending"), not null
 #  used_ai                   :boolean          default(FALSE), not null
+#  ysws_airtable_ids         :jsonb            not null
 #  created_at                :datetime         not null
 #  updated_at                :datetime         not null
 #  claimed_by_id             :bigint
@@ -48,7 +50,6 @@ require "test_helper"
 #  sent_back_to_id           :bigint
 #  signed_off_by_id          :bigint
 #  user_id                   :bigint           not null
-#  ysws_airtable_id          :string
 #
 # Indexes
 #

@@ -2,12 +2,12 @@
 
 # An approved design as a row in the YSWS Project Submission table in Airtable, which Hack Club's YSWS staff use as
 # the official record of what a program funded, as Fallout does (Ship#upload_to_unified_airtable!). The person's
-# name, address and birthday come from Hack Club Auth when it is sent; the hours are Submission#internal_minutes, the
-# time that counts less the reviewer's internal cut. The justification goes in "Machine Justification" (YswsJustification);
+# name, address and birthday come from Hack Club Auth when it is sent; the hours are Submission#internal_minutes_by_user,
+# the time that counts less the reviewer's internal cut, so a team's design is one row per person with their own hours. The justification goes in "Machine Justification" (YswsJustification);
 # staff add their own in "Manual Justification", and the table joins the two into the field YSWS reads.
 #
 # Nothing is sent until AIRTABLE_YSWS_BASE_ID and AIRTABLE_YSWS_TABLE are set. Sending again updates the same row
-# (Submission#ysws_airtable_id).
+# (Submission#ysws_airtable_ids, one row per person on a team).
 module YswsSubmission
   module_function
 
@@ -15,17 +15,29 @@ module YswsSubmission
   MACHINE = "Machine Justification"
   MANUAL = "Manual Justification"
   SIGN_OFF = "Sign-off Override"
+  DUPLICATE = "Optional - Override Duplicate Justification"
 
   def configured? = ENV["AIRTABLE_API_KEY"].present? && ENV["AIRTABLE_YSWS_BASE_ID"].present? && ENV["AIRTABLE_YSWS_TABLE"].present?
 
+  # One row per person whose journals count toward the design, each with only their own hours: a team's design is
+  # several rows for the same repository. Trial accounts get no row. Rows already sent are updated, not added again.
   def upload(submission)
-    return unless configured? && submission.approved? && !submission.user.trial?
+    return unless configured? && submission.approved?
 
-    id = Airtable.upsert(ENV.fetch("AIRTABLE_YSWS_BASE_ID"), ENV.fetch("AIRTABLE_YSWS_TABLE"), submission.ysws_airtable_id, fields(submission))
-    submission.update_column(:ysws_airtable_id, id)
+    minutes = submission.internal_minutes_by_user
+    people = User.where(id: minutes.keys).sort_by { [ it.id == submission.user_id ? 0 : 1, it.id ] }
+    identities = people.to_h { [ it.id, identity_of(it) ] }
+    names = people.to_h { [ it.id, first_name(identities[it.id], it) ] }
+    commits = Github.commit_range(submission.repo_url, submission.commit_sha)
+    ids = submission.ysws_airtable_ids.dup
+    people.reject(&:trial?).each do |person|
+      fields = fields(submission, person:, identity: identities[person.id], names:, minutes: minutes[person.id], commits:)
+      ids[person.id.to_s] = Airtable.upsert(ENV.fetch("AIRTABLE_YSWS_BASE_ID"), ENV.fetch("AIRTABLE_YSWS_TABLE"), ids[person.id.to_s], fields)
+      submission.update_column(:ysws_airtable_ids, ids)
+    end
   end
 
-  def fields(submission, identity: identity_of(submission.user))
+  def fields(submission, person:, identity:, names:, minutes:, commits:)
     project = submission.project
     addresses = Array(identity["addresses"])
     address = addresses.find { it["primary"] } || addresses.first || {}
@@ -35,7 +47,7 @@ module YswsSubmission
       "Playable URL" => project.demo_url.presence || submission.repo_url,
       "First Name" => identity["first_name"],
       "Last Name" => identity["last_name"],
-      "Email" => submission.user.email,
+      "Email" => person.email,
       "Description" => project.description,
       "Address (Line 1)" => address["line_1"],
       "Address (Line 2)" => address["line_2"],
@@ -45,10 +57,17 @@ module YswsSubmission
       "ZIP / Postal Code" => address["postal_code"],
       "Birthday" => identity["birthday"],
       "Screenshot" => screenshot ? [ { url: url_helpers.rails_storage_proxy_url(screenshot, host:) } ] : [],
-      "Optional - Override Hours Spent" => (submission.internal_minutes / 60.0).round(1),
-      MACHINE => YswsJustification.render(submission, first_name: identity["first_name"].to_s.strip.presence || submission.user.display_name.split.first)
-    }
+      "Optional - Override Hours Spent" => (minutes / 60.0).round(1),
+      MACHINE => YswsJustification.render(submission, person:, names:, minutes:, commits:)
+    }.merge(names.size > 1 ? { DUPLICATE => duplicate_justification(project, names) } : {})
   end
+
+  # Left alone on a solo design, where staff write their own.
+  def duplicate_justification(project, names)
+    "#{project.title} was built by a team of #{names.size}: #{names.values.to_sentence}. Each of them has their own row for this repository, and each row counts only that person's own hours."
+  end
+
+  def first_name(identity, user) = identity["first_name"].to_s.strip.presence || user.display_name.split.first
 
   # The field YSWS reads is managed by Hack Club's org and can't be a formula, so this fills it: the machine part, then
   # what staff wrote by hand. Only rows Fallen wrote, and only those that changed, so running it again does nothing.

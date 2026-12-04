@@ -44,7 +44,7 @@ class AuthTest < ActionDispatch::IntegrationTest
     with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
       member = users(:member)
       submission = submit_design(projects(:station))
-      submission.update!(status: "approved", ysws_airtable_id: "recX")
+      submission.update!(status: "approved", ysws_airtable_ids: { member.id.to_s => "recX" })
 
       sign_in_through_hca(member.hca_id)
       assert_redirected_to sign_in_path(address: 1, return_to: home_path)

@@ -55,7 +55,9 @@ class AuthController < ApplicationController
 
   # Rows sent before the address was shared go without it; sending them again fills it in.
   def resend_ysws_rows(user)
-    user.submissions.approved.where.not(ysws_airtable_id: nil).find_each { YswsSubmissionJob.perform_later(it) }
+    Submission.approved.where(project_id: user.journals.select(:project_id)).find_each do |submission|
+      YswsSubmissionJob.perform_later(submission) if submission.ysws_airtable_ids.key?(user.id.to_s)
+    end
   end
 
   # Mobile Safari sometimes loads the callback twice at once, and HCA redeems a code only once. The browser keeps

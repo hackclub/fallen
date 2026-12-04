@@ -3,6 +3,7 @@
 # A project's design submission as its team sees it: what was sent and, once decided, the outcome and the feedback.
 # What reviewers wrote for each other (internal_reason, notes) is only in the review serializers.
 # == Schema Information
+# Schema version: 20261204001329
 #
 # Table name: submissions
 #
@@ -37,6 +38,7 @@
 #  sent_back_at              :datetime
 #  status                    :string           default("pending"), not null
 #  used_ai                   :boolean          default(FALSE), not null
+#  ysws_airtable_ids         :jsonb            not null
 #  created_at                :datetime         not null
 #  updated_at                :datetime         not null
 #  claimed_by_id             :bigint
@@ -50,7 +52,6 @@
 #  sent_back_to_id           :bigint
 #  signed_off_by_id          :bigint
 #  user_id                   :bigint           not null
-#  ysws_airtable_id          :string
 #
 # Indexes
 #

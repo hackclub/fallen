@@ -62,9 +62,10 @@ Sessions are signed cookies holding the user id, so they stop working once the r
 
 - The transfer form's own rows in Airtable (Project Transfers table), which the form writes and Fallen only reads.
   Delete the person's row there by hand, or the next pull (within 10 minutes) copies it back as a new request.
-- Their rows in the YSWS Project Submission table in Airtable (YswsSubmission), sent for each approved design once
-  that table is configured: name, email, address and birthday from Hack Club Auth, the project's links, description
-  and screenshot, and its hours with the review's justification. That table belongs to Hack Club's YSWS staff; ask
+- Their rows in the YSWS Project Submission table in Airtable (YswsSubmission), sent for each approved design they
+  journaled on once that table is configured (one row per person on a team): name, email, address and birthday from
+  Hack Club Auth, the project's links, description and screenshot, their hours with the review's justification, and
+  the first names of their teammates. That table belongs to Hack Club's YSWS staff; ask
   them to delete the rows.
 - Solid Queue job rows can hold a user's GlobalID (`gid://fallen/User/1`) or a raw Slack event payload until they
   are cleared (finished jobs after a day by default). They are not searched.

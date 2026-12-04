@@ -3,6 +3,7 @@
 # to the repo after. One review decides it (SubmissionReview): approved, returned for changes, or rejected for
 # good. A returned project can be submitted again, which makes a new Submission.
 # == Schema Information
+# Schema version: 20261204001329
 #
 # Table name: submissions
 #
@@ -37,6 +38,7 @@
 #  sent_back_at              :datetime
 #  status                    :string           default("pending"), not null
 #  used_ai                   :boolean          default(FALSE), not null
+#  ysws_airtable_ids         :jsonb            not null
 #  created_at                :datetime         not null
 #  updated_at                :datetime         not null
 #  claimed_by_id             :bigint
@@ -50,7 +52,6 @@
 #  sent_back_to_id           :bigint
 #  signed_off_by_id          :bigint
 #  user_id                   :bigint           not null
-#  ysws_airtable_id          :string
 #
 # Indexes
 #
@@ -87,6 +88,8 @@ class Submission < ApplicationRecord
   include PublicIdentifiable
 
   set_public_id_prefix :sub
+  # Replaced by ysws_airtable_ids (one row per person on a team); dropped once this is deployed.
+  self.ignored_columns += %w[ysws_airtable_id]
   has_paper_trail skip: %i[bom_csv checks copy_check]
 
   KINDS = %w[design].freeze
@@ -240,6 +243,19 @@ class Submission < ApplicationRecord
   def internal_minutes
     counted = SubmissionReview.journals_for(self).sum("COALESCE(reviewed_minutes, duration_minutes)")
     [ counted - internal_deflated_minutes.to_i, 0 ].max
+  end
+
+  # The same hours split by whose journals they are, for a team's one YSWS row per person. The internal cut is shared
+  # in proportion to each person's time, a leftover minute going to whoever's share lost the most to rounding.
+  def internal_minutes_by_user
+    counted = SubmissionReview.journals_for(self).group(:user_id).sum("COALESCE(reviewed_minutes, duration_minutes)").select { |_, minutes| minutes.positive? }
+    total = counted.values.sum
+    cut = [ internal_deflated_minutes.to_i, total ].min
+    return counted if cut.zero?
+
+    shares = counted.transform_values { it * cut / total }
+    counted.sort_by { |id, minutes| [ -(minutes * cut % total), id ] }.first(cut - shares.values.sum).each { |id, _| shares[id] += 1 }
+    counted.to_h { |id, minutes| [ id, minutes - shares[id] ] }
   end
 
   # Taken back by the person while it waits, so they can fix something. Nothing about it is kept for review.

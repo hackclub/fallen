@@ -349,11 +349,13 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     assert_nil YswsSubmission.upload(@submission.reload)
 
     fields = stub_method(Github, :commit_range, [ Time.utc(2026, 10, 1), Time.utc(2026, 10, 9) ]) do
-      YswsSubmission.fields(@submission, identity: { "first_name" => "Ada", "addresses" => [ { "line_1" => "1 Main St", "primary" => true } ] })
+      YswsSubmission.fields(@submission, person: @submission.user, identity: { "first_name" => "Ada", "addresses" => [ { "line_1" => "1 Main St", "primary" => true } ] },
+        names: { @submission.user_id => "Ada" }, minutes: @submission.internal_minutes, commits: Github.commit_range(@submission.repo_url, nil))
     end
     assert_equal [ "Ada", "1 Main St", @submission.repo_url ], fields.values_at("First Name", "Address (Line 1)", "Code URL")
     assert_equal (@submission.internal_minutes / 60.0).round(1), fields["Optional - Override Hours Spent"]
     refute fields.key?("Optional - Override Hours Spent Justification"), "the table joins it from the machine and manual parts"
+    refute fields.key?(YswsSubmission::DUPLICATE), "staff write their own on a solo design"
 
     text = fields["Machine Justification"]
     assert_match "This is the design submission of \"#{@submission.project.title}\" for Fallen", text
@@ -373,7 +375,7 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     assert review(journals: deflated).save
     assert SubmissionReview.sign_off(@submission.reload, admin, proposed_at: @submission.proposed_at).save
 
-    text = YswsJustification.render(@submission.reload, first_name: "Ada", commits: nil)
+    text = YswsJustification.render(@submission.reload, person: @submission.user, names: { @submission.user_id => "Ada" }, minutes: @submission.internal_minutes, commits: nil)
     assert_equal admin, @submission.signed_off_by
     assert_match "approved on", text
     assert_match "by #{@reviewer.display_name}", text
@@ -383,6 +385,45 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     assert_match "The repository: #{@submission.repo_url}", text
     assert_match "our journaling rules (http://localhost:3000/docs/journaling)", text
     assert_match "staff member #{admin.display_name.split.first},", text
+  end
+
+  test "a team's design is one YSWS row per person who journaled, with only their own journals and hours" do
+    teammate = users(:newcomer)
+    projects(:station).memberships.create!(user: teammate)
+    theirs = projects(:station).journals.build(user: teammate, body: "Wrote the firmware", duration_minutes: 120, source: "web", created_at: 1.minute.ago)
+    theirs.save!(validate: false)
+    @submission.update_columns(created_at: Time.current, used_ai: true, ai_usage: "Autocomplete")
+    @journals = SubmissionReview.journals_for(@submission).order(:created_at, :id).to_a
+    assert review(journals: calls(deflate: theirs), cut: "30").save
+    @submission.reload
+    by_user = @submission.internal_minutes_by_user
+    # 120 and 40 minutes count; the 30-minute cut splits 22.5 to 7.5, and the minute left over goes to the lower id.
+    assert_equal({ @submission.user_id => 97, teammate.id => 33 }, by_user)
+    assert_equal @submission.internal_minutes, by_user.values.sum
+
+    written = []
+    original = Airtable.method(:upsert)
+    Airtable.define_singleton_method(:upsert) { |_base, _table, id, fields| (written << [ id, fields ]) && (id || "rec#{written.size}") }
+    with_env("AIRTABLE_API_KEY" => "key", "AIRTABLE_YSWS_BASE_ID" => "app1", "AIRTABLE_YSWS_TABLE" => "tbl1") do
+      stub_method(Github, :commit_range, nil) do
+        stub_method(YswsSubmission, :identity_of, {}) { YswsSubmission.upload(@submission) }
+      end
+    end
+
+    submitter, other = written.map(&:last)
+    assert_equal [ @submission.user.email, teammate.email ], [ submitter["Email"], other["Email"] ]
+    assert_equal [ by_user[@submission.user_id], by_user[teammate.id] ].map { (it / 60.0).round(1) }, [ submitter, other ].map { it["Optional - Override Hours Spent"] }
+    text = other["Machine Justification"]
+    names = [ @submission.user, teammate ].map { it.display_name.split.first }
+    assert_match "was built by a team of 2: #{names.to_sentence}. This submission only covers #{names.last}'s work.", text
+    assert_match "#journal-#{theirs.public_id}", text
+    refute_match "#journal-#{journals(:first).public_id}", text
+    assert_match "Additionally, out of the entire project, 1.8h was deflated.", text
+    assert_match "When #{names.first} submitted the project on behalf of their team, they said they used AI for: Autocomplete", text
+    assert_match "Each of them has their own row for this repository", other[YswsSubmission::DUPLICATE]
+    assert_equal({ @submission.user_id.to_s => "rec1", teammate.id.to_s => "rec2" }, @submission.reload.ysws_airtable_ids)
+  ensure
+    Airtable.define_singleton_method(:upsert, original) if original
   end
 
   test "an internal cut lowers only the hours staff report, never the journals, XP or funding" do
