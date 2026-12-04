@@ -1,29 +1,31 @@
-<script lang="ts" module>
-  export { default as layout } from '@/layouts/SkyLayout.svelte'
-</script>
-
 <script lang="ts">
   import { router } from '@inertiajs/svelte'
   import HoldButton from '@/components/HoldButton.svelte'
-  import Link from '@/components/Link.svelte'
-  import ItemImage from '@/components/shop/ItemImage.svelte'
-  import { MAX_QUANTITY, refusal, type Wallet } from '@/components/shop/wallet'
-  import { shop, shopItemOrders, signIn } from '@/routes'
+  import ItemImage from './ItemImage.svelte'
+  import { MAX_QUANTITY, refusal, type Wallet } from './wallet'
+  import { shopItem, shopItemOrders, signIn } from '@/routes'
   import type { ShopItem } from '@/types'
 
+  // One item as a till receipt, in the shop's popup: how many, what it costs against their balance, and a hold
+  // button to order once nothing is in the way. `ordered` is how many they already have.
   let {
     item,
     wallet,
     ordered,
-    address_shared,
-    address_url,
+    addressShared,
+    titleId,
+    onClose,
   }: {
     item: ShopItem
     wallet: Wallet | null
     ordered: number
-    address_shared: boolean
-    address_url: string
+    addressShared: boolean
+    titleId: string
+    onClose: () => void
   } = $props()
+
+  // Signing in again with `address` asks Hack Club Auth for it, then comes back to this item.
+  const addressUrl = $derived(signIn({ query: { address: 1, return_to: shopItem(item.id).url } }).url)
 
   const isEvent = $derived(item.category === 'event')
   // The most they can take: stock, what's left of the per-person limit, and ShopOrder::MAX_QUANTITY.
@@ -58,7 +60,7 @@
     if (most === 0) return { label: `You have the most you can get (${item.per_person_limit})` }
     const why = refusal(item, wallet, quantity, flights)
     if (why) return { label: why }
-    if (item.ships && !address_shared) return { label: 'Share your address', href: address_url }
+    if (item.ships && !addressShared) return { label: 'Share your address', href: addressUrl }
     return null
   })
 
@@ -77,20 +79,19 @@
   }
 </script>
 
-<svelte:head><title>{item.name} · Shop · Fallen</title></svelte:head>
-
-<div class="mx-auto max-w-lg pt-20 pb-10">
+<div class="w-full max-w-lg">
   <div class="receipt relative font-outfit text-ink">
-    <Link
-      href={shop.show()}
-      class="absolute -top-10 left-0 rounded-t-2xl bg-paper px-4 pt-2 pb-3 font-montserrat text-sm font-semibold text-ink-soft hover:text-ink"
+    <button
+      type="button"
+      onclick={onClose}
+      class="absolute -top-10 left-0 cursor-pointer rounded-t-2xl bg-paper px-4 pt-2 pb-3 font-montserrat text-sm font-semibold text-ink-soft hover:text-ink"
     >
       ‹ Shop
-    </Link>
+    </button>
 
     <div class="paper-body rounded-tr-[30px] bg-paper px-6 pt-4 pb-8 md:px-8">
       <div class="-mt-24 flex h-44 justify-center">
-        <ItemImage {item} class="h-full max-w-[75%]" />
+        <ItemImage {item} eager class="h-full max-w-[75%]" />
       </div>
 
       <p
@@ -98,7 +99,7 @@
       >
         Fallen shop
       </p>
-      <h1 class="mt-1 text-center font-display text-3xl">{item.name}</h1>
+      <h2 id={titleId} class="mt-1 text-center font-display text-3xl">{item.name}</h2>
       {#if item.description}
         <p class="mt-2 text-center whitespace-pre-line text-ink-soft">{item.description}</p>
       {/if}
@@ -214,7 +215,7 @@
 
       {#if item.ships && wallet}
         <p class="mt-6 text-sm text-ink-soft">
-          {address_shared
+          {addressShared
             ? 'We post it to your address on Hack Club Auth.'
             : 'We post it to you, so we need your address from Hack Club Auth.'}
         </p>

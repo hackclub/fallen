@@ -8,10 +8,30 @@ class ShopController < ApplicationController
   def show
     return render inertia: "Shop/Show" unless Flipper.enabled?(FLAG, current_user)
 
-    items = ShopItem.kept.cheapest_first.includes(image_attachment: :blob)
-    render inertia: "Shop/Index", props: {
+    render inertia: "Shop/Index", props: catalogue(open: nil)
+  end
+
+  private
+
+  # The shop's page, with the item whose public id is `open` shown in its popup (ShopItemsController).
+  def catalogue(open:)
+    items = ShopItem.kept.cheapest_first.includes(image_attachment: :blob).to_a
+    open = open && (items.find { it.public_id == open } || raise(ActiveRecord::RecordNotFound))
+    {
       items: ShopItemSerializer.render(items),
-      wallet: ShopWallet.props(current_user)
+      wallet: ShopWallet.props(current_user),
+      open: open&.public_id,
+      # How many of each item they already have, for the per-person limit, by public id.
+      ordered: ordered(items),
+      # Posted items need their address from Hack Club Auth; signing in again with `address` asks for it.
+      address_shared: current_user&.hca_address_shared? || false
     }
+  end
+
+  def ordered(items)
+    return {} unless current_user
+
+    counts = current_user.shop_orders.counted.group(:shop_item_id).sum(:quantity)
+    items.filter_map { |item| [ item.public_id, counts[item.id] ] if counts[item.id] }.to_h
   end
 end

@@ -3,19 +3,62 @@
 </script>
 
 <script lang="ts">
+  import { router } from '@inertiajs/svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { starPath } from '@/components/GoldFrame.svelte'
   import Link from '@/components/Link.svelte'
   import PageTitle from '@/components/PageTitle.svelte'
   import ItemImage from '@/components/shop/ItemImage.svelte'
   import PriceTag from '@/components/shop/PriceTag.svelte'
+  import Receipt from '@/components/shop/Receipt.svelte'
   import StandingChip from '@/components/shop/StandingChip.svelte'
   import WalletLine from '@/components/shop/WalletLine.svelte'
   import type { Wallet } from '@/components/shop/wallet'
-  import { shopItem, shopOrders } from '@/routes'
+  import { shop, shopItem, shopOrders } from '@/routes'
   import type { ShopItem } from '@/types'
 
-  let { items, wallet }: { items: ShopItem[]; wallet: Wallet | null } = $props()
+  let {
+    items,
+    wallet,
+    open,
+    ordered,
+    address_shared,
+  }: {
+    items: ShopItem[]
+    wallet: Wallet | null
+    // The item whose popup is open (/shop/items/:id), and how many of each they already have, by id.
+    open: string | null
+    ordered: Record<string, number>
+    address_shared: boolean
+  } = $props()
+
+  const opened = $derived(open ? items.find((i) => i.id === open) : undefined)
+
+  // The popup opens and closes on this page, with no request: only the URL changes, so the link still works and
+  // Back closes it.
+  function show(event: MouseEvent, id: string | null) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+    event.preventDefault()
+    router.push({
+      url: id ? shopItem(id).url : shop.show().url,
+      props: (props) => ({ ...props, open: id }),
+      preserveScroll: true,
+      preserveState: true,
+    })
+  }
+  // Out of the page's stacking context, so the dim covers the pet and its timer too.
+  function toBody(node: HTMLElement) {
+    document.body.append(node)
+    return () => node.remove()
+  }
+
+  const close = () =>
+    router.push({
+      url: shop.show().url,
+      props: (props) => ({ ...props, open: null }),
+      preserveScroll: true,
+      preserveState: true,
+    })
 
   // The hero cycles through what admins featured. With none, it holds up the priciest thing they can't get yet, as
   // something to aim for.
@@ -108,9 +151,14 @@
           <PriceTag price={slide.price} class="text-lg" />
           <StandingChip item={slide} {wallet} />
         </div>
-        <Link href={shopItem(slide.id)} class="pill-glass mt-7 inline-flex" aria-label="See {slide.name}">
+        <a
+          href={shopItem(slide.id).url}
+          class="pill-glass mt-7 inline-flex"
+          aria-label="See {slide.name}"
+          onclick={(e) => show(e, slide.id)}
+        >
           Take a look
-        </Link>
+        </a>
         {#if slides.length > 1}
           <div class="mt-8 flex items-center gap-2">
             {#each slides as s, i (s.id)}
@@ -164,8 +212,9 @@
   <ul class="grid gap-x-6 gap-y-16 pt-10 sm:grid-cols-2 lg:grid-cols-3">
     {#each items as item, i (item.id)}
       <li>
-        <Link
-          href={shopItem(item.id)}
+        <a
+          href={shopItem(item.id).url}
+          onclick={(e) => show(e, item.id)}
           class={[
             'tile group flex h-full flex-col px-5 pb-4',
             i % 3 === 1 && 'bg-white/[0.13]',
@@ -194,7 +243,7 @@
             <PriceTag price={item.price} />
             <StandingChip {item} {wallet} />
           </div>
-        </Link>
+        </a>
       </li>
     {/each}
   </ul>
@@ -203,6 +252,32 @@
     <p class="font-display text-3xl text-white">Nothing here yet</p>
     <p class="mt-2 text-pale-blue">Check back soon.</p>
   </section>
+{/if}
+
+<svelte:window onkeydown={(e) => opened && e.key === 'Escape' && close()} />
+
+{#if opened}
+  <div
+    {@attach toBody}
+    class="popup-backdrop fixed inset-0 z-[90] overflow-y-auto overscroll-contain px-4 pt-32 pb-10"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="shop-item-title"
+  >
+    <button type="button" class="fixed inset-0 cursor-default" aria-label="Close" onclick={close}></button>
+    <div class="popup-card relative mx-auto max-w-lg">
+      {#key opened.id}
+        <Receipt
+          item={opened}
+          {wallet}
+          ordered={ordered[opened.id] ?? 0}
+          addressShared={address_shared}
+          titleId="shop-item-title"
+          onClose={close}
+        />
+      {/key}
+    </div>
+  </div>
 {/if}
 
 <style>
@@ -235,7 +310,31 @@
       rotate: 6deg;
     }
   }
+  /* the shop dims behind the receipt, which pops up from below */
+  .popup-backdrop {
+    background: rgb(6 9 30 / 0.72);
+    animation: popup-fade 0.2s ease-out both;
+  }
+  .popup-card {
+    animation: popup-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  :global(html:has(.popup-backdrop)) {
+    overflow: hidden;
+  }
+  @keyframes popup-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes popup-pop {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.92);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .popup-backdrop,
+    .popup-card,
     .hero-text,
     .hero-art,
     .float {

@@ -4,15 +4,20 @@
   // An item's cut-out picture, or the frame's gold star when it has none. Greyed out once it's sold out.
   let {
     item,
+    eager = false,
     class: className = '',
-  }: { item: { name: string; image_url: string | null; stock: number | null }; class?: string } = $props()
+  }: {
+    item: { name: string; image_url: string | null; stock: number | null }
+    eager?: boolean
+    class?: string
+  } = $props()
 </script>
 
 {#if item.image_url}
   <img
     src={item.image_url}
     alt={item.name}
-    loading="lazy"
+    loading={eager ? 'eager' : 'lazy'}
     decoding="async"
     class={[
       'object-contain drop-shadow-[0_12px_18px_rgb(0_0_0/0.4)] select-none',

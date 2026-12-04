@@ -126,12 +126,12 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     [ shop_items(:shirt), shop_items(:sticker) ].each { it.image.attach(photo) }
   end
 
-  # The balance (ShopBalance) is four: what they've spent, when they reached qualifying, funding since, approved XP.
+  # The item link is the same page with its popup open, so the same count. The balance (ShopBalance) is four: what they've spent, when they reached qualifying, funding since, approved XP.
   # The first page of the day also records the active day.
   test "shop catalogue" do
     setup_shop
     sign_in_as users(:member)
-    assert_query_budget(10) { get shop_path }
+    assert_query_budget(11) { get shop_path }
   end
 
   test "shop item" do

@@ -29,13 +29,15 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   test "buying an item" do
     Flipper.enable(ShopController::FLAG)
-    props = inertia_props(shop_item_path(shop_items(:sticker)), "Shop/Item")
-    assert_equal 0, props["ordered"]
+    props = inertia_props(shop_item_path(shop_items(:sticker)), "Shop/Index")
+    assert_equal shop_items(:sticker).public_id, props["open"]
+    assert_equal({}, props["ordered"])
 
     assert_difference -> { @user.shop_orders.count } do
       post shop_item_orders_path(shop_items(:sticker)), params: { quantity: 2 }
     end
     assert_redirected_to shop_orders_path(placed: 1)
+    assert_equal({ shop_items(:sticker).public_id => 2 }, inertia_props(shop_path, "Shop/Index")["ordered"])
 
     orders = inertia_props(shop_orders_path, "Shop/Orders")["orders"]
     assert_equal [ 20 ], orders.pluck("total")
