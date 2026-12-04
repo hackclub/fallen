@@ -28,6 +28,7 @@
     directUploadUrl,
     resubmission,
     needsAddress,
+    verification,
     onClose,
   }: {
     project: Project
@@ -36,6 +37,9 @@
     // Hack Club Auth hasn't shared their address yet (User#needs_hca_address?). Signing in again asks for it, then
     // comes back here with the popup open; the draft below waits in the browser.
     needsAddress: boolean
+    // Their identity isn't verified with Hack Club Auth yet (User#needs_verification?): where to do it, and whether
+    // what they sent is still being checked. Coming back signs them in again, which picks up the new status.
+    verification: { pending: boolean; url: string } | null
     onClose: () => void
   } = $props()
 
@@ -177,7 +181,26 @@
 
 <svelte:window onkeydown={escape} />
 
-{#if needsAddress}
+{#if verification}
+  <Modal titleId="submit-design-title" title="Verify your identity" {onClose} class="max-w-lg">
+    <div class="px-5 pt-2 pb-6 font-outfit md:px-9 md:pb-8">
+      <p class="text-center text-sm text-ink-soft">
+        {#if verification.pending}
+          Hack Club Auth is still checking your ID. You can submit once it's verified.
+        {:else}
+          Hack Club needs to verify your identity before you submit. Hack Club Auth will walk you through it,
+          then bring you back here.
+        {/if}
+      </p>
+      <div class="mt-6 flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
+        <ModalButton kind="cancel" onclick={onClose}>Not yet</ModalButton>
+        <ModalButton kind="confirm" href={verification.url}>
+          {verification.pending ? 'Check again' : 'Verify identity'}
+        </ModalButton>
+      </div>
+    </div>
+  </Modal>
+{:else if needsAddress}
   <Modal titleId="submit-design-title" title="Your address" {onClose} class="max-w-lg">
     <div class="px-5 pt-2 pb-6 font-outfit md:px-9 md:pb-8">
       <p class="text-center text-sm text-ink-soft">

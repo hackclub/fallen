@@ -51,6 +51,8 @@ class ProjectsController < ApplicationController
       submission: submission && SubmissionSerializer.render(submission),
       # The submit popup first asks for their address through Hack Club Auth (User#needs_hca_address?).
       submit_needs_address: can_submit && current_user.needs_hca_address?,
+      # And before that, a verified identity (User#needs_verification?): where to verify, and whether it's being checked.
+      submit_verification: (verification_props(@project) if can_submit && current_user.needs_verification?),
       # Journal review (ProgressReview): what reviewers said, what's left to fix, XP held back, and asking for one.
       journal_review: InertiaRails.defer { journal_review_props(@project) if insider },
       can: {
@@ -102,6 +104,12 @@ class ProjectsController < ApplicationController
   end
 
   private
+
+  # Hack Club Auth sends them back through signing in, which picks up their new status, then to the submit popup.
+  def verification_props(project)
+    { pending: current_user.verification_status == "pending",
+      url: HCA.verify_portal_url(return_to: sign_in_url(return_to: "#{project_path(project)}#submit")) }
+  end
 
   def journal_review_props(project)
     teammate = project.on_team?(current_user)

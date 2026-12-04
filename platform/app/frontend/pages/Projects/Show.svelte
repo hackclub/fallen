@@ -43,6 +43,7 @@
     writing_check,
     submission,
     submit_needs_address,
+    submit_verification,
     journal_review,
     can,
   }: {
@@ -64,6 +65,7 @@
     // The latest design submission, if there is one.
     submission?: Submission | null
     submit_needs_address?: boolean
+    submit_verification?: { pending: boolean; url: string } | null
     // What journal reviewers said, newest first.
     // Deferred: what journal reviewers said, what's left to fix, XP held back, and asking for a review.
     journal_review?: JournalReviewProps
@@ -295,6 +297,7 @@
     directUploadUrl={direct_upload_url}
     resubmission={submission?.status === 'returned'}
     needsAddress={!!submit_needs_address}
+    verification={submit_verification ?? null}
     onClose={() => (submitting = false)}
   />
 {/if}
