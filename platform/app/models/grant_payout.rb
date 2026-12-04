@@ -58,6 +58,8 @@ class GrantPayout < ApplicationRecord
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
 
   scope :unsent, -> { where(status: %w[pending failed sending]) }
+  # Waiting on an admin: never sent, or a send that didn't go through.
+  scope :to_send, -> { where(status: %w[pending failed]) }
 
   def self.automatic? = Flipper.enabled?(FLAG) && Hcb.configured? && HcbConnection.current&.connected?
 

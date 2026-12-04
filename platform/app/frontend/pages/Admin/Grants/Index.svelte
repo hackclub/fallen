@@ -12,6 +12,7 @@
   import HcbGrantLedger from '@/components/admin/grants/HcbGrantLedger.svelte'
   import PayoutStatus from '@/components/admin/grants/PayoutStatus.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
+  import TabCount from '@/components/admin/TabCount.svelte'
   import * as Alert from '@/components/admin/ui/alert'
   import { Button } from '@/components/admin/ui/button'
   import { renderComponent } from '@/components/admin/ui/data-table'
@@ -45,6 +46,7 @@
     grants,
     pagy,
     totals,
+    watched,
     ledger,
     tab,
     hcb,
@@ -52,7 +54,14 @@
     payouts?: AdminGrantPayout[]
     grants?: AdminHcbOrgGrant[]
     pagy?: Pagy
-    totals?: { unsent: number; sent: number; unsent_count: number }
+    totals?: {
+      to_send: number
+      to_send_count: number
+      sending: number
+      sending_count: number
+      sent: number
+    }
+    watched?: AdminGrantPayout[]
     ledger?: Ledger
     tab: string
     hcb: {
@@ -70,6 +79,7 @@
 
   const tabs = [
     { value: 'unsent', label: 'To send' },
+    { value: 'sending', label: 'In progress' },
     { value: 'sent', label: 'Sent' },
     { value: 'all', label: 'All' },
     { value: 'hcb', label: 'On HCB' },
@@ -86,8 +96,9 @@
     return () => clearInterval(timer)
   })
   $effect(() => {
-    if (payouts) settle(payouts)
+    if (watched) settle(watched)
   })
+  const counts = $derived({ unsent: totals?.to_send_count, sending: totals?.sending_count })
 
   // Review and send: the unsent rows on this page that nobody has pressed yet and that haven't failed.
   const ready = $derived(
@@ -246,32 +257,49 @@
 
 {#if tab === 'unsent' && totals}
   <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-5 py-4">
-    {#if totals.unsent_count}
+    {#if totals.to_send_count}
       <div>
-        <div class="text-3xl font-semibold tracking-tight tabular-nums">{money(totals.unsent)}</div>
+        <div class="text-3xl font-semibold tracking-tight tabular-nums">{money(totals.to_send)}</div>
         <div class="text-sm text-muted-foreground">
-          {totals.unsent_count}
-          {totals.unsent_count === 1 ? 'person' : 'people'} waiting{totals.sent
-            ? ` · ${money(totals.sent)} sent so far`
-            : ''}
+          {totals.to_send_count}
+          {totals.to_send_count === 1 ? 'person' : 'people'} waiting{totals.sending
+            ? ` · ${money(totals.sending)} on its way`
+            : ''}{totals.sent ? ` · ${money(totals.sent)} sent so far` : ''}
         </div>
       </div>
       {#if canSend && ready.length}
         <Button onclick={() => (batchOpen = true)}
-          >Review and send{ready.length < totals.unsent_count ? ` ${ready.length}` : ''}</Button
+          >Review and send{ready.length < totals.to_send_count ? ` ${ready.length}` : ''}</Button
         >
         <SendReceipt payouts={ready} bind:open={batchOpen} onconfirm={() => send(ready)} />
       {/if}
     {:else}
       <div>
-        <div class="text-base font-medium">Everyone's been paid</div>
-        <div class="text-sm text-muted-foreground tabular-nums">{money(totals.sent)} sent so far</div>
+        <div class="text-base font-medium">
+          {totals.sending_count ? 'Nothing left to send' : "Everyone's been paid"}
+        </div>
+        <div class="text-sm text-muted-foreground tabular-nums">
+          {totals.sending ? `${money(totals.sending)} on its way · ` : ''}{money(totals.sent)} sent so far
+        </div>
       </div>
     {/if}
   </div>
 {/if}
 
-<LinkTabs {tabs} active={tab} class="mb-4" />
+<LinkTabs {tabs} active={tab} class="mb-4">
+  {#snippet badge(value)}
+    {#if value === 'unsent' || value === 'sending'}
+      <TabCount
+        id="Admin/Grants {value}"
+        count={counts[value]}
+        morph
+        class={value === 'sending' && counts.sending
+          ? 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300'
+          : undefined}
+      />
+    {/if}
+  {/snippet}
+</LinkTabs>
 
 {#if tab === 'hcb'}
   {#if hcb.connected}
@@ -309,7 +337,11 @@
       data={payouts ?? []}
       {pagy}
       noun="payouts"
-      empty={tab === 'unsent' ? 'Nobody is waiting.' : undefined}
+      empty={tab === 'unsent'
+        ? 'Nobody is waiting.'
+        : tab === 'sending'
+          ? 'Nothing is on its way.'
+          : undefined}
     />
   </Deferred>
 {/if}

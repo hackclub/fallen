@@ -13,7 +13,7 @@ class AdminGrantsTest < ActionDispatch::IntegrationTest
   test "payouts to send, with HCB's state" do
     props = load_deferred(admin_grants_path, "Admin/Grants/Index", "payouts", "pagy", "totals")
     assert_equal [ @payout.public_id ], props["payouts"].pluck("id")
-    assert_equal 700, props["totals"]["unsent"]
+    assert_equal [ 700, 1 ], props["totals"].values_at("to_send", "to_send_count")
     refute inertia_props(admin_grants_path, "Admin/Grants/Index")["hcb"]["connected"]
   end
 
@@ -50,6 +50,19 @@ class AdminGrantsTest < ActionDispatch::IntegrationTest
   test "sending needs HCB connected" do
     post send_now_admin_grant_path(@payout)
     assert_no_enqueued_jobs only: GrantPayoutJob
+  end
+
+  test "a send under way leaves To send for In progress, and the page can watch it by id from any tab" do
+    @payout.update!(status: "sending")
+    assert_empty load_deferred(admin_grants_path, "Admin/Grants/Index", "payouts")["payouts"]
+    assert_equal [ @payout.public_id ], load_deferred(admin_grants_path(tab: "sending"), "Admin/Grants/Index", "payouts")["payouts"].pluck("id")
+    assert_equal [ 700, 1 ], load_deferred(admin_grants_path, "Admin/Grants/Index", "totals")["totals"].values_at("sending", "sending_count")
+
+    get admin_grants_path(tab: "sent"), headers: {
+      "X-Inertia" => "true", "X-Inertia-Version" => InertiaRails.configuration.version.to_s,
+      "X-Inertia-Partial-Component" => "Admin/Grants/Index", "X-Inertia-Partial-Data" => "watched", "X-Watch" => @payout.public_id
+    }
+    assert_equal [ "sending" ], response.parsed_body["props"]["watched"].pluck("status")
   end
 
   test "review and send queues every unsent payout it was given" do

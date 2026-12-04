@@ -36,6 +36,8 @@
         >{retry ? 'Try again' : 'Send'}</Button
       >
       <SendReceipt payouts={[payout]} {retry} bind:open={sendOpen} onconfirm={() => send([payout])} />
+    {:else if payout.stuck && canSend}
+      <Button size="sm" variant="outline" onclick={() => check(payout)}>Ask HCB</Button>
     {/if}
     <DropdownMenu.Root>
       <DropdownMenu.Trigger>
@@ -44,9 +46,6 @@
         {/snippet}
       </DropdownMenu.Trigger>
       <DropdownMenu.Content align="end">
-        {#if payout.status === 'sending' && canSend}
-          <DropdownMenu.Item onclick={() => check(payout)}>Ask HCB what happened</DropdownMenu.Item>
-        {/if}
         <DropdownMenu.Item onclick={() => (markOpen = true)}>Sent it on HCB myself</DropdownMenu.Item>
       </DropdownMenu.Content>
     </DropdownMenu.Root>

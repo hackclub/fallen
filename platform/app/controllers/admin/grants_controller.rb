@@ -2,7 +2,8 @@
 class Admin::GrantsController < Admin::ApplicationController
   include OauthState
 
-  TABS = %w[unsent sent all hcb].freeze
+  # "unsent" is To send (waiting on an admin), "sending" is In progress (waiting on HCB).
+  TABS = %w[unsent sending sent all hcb].freeze
 
   def index
     tab = TABS.include?(params[:tab]) ? params[:tab] : "unsent"
@@ -17,7 +18,9 @@ class Admin::GrantsController < Admin::ApplicationController
         automatic: Flipper.enabled?(GrantPayout::FLAG), flag: GrantPayout::FLAG.to_s,
         checked_at: connection&.ledger_checked_at, check_error: connection&.ledger_error
       },
-      totals: -> { { unsent: scope.unsent.sum(:amount_cents), sent: scope.where(status: "sent").sum(:amount_cents), unsent_count: scope.unsent.count } },
+      totals: -> { totals(scope) },
+      # The payouts a send or check on this page is waiting on, by id whatever the tab: the page polls these alone.
+      watched: InertiaRails.optional { watched(scope) },
       ledger: -> { ledger(connection&.ledger_checked_at) },
       **(tab == "hcb" ? hcb_table : payout_table(scope, tab))
     }
@@ -79,8 +82,27 @@ class Admin::GrantsController < Admin::ApplicationController
   private
 
   def payout_table(scope, tab)
-    rows = (tab == "unsent" ? scope.unsent : tab == "sent" ? scope.where(status: "sent") : scope).order(created_at: tab == "unsent" ? :asc : :desc)
+    rows = case tab
+    when "unsent" then scope.to_send.order(created_at: :asc)
+    when "sending" then scope.where(status: "sending").order(updated_at: :asc)
+    when "sent" then scope.where(status: "sent").order(created_at: :desc)
+    else scope.order(created_at: :desc)
+    end
     paged_table(rows.includes(:sent_by, :user, submission: :project), AdminGrantPayoutSerializer, :payouts)
+  end
+
+  # One grouped query: what's waiting on an admin, what's waiting on HCB, and what's gone.
+  def totals(scope)
+    sums = scope.group(:status).pluck(:status, Arel.sql("SUM(amount_cents)"), Arel.sql("COUNT(*)")).to_h { |status, cents, count| [ status, [ cents, count ] ] }
+    pick = ->(*statuses) { statuses.map { |s| sums[s] || [ 0, 0 ] }.transpose.map(&:sum) }
+    to_send, to_send_count = pick.call("pending", "failed")
+    sending, sending_count = pick.call("sending")
+    { to_send:, to_send_count:, sending:, sending_count:, sent: pick.call("sent").first }
+  end
+
+  def watched(scope)
+    ids = request.headers["X-Watch"].to_s.split(",").first(100)
+    AdminGrantPayoutSerializer.render(scope.where_public_ids(ids).includes(:sent_by, :user, submission: :project))
   end
 
   # Every grant in the HCB org, people whose totals disagree first, then grants to emails no Fallen account has.

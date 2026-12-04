@@ -11,8 +11,8 @@
     if (pressed === 'check') return { label: 'Asking HCB', tone: 'moving' }
     if (payout.status === 'sending')
       return {
-        label: payout.stuck ? 'No answer from HCB' : 'On its way',
-        tone: payout.stuck ? 'bad' : 'moving',
+        label: payout.stuck || payout.error ? 'No answer from HCB' : 'On its way',
+        tone: payout.stuck || payout.error ? 'bad' : 'moving',
       }
     if (payout.status === 'sent')
       return { label: payout.via === 'manual' ? 'Sent by hand' : 'Sent', tone: 'good' }

@@ -1,4 +1,4 @@
-import { page, router } from '@inertiajs/svelte'
+import { router } from '@inertiajs/svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import { toast } from '@/lib/toasts'
 import { money } from '@/lib/submission'
@@ -10,7 +10,6 @@ import type { AdminGrantPayout } from '@/types'
 type Kind = 'send' | 'check'
 type Pending = {
   kind: Kind
-  url: string
   status: AdminGrantPayout['status']
   error: string | null
   at: number
@@ -20,14 +19,15 @@ type Pending = {
 
 export const inFlight = new SvelteMap<string, Pending>()
 
-// What the table and the totals are made of: reloading just these keeps everything else in place.
-const ONLY = ['payouts', 'pagy', 'totals']
+// What the table and the totals are made of, plus the pressed payouts by id (whatever tab they've moved to):
+// reloading just these keeps everything else in place.
+const ONLY = ['payouts', 'pagy', 'totals', 'watched']
+const watching = () => ({ 'X-Watch': [...inFlight.keys()].join(',') })
 const GIVE_UP_MS = 90_000
 
 function track(kind: Kind, payout: AdminGrantPayout) {
   inFlight.set(payout.id, {
     kind,
-    url: page.url,
     status: payout.status,
     error: payout.error,
     at: Date.now(),
@@ -40,6 +40,7 @@ const post = (url: string, data: Record<string, string[]>, ids: string[]) =>
   router.post(url, data, {
     preserveScroll: true,
     only: ONLY,
+    headers: watching(),
     onError: () => ids.forEach((id) => inFlight.delete(id)),
   })
 
@@ -56,28 +57,30 @@ export function check(payout: AdminGrantPayout) {
 }
 
 export function poll() {
-  if ([...inFlight.values()].some((was) => was.url === page.url)) router.reload({ only: ONLY })
+  if (inFlight.size) router.reload({ only: ONLY, headers: watching() })
 }
 
 let landed: Pending[] = []
 
 const total = (list: Pending[]) => money(list.reduce((sum, p) => sum + p.cents, 0))
 
-// Called with each new list of payouts: anything that moved since it was pressed is done. A batch that lands
-// together gets one toast, not one per person.
+// Called with each new reading of the pressed payouts: anything that moved since it was pressed is done. A batch
+// gets one toast that counts up as it lands, not one per person.
 export function settle(payouts: AdminGrantPayout[]) {
   const byId = new Map(payouts.map((p) => [p.id, p]))
   const sent: Pending[] = []
   for (const [id, was] of inFlight) {
-    // A list from another tab or page says nothing about it.
-    if (page.url !== was.url) continue
     const now = byId.get(id)
-    const changedError = now?.error && now.error !== was.error
-    // The To send tab drops a payout once it's sent.
-    if (!now || now.status === 'sent') {
+    if (!now) continue
+    const changedError = now.error && now.error !== was.error
+    if (now.status === 'sent') {
       sent.push(was)
-    } else if ((now.status === 'failed' || now.status === 'pending') && changedError) {
-      toast.error(`${money(was.cents)} to ${was.name} didn't go through`, {
+    } else if (changedError) {
+      const title =
+        was.kind === 'check'
+          ? `Couldn't check ${money(was.cents)} to ${was.name} with HCB`
+          : `${money(was.cents)} to ${was.name} didn't go through`
+      toast.error(title, {
         description: now.error ?? undefined,
         duration: 8000,
       })
