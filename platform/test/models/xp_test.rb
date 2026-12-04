@@ -70,6 +70,29 @@ class XpTest < ActiveSupport::TestCase
     assert_not lulu.xp_entries.exists?(kind: %w[weekly_bonus team_win])
   end
 
+  test "xp made past the final stage before the base rate is repriced: later journals at 1x, later rewards taken back" do
+    user = users(:admin)
+    user.update!(xp_multiplier: 1.5)
+    travel_to Time.zone.local(2026, 11, 1) do
+      user.xp_entries.create!(kind: "grant", amount: Evolution::STAGE_XP.last - 10, day: Date.new(2026, 11, 1))
+    end
+    crossing, later = [ 2, 3 ].map do |day|
+      travel_to(Time.zone.local(2026, 11, day)) { projects(:admins).journals.create!(user: user, body: journal_text("x"), duration: "2h", images: [ photo ]) }
+    end
+    bonus = travel_to(Time.zone.local(2026, 11, 4)) { user.xp_entries.create!(kind: "weekly_bonus", amount: 20, day: Date.new(2026, 11, 4)) }
+    assert_equal [ 24, 24 ], [ crossing.xp, later.xp ]
+
+    changes = XpBaseRate.changes(user.reload)
+    assert_equal [ later.xp_entry, bonus ], changes.map(&:entry)
+    assert_equal 8 + 20, changes.sum(&:taken)
+
+    XpBaseRate.apply!(user, changes)
+    assert_equal [ 24, 16 ], [ crossing.reload.xp, later.reload.xp ]
+    assert bonus.reload.discarded?
+    assert_equal Evolution::STAGE_XP.last - 10 + 24 + 16, user.xp
+    assert_empty XpBaseRate.changes(user), "running it again changes nothing"
+  end
+
   test "journals saved during a flash event earn the boost: lulu's xp times a factor, sami's multiplier plus a step" do
     lulu = users(:member)
     sami = users(:admin)
