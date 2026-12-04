@@ -77,15 +77,21 @@
     return teams.map((t) => ({ ...t, share: t.xp / most }))
   })
 
+  // User#base_rate_xp?
+  const baseRate = $derived(xp.total >= xp.final_xp)
   const goal = $derived(
-    xp.team === 'lulu'
-      ? `${journaled} of ${xp.rules.lulu_days} days for +${xp.rules.lulu_bonus} XP`
-      : `${xp.multiplier}x on every journal · ${xp.freezes} ${xp.freezes === 1 ? 'freeze' : 'freezes'} left`,
+    baseRate
+      ? `${xp.rules.xp_per_hour} XP an hour from here`
+      : xp.team === 'lulu'
+        ? `${journaled} of ${xp.rules.lulu_days} days for +${xp.rules.lulu_bonus} XP`
+        : `${xp.multiplier}x on every journal · ${xp.freezes} ${xp.freezes === 1 ? 'freeze' : 'freezes'} left`,
   )
   const rule = $derived(
-    xp.team === 'lulu'
-      ? `Journal on ${xp.rules.lulu_days} days in a week and you get +${xp.rules.lulu_bonus} XP the day after it ends. Your weeks start on the day of your first journal.`
-      : `A week without a missed day adds ${xp.rules.sami_step}x, up to ${xp.rules.sami_max}x. A missed day spends a freeze; with none left the multiplier goes back to 1x. The streak starts with your first journal.`,
+    baseRate
+      ? `Past ${xp.final_xp} XP, every XP is $1 of travel stipend, so team bonuses and multipliers stop and each hour is worth ${xp.rules.xp_per_hour} XP.`
+      : xp.team === 'lulu'
+        ? `Journal on ${xp.rules.lulu_days} days in a week and you get +${xp.rules.lulu_bonus} XP the day after it ends. Your weeks start on the day of your first journal.`
+        : `A week without a missed day adds ${xp.rules.sami_step}x, up to ${xp.rules.sami_max}x. A missed day spends a freeze; with none left the multiplier goes back to 1x. The streak starts with your first journal.`,
   )
 </script>
 

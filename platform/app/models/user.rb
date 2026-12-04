@@ -308,6 +308,8 @@ class User < ApplicationRecord
   def stage = Evolution.stage(xp) { Project.kept.approved.involving(self).exists? }
   def next_stage_xp = Evolution.next_stage_xp(xp)
   def stage_progress = Evolution.progress(xp)
+  # Past the final stage's XP, every XP is travel stipend, so journals earn the base rate and team rewards stop.
+  def base_rate_xp? = xp >= Evolution::STAGE_XP.last
 
   # What the pet looks like: 0 is the egg, then the stage.
   def pet_form = hatched? ? stage : 0

@@ -95,7 +95,10 @@ class XpEntry < ApplicationRecord
   end
 
   # The person's multiplier now, as the entry is first made, with any flash event the journal was written in (FlashBoost).
+  # None once they have the final stage's XP (User#base_rate_xp?).
   def self.multiplier_for(journal)
+    return 1 if journal.user.base_rate_xp?
+
     FlashBoost.multiplier(journal.user, written_at: journal.created_at || Time.current)
   end
 

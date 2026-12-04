@@ -50,9 +50,9 @@ class Team
   end
 
   # People still on one of `pets` who journaled for it in the race's week: XP from before a switch counts for the team
-  # it was made on, but its win is for the people on that team.
+  # it was made on, but its win is for the people on that team. Not those past the final stage's XP (User#base_rate_xp?).
   def self.contributors(week, pets)
-    User.on_a_team.where(pet: pets).where(id: XpEntry.raced_in(week).journals.where("amount > 0").where("xp_entries.pet = users.pet").select(:user_id))
+    User.on_a_team.where(pet: pets).where(xp: ...Evolution::STAGE_XP.last).where(id: XpEntry.raced_in(week).journals.where("amount > 0").where("xp_entries.pet = users.pet").select(:user_id))
   end
 
   attr_reader :user
@@ -129,6 +129,7 @@ class Team
     # Never twice for the same days, even if the weeks have moved since a bonus was paid: a bonus sits on the last day
     # of its week, so one from start to six days after finish covered some of these days.
     def pay_for(week)
+      return if user.base_rate_xp?
       return if streak_days(week).size < DAYS_FOR_BONUS
       return if user.xp_entries.kept.where(kind: "weekly_bonus", day: week.start..week.finish + 6).exists?
 

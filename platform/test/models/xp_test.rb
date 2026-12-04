@@ -55,6 +55,21 @@ class XpTest < ActiveSupport::TestCase
     assert_equal 1.5, journal.xp_entry.multiplier
   end
 
+  test "past the final stage's xp, journals earn the base rate and team rewards stop" do
+    sami = users(:admin)
+    lulu = users(:member)
+    [ sami, lulu ].each { it.xp_entries.create!(kind: "grant", amount: Evolution::STAGE_XP.last, day: Date.new(2026, 9, 1)).user.reload }
+    sami.update!(xp_multiplier: 1.5)
+    journal = projects(:admins).journals.create!(user: sami, body: journal_text("x"), duration: "1h", images: [ photo ])
+    assert_equal XpEntry::PER_HOUR, journal.xp
+
+    week = Week.of(Date.new(2026, 9, 7))
+    journal_on(lulu, (week.start..week.start + 4).to_a, hours: "5h")
+    (7..13).each { |n| lulu.team.settle(week.start + n) }
+    TeamWinJob.perform_now(week.start)
+    assert_not lulu.xp_entries.exists?(kind: %w[weekly_bonus team_win])
+  end
+
   test "journals saved during a flash event earn the boost: lulu's xp times a factor, sami's multiplier plus a step" do
     lulu = users(:member)
     sami = users(:admin)
