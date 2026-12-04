@@ -18,6 +18,11 @@ Rails.application.routes.draw do
   get "docs/visas", as: nil, to: redirect("/visa") # the Visa page was a docs tab for a day
   get "docs(/:page)" => "docs#show", as: :docs, constraints: { page: /[a-z0-9-]+/ }
   get "shop" => "shop#show", as: :shop
+  # The shop (ShopItem, ShopOrder), behind the `shop` flag until it opens.
+  get "shop/items/:id" => "shop_items#show", as: :shop_item
+  post "shop/items/:id/orders" => "shop_orders#create", as: :shop_item_orders
+  get "shop/orders" => "shop_orders#index", as: :shop_orders
+  post "shop/orders/:id/cancel" => "shop_orders#cancel", as: :cancel_shop_order
   get "visa" => "visas#show", as: :visa
   get "stats" => "stats#show", as: :stats
   get "transfers" => "transfers#show", as: :transfers
@@ -193,9 +198,27 @@ Rails.application.routes.draw do
     end
   end
 
+  # Shop orders: staff send them and answer cancellation requests. What the shop sells stays admins-only.
+  constraints Constraints::Staff.new do
+    namespace :admin do
+      resources :shop_orders, only: %i[index show update], path: "shop/orders" do
+        member do
+          post :mark_sent
+          post :reopen
+          post :cancel
+          post :drop
+          post :decline_cancel
+          post :address
+        end
+        post :drop_unqualified, on: :collection
+      end
+    end
+  end
+
   constraints Constraints::Admin.new do
     namespace :admin do
       root "dashboard#index"
+      resources :shop_items, only: %i[index new create edit update destroy], path: "shop"
       resources :users, only: %i[index show update] do
         post :impersonate, on: :member
       end

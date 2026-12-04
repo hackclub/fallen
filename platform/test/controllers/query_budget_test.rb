@@ -112,6 +112,49 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     assert_query_budget(6) { load_deferred(journal_review_projects_path(tab: "decided"), "Review/Progress/Index", "reviews", "pagy") }
   end
 
+  # Past qualifying with design funding, so the balance runs every query it can. Two orders each, and two items with
+  # pictures, so the counts are shown not to grow with them. One page per test: a page loaded earlier in the same test
+  # leaves the balance's queries cached, which would hide them.
+  def setup_shop
+    Flipper.enable(ShopController::FLAG)
+    submission = submit_design(projects(:station)).tap { it.update!(status: "approved") }
+    [ users(:member), users(:admin) ].each do |user|
+      user.xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 200, day: Date.current)
+      GrantPayout.create!(submission:, user:, amount_cents: 500) if user == users(:member)
+      [ shop_items(:shirt), shop_items(:sticker) ].each { ShopOrder.place!(user:, item: it, quantity: 1) }
+    end
+    [ shop_items(:shirt), shop_items(:sticker) ].each { it.image.attach(photo) }
+  end
+
+  # The balance (ShopBalance) is four: what they've spent, when they reached qualifying, funding since, approved XP.
+  # The first page of the day also records the active day.
+  test "shop catalogue" do
+    setup_shop
+    sign_in_as users(:member)
+    assert_query_budget(10) { get shop_path }
+  end
+
+  test "shop item" do
+    setup_shop
+    sign_in_as users(:member)
+    assert_query_budget(11) { get shop_item_path(shop_items(:shirt)) }
+  end
+
+  test "shop orders" do
+    setup_shop
+    sign_in_as users(:member)
+    assert_query_budget(11) { get shop_orders_path }
+  end
+
+  test "admin shop pages" do
+    setup_shop
+    sign_in_as users(:admin)
+    assert_query_budget(11) { get admin_shop_items_path }
+    assert_query_budget(8) { get admin_shop_orders_path }
+    assert_query_budget(9) { load_deferred(admin_shop_orders_path, "Admin/ShopOrders/Index", "orders", "pagy", "counts", "oldest_pending_at") }
+    assert_query_budget(9) { get admin_shop_order_path(ShopOrder.oldest_first.second) }
+  end
+
   test "admin pages" do
     sign_in_as users(:admin)
     # Pages bring their tables and the sidebar's counts with them (PagedTable): a second request for them cost more

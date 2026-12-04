@@ -71,6 +71,22 @@ class PrivacyControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, JournalReview.count
   end
 
+  test "deletes shop orders with their history, and staff lose their name on orders they handled" do
+    users(:member).xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 50, day: Date.current)
+    mine = ShopOrder.place!(user: users(:member), item: shop_items(:sticker), quantity: 1)
+    mine.update!(address: { line_1: "1 Main St" }.to_json, cancel_reason: "Wrong one")
+    users(:admin).xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 50, day: Date.current)
+    theirs = ShopOrder.place!(user: users(:admin), item: shop_items(:sticker), quantity: 1)
+    theirs.mark_sent!(by: users(:member))
+
+    call_hub :delete, dry_run: false, subject: { emails: [ "member@example.com" ] }
+
+    assert_equal 1, response.parsed_body["deleted"]["shop_orders"]
+    assert_not ShopOrder.exists?(mine.id)
+    assert_not PaperTrail::Version.exists?(item_type: "ShopOrder", item_id: mine.id)
+    assert_nil theirs.reload.sent_by_id
+  end
+
   test "takes the person off flags turned on for them by name" do
     Flipper.enable_actor(:beta, users(:member))
     Flipper.enable_actor(:beta, users(:admin))

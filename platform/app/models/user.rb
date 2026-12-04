@@ -91,6 +91,7 @@ class User < ApplicationRecord
   has_many :project_invites, dependent: :delete_all
   has_many :journals, dependent: :destroy
   has_many :xp_entries, dependent: :destroy
+  has_many :shop_orders, dependent: :restrict_with_error
   has_many :huddle_sessions, dependent: :destroy
   has_many :timer_sessions, dependent: :destroy
   has_many :huddle_pauses, dependent: :destroy

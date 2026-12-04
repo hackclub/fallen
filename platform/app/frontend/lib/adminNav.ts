@@ -18,6 +18,8 @@ import Banknote from '@lucide/svelte/icons/banknote'
 import CalendarCheck from '@lucide/svelte/icons/calendar-check'
 import Stamp from '@lucide/svelte/icons/stamp'
 import UserCheck from '@lucide/svelte/icons/user-check'
+import Store from '@lucide/svelte/icons/store'
+import Package from '@lucide/svelte/icons/package'
 import {
   adminFlags,
   adminGrants,
@@ -29,6 +31,8 @@ import {
   adminReviewers,
   adminSignOffs,
   adminRoot,
+  adminShopItems,
+  adminShopOrders,
   adminStats,
   adminStreaks,
   adminTeams,
@@ -49,9 +53,9 @@ export type AdminNavItem = {
   statKey?: keyof AdminStats
   // The count is a problem to look at, not a total, so it stands out (and hides at zero).
   alert?: boolean
-  // The role besides admin that can open it (design_reviewer, reviewer). Everything without one is for admins only
+  // The roles besides admin that can open it (design_reviewer, reviewer). Everything without one is for admins only
   // (the server refuses everyone else either way).
-  role?: Role
+  role?: Role | Role[]
 }
 
 type Role = 'design_reviewer' | 'reviewer'
@@ -89,6 +93,13 @@ export const adminNav: AdminNavSection[] = [
       { label: 'Starred projects', href: starredProjects().url, icon: Star, role: 'reviewer' },
       { label: 'AI flags', href: aiFlaggedProjects().url, icon: ShieldAlert, role: 'reviewer' },
       { label: 'Grants', href: adminGrants.index().url, icon: Banknote },
+      { label: 'Shop', href: adminShopItems.index().url, icon: Store },
+      {
+        label: 'Shop orders',
+        href: adminShopOrders.index().url,
+        icon: Package,
+        role: ['design_reviewer', 'reviewer'],
+      },
       { label: 'Workshop RSVPs', href: adminWorkshopRsvps.index().url, icon: CalendarCheck },
     ],
   },
@@ -115,7 +126,9 @@ export function navFor(user: PanelUser): AdminNavSection[] {
   return adminNav
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => item.role && user?.roles.includes(item.role)),
+      items: section.items.filter((item) =>
+        [item.role ?? []].flat().some((role) => user?.roles.includes(role)),
+      ),
     }))
     .filter((section) => section.items.length > 0)
 }
@@ -124,7 +137,12 @@ export function navFor(user: PanelUser): AdminNavSection[] {
 export const panelHome = (user: PanelUser) =>
   user?.is_admin ? adminRoot().url : (navFor(user)[0]?.items[0]?.href ?? reviewSubmissions.reviewRoot().url)
 
+// The item whose address the page is under, the longest one winning, so /admin/shop/orders lights up Shop orders and
+// not Shop.
 export function isActive(item: AdminNavItem, pathname: string): boolean {
-  const root = adminRoot().url
-  return pathname === item.href || (item.href !== root && pathname.startsWith(item.href))
+  const under = (href: string) => pathname === href || (href !== adminRoot().url && pathname.startsWith(href))
+  if (!under(item.href)) return false
+  return !adminNav.some((section) =>
+    section.items.some((other) => other.href.length > item.href.length && under(other.href)),
+  )
 }

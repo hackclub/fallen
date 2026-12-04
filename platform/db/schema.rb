@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_300100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -630,6 +630,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_200000) do
     t.index ["user_id"], name: "index_reviewer_notes_on_user_id"
   end
 
+  create_table "shop_items", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description", default: "", null: false
+    t.integer "price", null: false
+    t.string "category", default: "general", null: false
+    t.boolean "ships", default: false, null: false
+    t.integer "stock"
+    t.integer "per_person_limit"
+    t.boolean "featured", default: false, null: false
+    t.text "internal_note"
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["discarded_at"], name: "index_shop_items_on_discarded_at"
+  end
+
+  create_table "shop_orders", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "shop_item_id", null: false
+    t.integer "quantity", default: 1, null: false
+    t.integer "unit_price", null: false
+    t.integer "total", null: false
+    t.string "category", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "flights_confirmed_at"
+    t.text "address"
+    t.string "address_error"
+    t.datetime "cancel_requested_at"
+    t.text "cancel_reason"
+    t.text "staff_note"
+    t.datetime "sent_at"
+    t.bigint "sent_by_id"
+    t.datetime "closed_at"
+    t.bigint "closed_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cancel_requested_at"], name: "index_shop_orders_on_cancel_requested_at"
+    t.index ["closed_by_id"], name: "index_shop_orders_on_closed_by_id"
+    t.index ["sent_by_id"], name: "index_shop_orders_on_sent_by_id"
+    t.index ["shop_item_id"], name: "index_shop_orders_on_shop_item_id"
+    t.index ["status", "created_at"], name: "index_shop_orders_on_status_and_created_at"
+    t.index ["user_id"], name: "index_shop_orders_on_user_id"
+  end
+
   create_table "solid_cable_messages", force: :cascade do |t|
     t.binary "channel", null: false
     t.binary "payload", null: false
@@ -1111,6 +1155,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_200000) do
   add_foreign_key "reviewer_notes", "projects"
   add_foreign_key "reviewer_notes", "submissions"
   add_foreign_key "reviewer_notes", "users"
+  add_foreign_key "shop_orders", "shop_items"
+  add_foreign_key "shop_orders", "users"
+  add_foreign_key "shop_orders", "users", column: "closed_by_id"
+  add_foreign_key "shop_orders", "users", column: "sent_by_id"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
