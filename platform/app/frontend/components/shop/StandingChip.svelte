@@ -2,14 +2,17 @@
   import type { ShopItem } from '@/types'
   import { standing, toneClass, type Wallet } from './wallet'
 
-  // Whether they can get it, as a line of italic serif under the price.
   let { item, wallet }: { item: ShopItem; wallet: Wallet | null } = $props()
   const status = $derived(standing(item, wallet))
 </script>
 
 {#if status}
-  <span class="inline-flex items-center gap-1.5 font-lora text-sm italic {toneClass[status.tone]}">
-    <span class="size-1.5 rotate-45 rounded-[1px] bg-current" aria-hidden="true"></span>
+  <span
+    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-montserrat text-xs font-semibold {toneClass[
+      status.tone
+    ]}"
+  >
+    {#if status.tone === 'ok'}<span aria-hidden="true">✓</span>{/if}
     {status.label}
   </span>
 {/if}

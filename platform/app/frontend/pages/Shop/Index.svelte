@@ -4,11 +4,9 @@
 
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion'
+  import { starPath } from '@/components/GoldFrame.svelte'
   import Link from '@/components/Link.svelte'
-  import GoldFrame from '@/components/GoldFrame.svelte'
-  import HoloShine from '@/components/HoloShine.svelte'
   import PageTitle from '@/components/PageTitle.svelte'
-  import Ornament from '@/components/shop/Ornament.svelte'
   import ItemImage from '@/components/shop/ItemImage.svelte'
   import PriceTag from '@/components/shop/PriceTag.svelte'
   import StandingChip from '@/components/shop/StandingChip.svelte'
@@ -16,7 +14,6 @@
   import type { Wallet } from '@/components/shop/wallet'
   import { shopItem, shopOrders } from '@/routes'
   import type { ShopItem } from '@/types'
-  import { holo } from '@/lib/holo'
 
   let { items, wallet }: { items: ShopItem[]; wallet: Wallet | null } = $props()
 
@@ -60,33 +57,28 @@
 
 <svelte:head><title>Shop · Fallen</title></svelte:head>
 
-{#snippet diamond(cls = '')}
-  <span class="size-2 shrink-0 rotate-45 rounded-xs bg-gold {cls}" aria-hidden="true"></span>
-{/snippet}
-
 <PageTitle title="Shop" subtitle="Spend what you make past qualifying.">
   {#if wallet}
     <Link
       href={shopOrders.index()}
-      class="inline-flex h-11 items-center gap-2 rounded-full border border-gold/60 bg-dark-blue/50 px-5 font-lora font-semibold text-parchment outline-offset-4 outline-gold backdrop-blur-sm transition-colors hover:border-gold hover:bg-dark-blue/70 focus-visible:outline-2"
+      class="inline-flex h-11 items-center rounded-full border border-white/25 bg-white/10 px-5 font-montserrat font-semibold text-cream outline-offset-4 outline-cream hover:bg-white/15 focus-visible:outline-2"
     >
-      {@render diamond('size-1.5')} Your orders
+      Your orders
     </Link>
   {/if}
 </PageTitle>
 
 {#if wallet}
-  <section
-    class="relative mb-10 rounded-xl bg-dark-blue/60 px-6 py-5 outline-1 outline-gold/50 backdrop-blur-sm md:px-8"
-    aria-label="Your balance"
-  >
+  <section class="glass mb-8 px-5 py-5 md:px-6" aria-label="Your balance">
     <WalletLine {wallet} />
   </section>
 {/if}
 
 {#if slide}
+  <!-- Like How It Works on the landing page: the item floats on the sky with a soft light behind it and its shadow
+       under it, the words beside it, and no box. -->
   <section
-    class="relative mb-16 overflow-hidden rounded-xl bg-[radial-gradient(ellipse_at_75%_50%,rgb(81_100_211/0.55),transparent_60%),linear-gradient(160deg,var(--color-indigo),var(--color-dark-blue))]"
+    class="relative mb-14 grid items-center gap-x-12 gap-y-2 md:grid-cols-2"
     aria-roledescription="carousel"
     aria-label={featured.length ? 'Featured' : 'Worth saving for'}
     onmouseenter={() => (paused = true)}
@@ -100,151 +92,116 @@
     }}
     {@attach watchVisibility}
   >
-    <GoldFrame />
-    <div
-      class="relative z-4 grid items-center gap-4 px-8 py-10 md:grid-cols-[1fr_minmax(0,24rem)] md:px-14 md:py-14"
-    >
-      {#key slide.id}
-        <div class="hero-text order-2 text-center md:order-1 md:text-left" style:--from="{direction * 24}px">
-          <p
-            class="flex items-center justify-center gap-3 font-lora text-sm tracking-[0.25em] text-saffron uppercase md:justify-start"
-          >
-            {@render diamond('size-1.5')}
-            {featured.length ? 'Featured' : 'Worth saving for'}
-            {@render diamond('size-1.5')}
-          </p>
-          <h2
-            class="mt-3 font-lora text-5xl font-bold text-parchment text-shadow-md text-shadow-dark-purple/50 md:text-6xl"
-          >
-            {slide.name}
-          </h2>
-          {#if slide.description}
-            <p class="mt-3 line-clamp-3 max-w-prose font-lora text-lg text-pale-blue italic">
-              {slide.description}
-            </p>
-          {/if}
-          <div class="mt-5 flex flex-wrap items-center justify-center gap-4 md:justify-start">
-            <PriceTag price={slide.price} class="px-4 py-1 text-xl" />
-            <StandingChip item={slide} {wallet} />
+    {#key slide.id}
+      <div class="hero-text order-2" style:--from="{direction * 24}px">
+        <p class="flex items-center gap-2 font-lora text-lg text-saffron italic">
+          <svg viewBox="0 0 29.1 29.1" class="size-4 rotate-45 text-saffron" aria-hidden="true">
+            <path d={starPath} fill="currentColor" />
+          </svg>
+          {featured.length ? 'Featured' : 'Worth saving for'}
+        </p>
+        <h2 class="mt-2 font-lora text-5xl font-bold text-white md:text-6xl">{slide.name}</h2>
+        {#if slide.description}
+          <p class="mt-3 line-clamp-3 max-w-md text-lg text-pale-blue">{slide.description}</p>
+        {/if}
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <PriceTag price={slide.price} class="text-lg" />
+          <StandingChip item={slide} {wallet} />
+        </div>
+        <Link href={shopItem(slide.id)} class="pill-glass mt-7 inline-flex" aria-label="See {slide.name}">
+          Take a look
+        </Link>
+        {#if slides.length > 1}
+          <div class="mt-8 flex items-center gap-2">
+            {#each slides as s, i (s.id)}
+              <button
+                type="button"
+                class="grid size-6 cursor-pointer place-items-center"
+                aria-label="Show {s.name}"
+                aria-current={i === index}
+                onclick={() => {
+                  direction = i > index ? 1 : -1
+                  index = i
+                }}
+              >
+                <svg
+                  viewBox="0 0 29.1 29.1"
+                  class={[
+                    'rotate-45 transition-[width,height,color] duration-300',
+                    i === index ? 'size-4 text-saffron' : 'size-2.5 text-white/30 hover:text-white/60',
+                  ]}
+                  aria-hidden="true"
+                >
+                  <path d={starPath} fill="currentColor" />
+                </svg>
+              </button>
+            {/each}
           </div>
-          <Link
-            href={shopItem(slide.id)}
-            class="group mt-7 inline-flex items-center gap-3 font-lora text-2xl font-bold tracking-wide text-cream uppercase transition-colors hover:text-mint"
-            aria-label="See {slide.name}"
-          >
-            <Ornament class="h-auto w-16 text-gold transition-transform group-hover:-translate-x-1 md:w-24" />
-            Take a look
-            <Ornament
-              flip
-              class="h-auto w-16 text-gold transition-transform group-hover:translate-x-1 md:w-24"
-            />
-          </Link>
-        </div>
-        <div
-          class="hero-art relative order-1 grid aspect-square place-items-center md:order-2"
-          style:--from="{direction * 40}px"
-        >
-          <!-- lit from behind, like the companions' portraits, with a gold ring round the light -->
-          <div
-            class="absolute inset-[8%] rounded-full bg-[radial-gradient(circle_at_50%_45%,var(--color-bright-blue),var(--color-blue)_55%,transparent_72%)]"
-          ></div>
-          <div class="absolute inset-[14%] rounded-full border border-gold/40"></div>
-          <div class="absolute inset-[18%] rounded-full border border-gold/15"></div>
-          <ItemImage item={slide} class="relative size-[68%]" />
-        </div>
-      {/key}
-    </div>
-
-    {#if slides.length > 1}
-      <div
-        class="absolute inset-x-0 bottom-6 z-4 flex items-center justify-center gap-3 md:right-12 md:left-auto"
-      >
-        <button
-          type="button"
-          class="grid size-8 cursor-pointer place-items-center rounded-full border border-gold/60 font-lora text-gold transition-colors hover:bg-gold hover:text-dark-blue"
-          aria-label="Previous"
-          onclick={() => go(-1)}
-        >
-          ‹
-        </button>
-        {#each slides as s, i (s.id)}
-          <button
-            type="button"
-            class={[
-              'size-2.5 rotate-45 cursor-pointer rounded-[2px] border border-gold transition-colors duration-300',
-              i === index ? 'bg-gold' : 'bg-transparent hover:bg-gold/40',
-            ]}
-            aria-label="Show {s.name}"
-            aria-current={i === index}
-            onclick={() => {
-              direction = i > index ? 1 : -1
-              index = i
-            }}
-          ></button>
-        {/each}
-        <button
-          type="button"
-          class="grid size-8 cursor-pointer place-items-center rounded-full border border-gold/60 font-lora text-gold transition-colors hover:bg-gold hover:text-dark-blue"
-          aria-label="Next"
-          onclick={() => go(1)}
-        >
-          ›
-        </button>
+        {/if}
       </div>
-    {/if}
+
+      <div
+        class="hero-art relative order-1 mx-auto aspect-square w-full max-w-64 md:mr-0 md:max-w-80"
+        style:--from="{direction * 40}px"
+      >
+        <div
+          class="absolute inset-0 rounded-full scale-125 bg-[radial-gradient(circle,rgb(140_160_255/0.7),rgb(81_100_211/0.4)_35%,transparent_68%)] blur-md"
+          aria-hidden="true"
+        ></div>
+        <div
+          class="absolute bottom-[12%] left-1/2 h-[8%] w-[55%] -translate-x-1/2 rounded-[50%] bg-black/50 blur-lg"
+          aria-hidden="true"
+        ></div>
+        <div class="float absolute inset-[16%] bottom-[20%] grid place-items-center">
+          <ItemImage item={slide} class="size-full" />
+        </div>
+      </div>
+    {/key}
   </section>
 {/if}
 
 {#if items.length}
-  <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-    {#each items as item (item.id)}
+  <ul class="grid gap-x-6 gap-y-16 pt-10 sm:grid-cols-2 lg:grid-cols-3">
+    {#each items as item, i (item.id)}
       <li>
         <Link
           href={shopItem(item.id)}
           class={[
-            'holo-card relative flex h-full flex-col rounded-xl bg-dark-blue/70 p-3 outline-2 outline-gold backdrop-blur-sm',
-            item.stock === 0 && 'opacity-75 outline-gold/50',
+            'tile group flex h-full flex-col px-5 pb-4',
+            i % 3 === 1 && 'bg-white/[0.13]',
+            item.stock === 0 && 'opacity-80',
           ]}
-          {@attach (el: HTMLElement) => holo(el, { maxTilt: 8 }).destroy}
         >
-          <!-- the item on the sky's bright blue, lit from behind, its price on a gold tag -->
+          <div class="-mt-12 flex h-40 justify-center">
+            <ItemImage
+              {item}
+              class="h-full max-w-[80%] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1 group-hover:-rotate-3 motion-reduce:transition-none"
+            />
+          </div>
+          <h3 class="mt-4 font-montserrat text-xl font-semibold tracking-[-0.02em] text-white">
+            {item.name}
+          </h3>
+          {#if item.description}
+            <p class="mt-1 line-clamp-2 text-sm text-pale-blue">{item.description}</p>
+          {/if}
+          <div class="mt-2 flex flex-wrap gap-2">
+            {#if item.category === 'event'}<span class="chip">For the trip</span>{/if}
+            {#if item.stock !== null && item.stock > 0}<span class="chip">{item.stock} left</span>{/if}
+          </div>
           <div
-            class="relative grid aspect-4/3 place-items-center overflow-hidden rounded-lg bg-[radial-gradient(circle_at_50%_42%,var(--color-bright-blue),var(--color-blue)_50%,var(--color-dark-blue))]"
+            class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"
           >
-            <ItemImage {item} class="size-[72%]" />
-            <PriceTag price={item.price} class="absolute top-3 right-3 text-sm" />
-            {#if item.category === 'event'}
-              <span
-                class="absolute top-3 left-3 rounded-full bg-dark-blue/70 px-3 py-0.5 font-lora text-xs text-parchment italic"
-                >For the trip</span
-              >
-            {/if}
+            <PriceTag price={item.price} />
+            <StandingChip {item} {wallet} />
           </div>
-          <div class="flex flex-1 flex-col items-center px-2 pt-4 pb-2 text-center">
-            <h3 class="flex items-center gap-3 font-lora text-2xl font-bold text-cream">
-              {@render diamond()}
-              {item.name}
-              {@render diamond()}
-            </h3>
-            {#if item.description}
-              <p class="mt-1 line-clamp-2 font-lora text-sm text-pale-blue italic">{item.description}</p>
-            {/if}
-            <div class="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-3">
-              <StandingChip {item} {wallet} />
-              {#if item.stock !== null && item.stock > 0}
-                <span class="font-lora text-sm text-sky-ice/60 italic">{item.stock} left</span>
-              {/if}
-            </div>
-          </div>
-          <HoloShine />
         </Link>
       </li>
     {/each}
   </ul>
 {:else}
-  <section class="relative rounded-xl bg-dark-blue/60 px-6 py-16 text-center outline-1 outline-gold/50">
-    <p class="font-lora text-3xl font-bold text-parchment">Nothing here yet</p>
-    <p class="mt-2 font-lora text-pale-blue italic">Check back soon.</p>
+  <section class="glass px-6 py-16 text-center">
+    <p class="font-display text-3xl text-white">Nothing here yet</p>
+    <p class="mt-2 text-pale-blue">Check back soon.</p>
   </section>
 {/if}
 
@@ -256,6 +213,14 @@
   .hero-art {
     animation-name: hero-art-in;
     animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    50% {
+      translate: 0 -10px;
+    }
   }
   @keyframes hero-in {
     from {
@@ -272,7 +237,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .hero-text,
-    .hero-art {
+    .hero-art,
+    .float {
       animation: none;
     }
   }
