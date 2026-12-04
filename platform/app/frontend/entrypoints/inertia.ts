@@ -28,6 +28,13 @@ router.on('finish', (event) => {
   if (event.detail.visit.method !== 'get') router.flushAll()
 })
 
+// A hover prefetches a page's data; fetch its code then too, rather than after the click. The component comes first
+// in the response, so a match finds it without parsing the rest.
+router.on('prefetched', (event) => {
+  const name = /^\{"component":"([^"]+)"/.exec(event.detail.response.data)?.[1]
+  pages[`../pages/${name}.svelte`]?.().catch(() => {})
+})
+
 // During a rolling deploy the HTML and its chunks can come from different pods, so a chunk 404s until the old pod
 // is gone, which takes up to a minute. Reload a few times, waiting longer each time, to get a consistent set; the
 // count stops a genuinely missing chunk from looping.
