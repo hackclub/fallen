@@ -26,13 +26,13 @@ class Admin::GrantsController < Admin::ApplicationController
   def send_now
     payout = find_and_authorize(:send_now?)
     GrantPayoutJob.perform_later(payout, by_hand: true)
-    redirect_back fallback_location: admin_grants_path, notice: "Sending #{Money.format(payout.amount_cents)} to #{payout.user.email}. Reload in a moment."
+    redirect_back fallback_location: admin_grants_path
   end
 
   def check
     payout = find_and_authorize(:check?)
     GrantPayoutJob.perform_later(payout, check: true)
-    redirect_back fallback_location: admin_grants_path, notice: "Checking HCB for #{Money.format(payout.amount_cents)} to #{payout.user.email}. Reload in a moment."
+    redirect_back fallback_location: admin_grants_path
   end
 
   def mark_sent

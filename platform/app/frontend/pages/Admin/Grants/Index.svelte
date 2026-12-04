@@ -19,6 +19,7 @@
   import Deferred from '@/components/Deferred.svelte'
   import PersonChip from '@/components/review/PersonChip.svelte'
   import { formatDate, formatDateTime, timeAgo } from '@/lib/format'
+  import { inFlight, poll, settle } from '@/lib/grantSends.svelte'
   import { money } from '@/lib/submission'
   import { router } from '@inertiajs/svelte'
   import {
@@ -83,6 +84,16 @@
   }))
 
   const canSend = $derived(hcb.configured && hcb.connected)
+  // A send or check pressed here runs as a job: check back until it lands.
+  $effect(() => {
+    if (!inFlight.size) return
+    const timer = setInterval(poll, 1500)
+    return () => clearInterval(timer)
+  })
+  $effect(() => {
+    if (payouts) settle(payouts)
+  })
+
   const checkNow = () => router.post(hcbSyncAdminGrants().url, {}, { preserveScroll: true })
 
   const grantColumns: ColumnDef<AdminHcbOrgGrant>[] = [
