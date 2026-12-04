@@ -5,7 +5,7 @@
 # (GrantPayout) come out of the balance, so an 80 XP hotel night bought at 600 XP means the balance starts at 1080.
 #
 # Only event items may take it below zero, and only for people with more than EVENT_MIN_APPROVED_XP approved XP (XP
-# from journals an approved design or build covered, after any cut) who say they've bought flights.
+# from journals an approved design or build covered, after any cut) who say they've booked their flight or are confident they'll come.
 class ShopBalance
   QUALIFYING_XP = Evolution::STAGE_XP.last
   EVENT_MIN_APPROVED_XP = 300
@@ -58,7 +58,7 @@ class ShopBalance
     cost = item.price * quantity
     if item.event?
       return "Needs #{EVENT_MIN_APPROVED_XP - approved_xp + 1} more approved XP" unless event_unlocked?
-      return "Tick that you've bought your flights" unless flights
+      return "Tick that you're coming to the event" unless flights
     elsif balance < cost
       return "You need #{cost - balance} more XP"
     end

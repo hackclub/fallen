@@ -27,7 +27,7 @@
   const CATEGORY_HINTS: Record<string, string> = {
     general: 'Paid from the balance. The balance has to cover it.',
     event:
-      'For the trip, like a hotel night. Needs flights bought and enough approved XP, and can be bought before the balance exists. Dropped if they don’t qualify.',
+      'For the trip, like a hotel night. Needs them to say they’re coming and enough approved XP, and can be bought before the balance exists. Dropped if they don’t qualify.',
     travel: 'The travel stipend. Paid from the balance, which has to cover it.',
   }
 

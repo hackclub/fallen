@@ -117,8 +117,9 @@
 
       {#if isEvent}
         <p class="mt-4 rounded-2xl bg-parchment/60 px-4 py-3 text-sm">
-          For the trip. Only for people who have bought flights and have more than {wallet?.event_min_approved_xp ??
-            300} approved XP. If you don't qualify, it's dropped and costs nothing.
+          For the trip. Only for people who have booked their flight or are confident they'll come, and have
+          more than {wallet?.event_min_approved_xp ?? 300} approved XP. If you don't qualify, it's dropped and costs
+          nothing.
         </p>
       {/if}
 
@@ -201,9 +202,11 @@
         >
           <input type="checkbox" bind:checked={flights} class="mt-1 size-5 accent-[#1cb0f6]" />
           <span>
-            <span class="font-montserrat font-semibold">I've bought my flights</span>
+            <span class="font-montserrat font-semibold"
+              >I have booked my flight/am confident that I'll come to the event</span
+            >
             <span class="mt-1 block text-sm text-ink-soft">
-              Flights and trip items can't be refunded. Only tick this if your flights are booked.
+              Trip items can't be refunded, so only tick this if you're sure.
             </span>
           </span>
         </label>

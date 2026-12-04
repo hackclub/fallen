@@ -48,7 +48,7 @@
   <div class="flex items-center justify-between border-t border-border px-4 py-2.5 text-sm">
     <span class="font-mono font-semibold tabular-nums">{price || 0} XP</span>
     <span class="flex items-center gap-1.5 text-muted-foreground">
-      {#if category === 'event'}<Plane class="size-3.5" /> Needs flights{:else if ships}<Truck
+      {#if category === 'event'}<Plane class="size-3.5" /> For people coming{:else if ships}<Truck
           class="size-3.5"
         /> Posted{:else}Digital{/if}
       {#if stock !== null}<span>· {stock === 0 ? 'Sold out' : `${stock} left`}</span>{/if}

@@ -22,7 +22,7 @@ export function refusal(item: ShopItem, wallet: Wallet, quantity = 1, flights = 
   if (item.category === 'event') {
     if (!wallet.event_unlocked)
       return `Needs ${wallet.event_min_approved_xp - wallet.approved_xp + 1} more approved XP`
-    if (!flights) return "Tick that you've bought your flights"
+    if (!flights) return "Tick that you're coming to the event"
   } else if (wallet.balance < cost) {
     return `You need ${cost - wallet.balance} more XP`
   }
@@ -37,7 +37,7 @@ export function standing(item: ShopItem, wallet: Wallet | null): { label: string
   if (!wallet) return null
   if (item.category === 'event') {
     return wallet.event_unlocked
-      ? { label: 'For people with flights', tone: 'trip' }
+      ? { label: 'For people coming', tone: 'trip' }
       : {
           label: `${wallet.event_min_approved_xp - wallet.approved_xp + 1} approved XP to go`,
           tone: 'locked',

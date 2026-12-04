@@ -419,7 +419,7 @@
           </li>
           {#if order.flights_confirmed_at}
             <li>
-              <p class="font-medium">Said they've bought flights</p>
+              <p class="font-medium">Said they're coming (flight booked or confident)</p>
               <p class="text-xs text-muted-foreground">{formatDateTime(order.flights_confirmed_at)}</p>
             </li>
           {/if}

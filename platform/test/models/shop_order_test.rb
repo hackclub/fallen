@@ -79,9 +79,9 @@ class ShopOrderTest < ActiveSupport::TestCase
     assert_raises(ShopOrder::Refused, match: /more XP/) { ShopOrder.place!(user: @user, item: shop_items(:stipend), quantity: 1) }
   end
 
-  test "event items can take it below zero, with approved XP and flights" do
+  test "event items can take it below zero, with approved XP and saying they're coming" do
     unlock_events(@user) do
-      assert_raises(ShopOrder::Refused, match: /flights/) { ShopOrder.place!(user: @user, item: shop_items(:hotel), quantity: 2) }
+      assert_raises(ShopOrder::Refused, match: /coming to the event/) { ShopOrder.place!(user: @user, item: shop_items(:hotel), quantity: 2) }
       order = ShopOrder.place!(user: @user, item: shop_items(:hotel), quantity: 2, flights: true)
       assert order.flights_confirmed_at
       assert_equal(-60, ShopBalance.new(@user).balance)

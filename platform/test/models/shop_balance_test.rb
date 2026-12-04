@@ -51,14 +51,14 @@ class ShopBalanceTest < ActiveSupport::TestCase
     assert_operator ShopBalance.new(@user).approved_xp, :<, covered
   end
 
-  test "general and travel items need the balance, event items need approved XP and flights" do
+  test "general and travel items need the balance, event items need approved XP and saying they're coming" do
     balance = ShopBalance.new(@user)
     assert_match "more XP", balance.refusal(shop_items(:sticker))
     assert_match "more XP", balance.refusal(shop_items(:stipend))
     assert_match "approved XP", balance.refusal(shop_items(:hotel), flights: true)
 
     stub_approved(ShopBalance::EVENT_MIN_APPROVED_XP + 1) do |unlocked|
-      assert_match "flights", unlocked.refusal(shop_items(:hotel))
+      assert_match "coming to the event", unlocked.refusal(shop_items(:hotel))
       assert_nil unlocked.refusal(shop_items(:hotel), flights: true)
     end
 
