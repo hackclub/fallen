@@ -47,21 +47,44 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
       users(:member).update!(hca_scopes: "openid address", verification_status: "needs_submission")
       verification = inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]
-      refute verification["pending"]
-      assert_equal "https://hca.dinosaurbbq.org/portal/verify?#{{ return_to: sign_in_url(return_to: "#{project_path(projects(:station))}#submit") }.to_query}", verification["url"]
+      refute verification["you"]["pending"]
+      assert_equal "https://hca.dinosaurbbq.org/portal/verify?#{{ return_to: sign_in_url(return_to: "#{project_path(projects(:station))}#submit") }.to_query}", verification["you"]["url"]
       assert_no_difference("Submission.count") do
         post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
       end
       assert_equal "Verify your identity with Hack Club Auth first.", flash[:alert]
 
       users(:member).update!(verification_status: "pending")
-      assert inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]["pending"]
+      assert inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]["you"]["pending"]
 
       users(:member).update!(verification_status: "verified")
       assert_nil inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]
       assert_difference("Submission.count") do
         post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
       end
+    end
+  end
+
+  test "everyone on the team verifies before it can be sent, and a waiting teammate's status is asked for again" do
+    teammate = users(:newcomer)
+    projects(:station).memberships.create!(user: teammate)
+    teammate.update!(verification_status: "pending", hca_token: "tok")
+    users(:member).update!(hca_scopes: "openid address", verification_status: "verified")
+    with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
+      verification = nil
+      assert_enqueued_with(job: RefreshVerificationJob, args: [ teammate ]) do
+        verification = inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]
+      end
+      assert_nil verification["you"]
+      assert_equal [ { "name" => teammate.display_name, "pending" => true } ], verification["teammates"]
+      assert_no_difference("Submission.count") do
+        post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
+      end
+      assert_equal "#{teammate.display_name} still needs to verify with Hack Club Auth.", flash[:alert]
+
+      stub_method(HCA, :identity, { "verification_status" => "verified" }) { RefreshVerificationJob.perform_now(teammate) }
+      assert_equal "verified", teammate.reload.verification_status
+      assert_nil inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]
     end
   end
 

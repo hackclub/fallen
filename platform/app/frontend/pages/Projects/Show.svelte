@@ -27,6 +27,7 @@
   import type { TeamStatus } from '@/lib/team'
   import * as sfx from '@/lib/sfx'
   import type { WritingCheckMode } from '@/lib/writingCheck'
+  import type { SubmitVerification } from '@/lib/submission'
   import { stagger } from '@/lib/stagger'
   import type { Journal, Pagy, Person, Project, ProjectChoice, Submission } from '@/types'
 
@@ -65,7 +66,7 @@
     // The latest design submission, if there is one.
     submission?: Submission | null
     submit_needs_address?: boolean
-    submit_verification?: { pending: boolean; url: string } | null
+    submit_verification?: SubmitVerification | null
     // What journal reviewers said, newest first.
     // Deferred: what journal reviewers said, what's left to fix, XP held back, and asking for a review.
     journal_review?: JournalReviewProps

@@ -264,3 +264,9 @@ export async function runChecks(projectId: string, draft: SubmissionDraft): Prom
   })
   return data.checks
 }
+
+// Who on a team still has to verify with Hack Club Auth before the design can be sent (ProjectsController).
+export type SubmitVerification = {
+  you: { pending: boolean; url: string } | null
+  teammates: { name: string; pending: boolean }[]
+}

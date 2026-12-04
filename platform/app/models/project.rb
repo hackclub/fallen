@@ -123,6 +123,8 @@ class Project < ApplicationRecord
 
   # Owner first, then members in the order they joined.
   def teammates = [ user, *memberships.map(&:user) ]
+  # Everyone on the team verifies with Hack Club Auth before the design can be sent (User#needs_verification?).
+  def unverified_teammates = teammates.select(&:needs_verification?)
   def on_team?(person) = person.present? && (user_id == person.id || memberships.any? { |member| member.user_id == person.id })
   def solo? = memberships.none?
   # Counting only who has joined: a membership being added sits in `memberships` before it is saved.

@@ -17,6 +17,7 @@
     loadDraft,
     saveDraft,
     type Check,
+    type SubmitVerification,
   } from '@/lib/submission'
   import type { Project, RepoSnapshot } from '@/types'
 
@@ -37,11 +38,14 @@
     // Hack Club Auth hasn't shared their address yet (User#needs_hca_address?). Signing in again asks for it, then
     // comes back here with the popup open; the draft below waits in the browser.
     needsAddress: boolean
-    // Their identity isn't verified with Hack Club Auth yet (User#needs_verification?): where to do it, and whether
-    // what they sent is still being checked. Coming back signs them in again, which picks up the new status.
-    verification: { pending: boolean; url: string } | null
+    // Who on the team hasn't verified with Hack Club Auth yet (Project#unverified_teammates). `you` is where to do it
+    // and whether what they sent is still being checked; coming back signs them in again, which picks up the status.
+    verification: SubmitVerification | null
     onClose: () => void
   } = $props()
+
+  const names = (people: { name: string }[]) =>
+    new Intl.ListFormat('en', { type: 'conjunction' }).format(people.map((person) => person.name))
 
   const shareAddressUrl = $derived(
     signIn({ query: { address: 1, return_to: `${projectRoute(project.id).url}#submit` } }).url,
@@ -181,22 +185,53 @@
 
 <svelte:window onkeydown={escape} />
 
-{#if verification}
+{#if verification?.you}
+  {@const you = verification.you}
   <Modal titleId="submit-design-title" title="Verify your identity" {onClose} class="max-w-lg">
     <div class="px-5 pt-2 pb-6 font-outfit md:px-9 md:pb-8">
       <p class="text-center text-sm text-ink-soft">
-        {#if verification.pending}
+        {#if you.pending}
           Hack Club Auth is still checking your ID. You can submit once it's verified.
         {:else}
-          Hack Club needs to verify your identity before you submit. Hack Club Auth will walk you through it,
-          then bring you back here.
+          Everyone on the team verifies their identity before submitting. Hack Club Auth will walk you through
+          it, then bring you back here.
         {/if}
       </p>
+      {#if verification.teammates.length}
+        <p class="mt-3 text-center text-sm text-ink-soft">
+          {names(verification.teammates)}
+          {verification.teammates.length === 1 ? 'needs' : 'need'} to verify too.
+        </p>
+      {/if}
       <div class="mt-6 flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
         <ModalButton kind="cancel" onclick={onClose}>Not yet</ModalButton>
-        <ModalButton kind="confirm" href={verification.url}>
-          {verification.pending ? 'Check again' : 'Verify identity'}
-        </ModalButton>
+        <ModalButton kind="confirm" href={you.url}
+          >{you.pending ? 'Check again' : 'Verify identity'}</ModalButton
+        >
+      </div>
+    </div>
+  </Modal>
+{:else if verification}
+  <Modal titleId="submit-design-title" title="Waiting on your team" {onClose} class="max-w-lg">
+    <div class="px-5 pt-2 pb-6 font-outfit md:px-9 md:pb-8">
+      <p class="text-center text-sm text-ink-soft">
+        Everyone on the team verifies their identity with Hack Club Auth before submitting.
+        {names(verification.teammates)}
+        {verification.teammates.length === 1 ? "hasn't" : "haven't"} yet.
+      </p>
+      <ul class="mt-4 flex flex-col gap-1 text-center text-sm">
+        {#each verification.teammates as teammate (teammate.name)}
+          <li>
+            <span class="font-semibold">{teammate.name}</span>
+            <span class="text-ink-soft">{teammate.pending ? 'ID being checked' : 'not started'}</span>
+          </li>
+        {/each}
+      </ul>
+      <div class="mt-6 flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
+        <ModalButton kind="cancel" onclick={onClose}>Close</ModalButton>
+        <ModalButton kind="confirm" onclick={() => router.reload({ only: ['submit_verification'] })}
+          >Check again</ModalButton
+        >
       </div>
     </div>
   </Modal>

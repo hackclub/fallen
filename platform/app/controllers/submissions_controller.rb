@@ -11,7 +11,10 @@ class SubmissionsController < ApplicationController
     project = Project.kept.find_by_public_id!(params[:project_id])
     authorize Submission.new(project:)
     raise Pundit::NotAuthorizedError unless Flipper.enabled?(FLAG, current_user)
-    return redirect_to project_path(project), alert: "Verify your identity with Hack Club Auth first." if current_user.needs_verification?
+    if (waiting = project.unverified_teammates).any?
+      alert = waiting.include?(current_user) ? "Verify your identity with Hack Club Auth first." : "#{waiting.map(&:display_name).to_sentence} still #{waiting.one? ? "needs" : "need"} to verify with Hack Club Auth."
+      return redirect_to project_path(project), alert:
+    end
     return redirect_to project_path(project), alert: "Share your address with Hack Club Auth first." if current_user.needs_hca_address?
 
     fields = params.expect(submission: [ :snapshot_id, :note, :bom_csv, :used_ai, :ai_usage, :already_built, without: [], screenshots: [], items: [ BomItem::FIELDS ] ])

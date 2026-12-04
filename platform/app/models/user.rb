@@ -178,6 +178,7 @@ class User < ApplicationRecord
   # Sending a design needs a verified identity: YSWS only counts projects from people Hack Club Auth has verified. The
   # status comes from HCA at sign-in (assign_from_hca), so coming back from verifying goes through signing in again.
   def needs_verification? = HCA.configured? && verification_status != "verified"
+  def verification_pending? = verification_status == "pending"
 
   # Their YSWS row went without an address: approved before sending a design asked for it, or on a teammate's design,
   # where only the one who sent it was asked. Signing in asks for it (AuthController), and sharing it sends the row again.

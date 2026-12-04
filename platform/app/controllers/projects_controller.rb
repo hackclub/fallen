@@ -5,6 +5,7 @@ class ProjectsController < ApplicationController
   include TeamProps
 
   JOURNALS_PER_PAGE = 20
+  VERIFICATION_REFRESH_EVERY = 5.minutes
   JOURNAL_REVIEWS_SHOWN = 5
 
   before_action :set_project, only: %i[show edit update destroy]
@@ -51,8 +52,8 @@ class ProjectsController < ApplicationController
       submission: submission && SubmissionSerializer.render(submission),
       # The submit popup first asks for their address through Hack Club Auth (User#needs_hca_address?).
       submit_needs_address: can_submit && current_user.needs_hca_address?,
-      # And before that, a verified identity (User#needs_verification?): where to verify, and whether it's being checked.
-      submit_verification: (verification_props(@project) if can_submit && current_user.needs_verification?),
+      # And before that, everyone on the team verified (Project#unverified_teammates).
+      submit_verification: (verification_props(@project) if can_submit),
       # Journal review (ProgressReview): what reviewers said, what's left to fix, XP held back, and asking for one.
       journal_review: InertiaRails.defer { journal_review_props(@project) if insider },
       can: {
@@ -105,10 +106,19 @@ class ProjectsController < ApplicationController
 
   private
 
-  # Hack Club Auth sends them back through signing in, which picks up their new status, then to the submit popup.
+  # Who on the team still has to verify. Their own link goes through Hack Club Auth and back through signing in, which
+  # picks up their new status. Teammates' statuses are asked for again in the background, at most every few minutes.
   def verification_props(project)
-    { pending: current_user.verification_status == "pending",
-      url: HCA.verify_portal_url(return_to: sign_in_url(return_to: "#{project_path(project)}#submit")) }
+    waiting = project.unverified_teammates
+    return if waiting.empty?
+
+    (waiting - [ current_user ]).each do |teammate|
+      RefreshVerificationJob.perform_later(teammate) if Rails.cache.write("verification_refresh:#{teammate.id}", true, expires_in: VERIFICATION_REFRESH_EVERY, unless_exist: true)
+    end
+    {
+      you: ({ pending: current_user.verification_pending?, url: HCA.verify_portal_url(return_to: sign_in_url(return_to: "#{project_path(project)}#submit")) } if waiting.include?(current_user)),
+      teammates: (waiting - [ current_user ]).map { { name: it.display_name, pending: it.verification_pending? } }
+    }
   end
 
   def journal_review_props(project)
