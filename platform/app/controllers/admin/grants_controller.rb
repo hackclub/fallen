@@ -21,6 +21,8 @@ class Admin::GrantsController < Admin::ApplicationController
       totals: -> { totals(scope) },
       # The payouts a send or check on this page is waiting on, by id whatever the tab: the page polls these alone.
       watched: InertiaRails.optional { watched(scope) },
+      # Review and send, from any tab: everything waiting that hasn't failed, fetched when the admin reaches for it.
+      ready: InertiaRails.optional { ready(scope) },
       ledger: -> { ledger(connection&.ledger_checked_at) },
       **(tab == "hcb" ? hcb_table : payout_table(scope, tab))
     }
@@ -93,11 +95,18 @@ class Admin::GrantsController < Admin::ApplicationController
 
   # One grouped query: what's waiting on an admin, what's waiting on HCB, and what's gone.
   def totals(scope)
-    sums = scope.group(:status).pluck(:status, Arel.sql("SUM(amount_cents)"), Arel.sql("COUNT(*)")).to_h { |status, cents, count| [ status, [ cents, count ] ] }
-    pick = ->(*statuses) { statuses.map { |s| sums[s] || [ 0, 0 ] }.transpose.map(&:sum) }
+    sums = scope.group(:status).pluck(:status, Arel.sql("SUM(amount_cents)"), Arel.sql("COUNT(*)"), Arel.sql("COUNT(*) FILTER (WHERE error IS NULL)"))
+      .to_h { |status, *numbers| [ status, numbers ] }
+    pick = ->(*statuses) { statuses.map { |s| sums[s] || [ 0, 0, 0 ] }.transpose.map(&:sum) }
     to_send, to_send_count = pick.call("pending", "failed")
     sending, sending_count = pick.call("sending")
-    { to_send:, to_send_count:, sending:, sending_count:, sent: pick.call("sent").first }
+    { to_send:, to_send_count:, ready_count: pick.call("pending").last, sending:, sending_count:, sent: pick.call("sent").first }
+  end
+
+  READY_LIMIT = 100
+
+  def ready(scope)
+    AdminGrantPayoutSerializer.render(scope.where(status: "pending", error: nil).order(created_at: :asc).limit(READY_LIMIT).includes(:sent_by, :user, submission: :project))
   end
 
   def watched(scope)

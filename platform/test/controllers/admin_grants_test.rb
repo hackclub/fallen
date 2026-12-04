@@ -65,6 +65,12 @@ class AdminGrantsTest < ActionDispatch::IntegrationTest
     assert_equal [ "sending" ], response.parsed_body["props"]["watched"].pluck("status")
   end
 
+  test "review and send, from any tab, lists what's waiting and hasn't failed" do
+    GrantPayout.create!(submission: submit_design(projects(:unlinked)), user: users(:member), amount_cents: 100, status: "failed", error: "nope")
+    assert_equal [ 800, 2, 1 ], load_deferred(admin_grants_path(tab: "sent"), "Admin/Grants/Index", "totals")["totals"].values_at("to_send", "to_send_count", "ready_count")
+    assert_equal [ @payout.public_id ], load_deferred(admin_grants_path(tab: "sent"), "Admin/Grants/Index", "ready")["ready"].pluck("id")
+  end
+
   test "review and send queues every unsent payout it was given" do
     other = GrantPayout.create!(submission: submit_design(projects(:unlinked)), user: users(:member), amount_cents: 100)
     @payout.update!(status: "sent")

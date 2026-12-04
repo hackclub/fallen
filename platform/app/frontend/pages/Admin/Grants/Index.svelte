@@ -21,7 +21,7 @@
   import PayoutRecipient from '@/components/admin/grants/PayoutRecipient.svelte'
   import SendReceipt from '@/components/admin/grants/SendReceipt.svelte'
   import { formatDate, formatDateTime, timeAgo } from '@/lib/format'
-  import { inFlight, poll, send, settle } from '@/lib/grantSends.svelte'
+  import { alsoReload, inFlight, poll, send, settle } from '@/lib/grantSends.svelte'
   import { money } from '@/lib/submission'
   import { router } from '@inertiajs/svelte'
   import { adminFlag, adminGrants, hcbConnectAdminGrants, hcbSyncAdminGrants } from '@/routes'
@@ -47,6 +47,7 @@
     pagy,
     totals,
     watched,
+    ready,
     ledger,
     tab,
     hcb,
@@ -57,11 +58,13 @@
     totals?: {
       to_send: number
       to_send_count: number
+      ready_count: number
       sending: number
       sending_count: number
       sent: number
     }
     watched?: AdminGrantPayout[]
+    ready?: AdminGrantPayout[]
     ledger?: Ledger
     tab: string
     hcb: {
@@ -100,10 +103,32 @@
   })
   const counts = $derived({ unsent: totals?.to_send_count, sending: totals?.sending_count })
 
-  // Review and send: the unsent rows on this page that nobody has pressed yet and that haven't failed.
-  const ready = $derived(
-    (payouts ?? []).filter((p) => p.status === 'pending' && !p.error && !inFlight.has(p.id)),
-  )
+  // Review and send, on any tab: everything waiting that hasn't failed, fetched from the server on hover or press
+  // (not just this page's rows), minus anything already pressed.
+  const batch = $derived((ready ?? []).filter((p) => !inFlight.has(p.id)))
+  let loadingReady = $state(false)
+  let openWhenLoaded = false
+  const loadReady = () => {
+    if (loadingReady) return
+    loadingReady = true
+    router.reload({
+      only: ['ready'],
+      onSuccess: () => alsoReload.add('ready'),
+      onFinish: () => {
+        loadingReady = false
+        if (openWhenLoaded) batchOpen = batch.length > 0
+        openWhenLoaded = false
+      },
+    })
+  }
+  // Opens at once when hovering already fetched the list (it stays fresh: polls reload it while sends land).
+  const reviewAndSend = () => {
+    if (ready && !loadingReady) batchOpen = batch.length > 0
+    else {
+      openWhenLoaded = true
+      loadReady()
+    }
+  }
   let batchOpen = $state(false)
 
   const checkNow = () => router.post(hcbSyncAdminGrants().url, {}, { preserveScroll: true })
@@ -255,7 +280,7 @@
   </Deferred>
 {/if}
 
-{#if tab === 'unsent' && totals}
+{#if totals}
   <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-5 py-4">
     {#if totals.to_send_count}
       <div>
@@ -267,11 +292,11 @@
             : ''}{totals.sent ? ` · ${money(totals.sent)} sent so far` : ''}
         </div>
       </div>
-      {#if canSend && ready.length}
-        <Button onclick={() => (batchOpen = true)}
-          >Review and send{ready.length < totals.to_send_count ? ` ${ready.length}` : ''}</Button
+      {#if canSend && totals.ready_count}
+        <Button onpointerenter={() => ready || loadReady()} onclick={reviewAndSend}
+          >Review and send{totals.ready_count < totals.to_send_count ? ` ${totals.ready_count}` : ''}</Button
         >
-        <SendReceipt payouts={ready} bind:open={batchOpen} onconfirm={() => send(ready)} />
+        <SendReceipt payouts={batch} bind:open={batchOpen} onconfirm={() => send(batch)} />
       {/if}
     {:else}
       <div>

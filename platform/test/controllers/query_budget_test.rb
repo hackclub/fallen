@@ -143,6 +143,13 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     HcbOrgGrant.create!(hcb_id: "cdg_a", email: users(:member).email, user: users(:member), amount_cents: 500, status: "active", synced_at: Time.current)
     HcbOrgGrant.create!(hcb_id: "cdg_b", email: "nobody@example.com", amount_cents: 200, status: "active", synced_at: Time.current)
     assert_query_budget(11) { load_deferred(admin_grants_path, "Admin/Grants/Index", "payouts", "pagy", "totals", "ledger") }
+    # Review and send's list, with two people waiting.
+    [ :station, :unlinked ].each do |key|
+      submission = submit_design(projects(key))
+      submission.update!(status: "approved", approved_cents: 500)
+      GrantPayout.create!(submission:, user: submission.user, amount_cents: 500)
+    end
+    assert_query_budget(7) { load_deferred(admin_grants_path(tab: "sent"), "Admin/Grants/Index", "ready") }
     assert_query_budget(10) { load_deferred(admin_grants_path(tab: "hcb"), "Admin/Grants/Index", "grants", "pagy", "ledger") }
     assert_query_budget(5) { get admin_sign_offs_path }
     # Two held decisions, so the count is shown not to grow with the rows.

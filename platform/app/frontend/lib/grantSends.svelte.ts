@@ -21,7 +21,10 @@ export const inFlight = new SvelteMap<string, Pending>()
 
 // What the table and the totals are made of, plus the pressed payouts by id (whatever tab they've moved to):
 // reloading just these keeps everything else in place.
-const ONLY = ['payouts', 'pagy', 'totals', 'watched']
+const BASE = ['payouts', 'pagy', 'totals', 'watched']
+// Optional props the page has fetched and wants kept fresh while sends land (Review and send's list).
+export const alsoReload = new Set<string>()
+const only = () => [...BASE, ...alsoReload]
 const watching = () => ({ 'X-Watch': [...inFlight.keys()].join(',') })
 const GIVE_UP_MS = 90_000
 
@@ -39,7 +42,7 @@ function track(kind: Kind, payout: AdminGrantPayout) {
 const post = (url: string, data: Record<string, string[]>, ids: string[]) =>
   router.post(url, data, {
     preserveScroll: true,
-    only: ONLY,
+    only: only(),
     headers: watching(),
     onError: () => ids.forEach((id) => inFlight.delete(id)),
   })
@@ -57,7 +60,7 @@ export function check(payout: AdminGrantPayout) {
 }
 
 export function poll() {
-  if (inFlight.size) router.reload({ only: ONLY, headers: watching() })
+  if (inFlight.size) router.reload({ only: only(), headers: watching() })
 }
 
 let landed: Pending[] = []
