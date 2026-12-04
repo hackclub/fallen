@@ -180,9 +180,10 @@ class User < ApplicationRecord
   def needs_verification? = HCA.configured? && verification_status != "verified"
   def verification_pending? = verification_status == "pending"
 
-  # Their YSWS row went without an address: approved before sending a design asked for it, or on a teammate's design,
-  # where only the one who sent it was asked. Signing in asks for it (AuthController), and sharing it sends the row again.
-  def owes_hca_address? = needs_hca_address? && Submission.approved.where(project_id: journals.select(:project_id)).exists?
+  # A design they journaled on is in or approved, but they never shared an address: sent before sending a design asked
+  # for it, or a teammate's design, where only the one who sent it was asked. Its YSWS row goes (or went) without one.
+  # Every session asks once (Authentication), and sharing it sends the row again (AuthController).
+  def owes_hca_address? = needs_hca_address? && Submission.where(status: %w[pending approved], project_id: journals.select(:project_id)).exists?
 
   def self.start_trial!(email:, signup_source: {})
     create!(email: email, display_name: email.split("@").first, roles: [ "user" ], signup_source: signup_source)

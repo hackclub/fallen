@@ -8,6 +8,7 @@ module Authentication
     before_action :authenticate_user!
     before_action :redirect_banned_user!
     before_action :authenticate_verified_user!
+    before_action :ask_for_owed_hca_address!
     helper_method :current_user, :user_signed_in?, :true_user, :impersonating?
   end
 
@@ -58,6 +59,19 @@ module Authentication
 
     remember_return_to(request.fullpath) if request.get? && !request.xhr?
     url = sign_in_path(login_hint: current_user.email)
+    request.inertia? ? inertia_location(url) : redirect_to(url)
+  end
+
+  # Someone with a design in who never shared an address (User#owes_hca_address?) goes back through Hack Club Auth
+  # for it, even on a session from before they owed it. Checked once per session, so declining it still gets them in.
+  def ask_for_owed_hca_address!
+    return if session[:hca_address_checked] || current_user.nil? || current_user.trial? || current_user.is_banned? || impersonating?
+    return unless request.get? && (request.inertia? || request.format.html?)
+
+    session[:hca_address_checked] = true
+    return unless current_user.owes_hca_address?
+
+    url = sign_in_path(address: 1, return_to: request.fullpath)
     request.inertia? ? inertia_location(url) : redirect_to(url)
   end
 

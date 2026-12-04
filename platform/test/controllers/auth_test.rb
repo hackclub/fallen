@@ -74,6 +74,28 @@ class AuthTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a session from before someone owed an address is sent to share it once, and turning it down leaves them where they were" do
+    with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
+      sign_in_through_hca(users(:member).hca_id)
+      assert_redirected_to home_path
+      submit_design(projects(:station))
+      get home_path
+      assert_response :success, "this session already checked"
+
+      reset!
+      sign_in_as(users(:member))
+      get project_path(projects(:station))
+      assert_redirected_to sign_in_path(address: 1, return_to: project_path(projects(:station)))
+
+      get response.location
+      state = Rack::Utils.parse_query(URI(response.location).query)["state"]
+      get hca_callback_path(error: "access_denied", state:)
+      assert_redirected_to project_path(projects(:station))
+      get project_path(projects(:station))
+      assert_response :success
+    end
+  end
+
   test "no address is asked for at sign-in without an approved design" do
     with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
       sign_in_through_hca(users(:member).hca_id)

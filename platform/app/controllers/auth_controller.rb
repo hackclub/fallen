@@ -6,6 +6,7 @@ class AuthController < ApplicationController
   allow_trial_access only: %i[new create destroy] # Signing in with HCA is how a trial account becomes a real one
   skip_before_action :redirect_banned_user!, only: :destroy # Banned users must still be able to sign out
   skip_before_action :remember_signup_source, only: :create # The referrer here is HCA, not where the person came from
+  skip_before_action :ask_for_owed_hca_address!, only: %i[new create destroy] # These are the asking, or leaving
   skip_after_action :verify_policy_scoped # No index action (Rails raises on `only: :index` otherwise)
   skip_after_action :verify_authorized # Acts only on the current session
   rate_limit to: 60, within: 3.minutes, only: :create, with: -> { redirect_to root_path, alert: "Too many attempts, try again in a few minutes." }
@@ -27,12 +28,15 @@ class AuthController < ApplicationController
       return redirect_to root_path, alert: "Sign in failed (state mismatch). Please try again."
     end
 
+    # Turning down the address ask leaves someone already signed in where they were.
+    return redirect_to after_sign_in_path if params[:error].present? && user_signed_in? && !current_user.trial?
     return redirect_to root_path, alert: "Sign in was cancelled." if params[:error].present?
 
     user = redeem_hca_code(params[:code], params[:state])
     forget_trial
     asked = session.delete(:asked_for_address) # Before sign_in resets the session
     sign_in(user)
+    session[:hca_address_checked] = true # Asked just below, or already asked on the way here
     Rails.logger.info({ event: "auth.signed_in", user_id: user.id }.to_json)
     resend_ysws_rows(user) if user.saved_change_to_hca_scopes? && user.hca_address_shared? && !user.hca_address_missing
     # Once per sign-in, so someone who doesn't share it still gets in.
