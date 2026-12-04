@@ -227,20 +227,30 @@
               class="h-full max-w-[80%] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1 group-hover:-rotate-3 motion-reduce:transition-none"
             />
           </div>
-          <h3 class="mt-4 font-montserrat text-xl font-semibold tracking-[-0.02em] text-white">
+          {#if item.category === 'event'}
+            <p class="mt-4 font-montserrat text-xs font-semibold tracking-wide text-saffron uppercase">
+              For the trip
+            </p>
+          {/if}
+          <h3
+            class={[
+              'font-montserrat text-xl font-semibold tracking-[-0.02em] text-white',
+              item.category === 'event' ? 'mt-1' : 'mt-4',
+            ]}
+          >
             {item.name}
           </h3>
           {#if item.description}
             <p class="mt-1 line-clamp-2 text-sm text-pale-blue">{item.description}</p>
           {/if}
-          <div class="mt-2 flex flex-wrap gap-2">
-            {#if item.category === 'event'}<span class="chip">For the trip</span>{/if}
-            {#if item.stock !== null && item.stock > 0}<span class="chip">{item.stock} left</span>{/if}
-          </div>
-          <div
-            class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"
-          >
-            <PriceTag price={item.price} />
+          <div class="min-h-4 flex-1"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+            <div class="flex items-center gap-3">
+              <PriceTag price={item.price} />
+              {#if item.stock !== null && item.stock > 0}
+                <span class="text-sm text-sky-ice/60">{item.stock} left</span>
+              {/if}
+            </div>
             <StandingChip {item} {wallet} />
           </div>
         </a>
