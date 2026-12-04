@@ -7,8 +7,8 @@ class Admin::ProjectsController < Admin::ApplicationController
     render inertia: "Admin/Projects/Index", props: {
       query: params[:query].to_s,
       include_deleted: include_deleted?,
-      total_count: InertiaRails.defer(group: "table") { scope.count },
-      **deferred_table(scope.order(updated_at: :desc), AdminProjectSerializer, :projects) { |projects| Project.journal_totals(projects) }
+      total_count: -> { scope.count },
+      **paged_table(scope.order(updated_at: :desc), AdminProjectSerializer, :projects) { |projects| Project.journal_totals(projects) }
     }
   end
 

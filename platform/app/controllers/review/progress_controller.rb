@@ -1,7 +1,7 @@
 # Journal review (ProgressReview): the queue of projects whose journals are due a read, and the page a reviewer
 # reads them on. Works like design review: Next claims the oldest for you, deciding opens the one after.
 class Review::ProgressController < Review::ApplicationController
-  include DeferredTable
+  include PagedTable
 
   TABS = %w[queue mine decided].freeze
   # How far back the queue page's "reviews take about…" looks.
@@ -20,7 +20,7 @@ class Review::ProgressController < Review::ApplicationController
       tab:, reason:, reasons: ProgressStatus::DUE_REASONS, can_add: policy([ :review, ProgressStatus ]).add?,
       ladder: { first_at_minutes: ProgressStatus::FIRST_AT_MINUTES, gaps_minutes: ProgressStatus::GAPS_MINUTES,
                 check_back_min_minutes: ProgressStatus::CHECK_BACK_MIN_MINUTES },
-      counts: InertiaRails.defer(group: "table") { counts(statuses) },
+      counts: -> { counts(statuses) },
       **table(tab, rows, reviews)
     }
   end
@@ -140,10 +140,10 @@ class Review::ProgressController < Review::ApplicationController
 
   # Projects on the queue tab; reviews made on the others.
   def table(tab, rows, reviews)
-    return deferred_table(rows.includes(:claimed_by, :flagged_by, :starred_by, project: :user), ProgressRowSerializer, :projects) if rows
+    return paged_table(rows.includes(:claimed_by, :flagged_by, :starred_by, project: :user), ProgressRowSerializer, :projects) if rows
 
     reviews = reviews.where(reviewer: true_user) if tab == "mine"
-    deferred_table(reviews.newest_first.includes(:reviewer, :project), ProgressReviewRowSerializer, :reviews)
+    paged_table(reviews.newest_first.includes(:reviewer, :project), ProgressReviewRowSerializer, :reviews)
   end
   def find_status = ProgressStatus.find_by!(project: Project.find_by_public_id!(params[:id]))
   def skipped = params[:skip].to_s.split(",").grep(/\Aprj_\w+\z/).first(50)

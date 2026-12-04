@@ -75,7 +75,7 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     reviewer.update!(roles: %w[user design_reviewer])
     sign_in_as reviewer
 
-    assert_query_budget(3) { get review_submissions_path }
+    assert_query_budget(13) { get review_submissions_path }
     assert_query_budget(14) { load_deferred(review_submissions_path, "Review/Submissions/Index", "submissions", "pagy", "counts") }
     # Searching: the session, the matching page of rows and what they show, then one count for each of the other four tabs.
     assert_query_budget(6) { load_deferred(review_submissions_path(query: "station"), "Review/Submissions/Index", "submissions", "matches") }
@@ -102,7 +102,7 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     reviewer.update!(roles: %w[user reviewer])
     sign_in_as reviewer
 
-    assert_query_budget(3) { get journal_review_root_path }
+    assert_query_budget(12) { get journal_review_root_path }
     assert_query_budget(10) { load_deferred(journal_review_root_path, "Review/Progress/Index", "projects", "pagy", "counts") }
     # Claims it, then everything the review needs, the same count whatever the number of journals.
     assert_query_budget(20) { get journal_review_project_path(project) }
@@ -114,17 +114,20 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
 
   test "admin pages" do
     sign_in_as users(:admin)
+    # Pages bring their tables and the sidebar's counts with them (PagedTable): a second request for them cost more
+    # than the queries. So a `get` here is the whole page, and `load_deferred` is the partial reload that paging, polls
+    # and actions make for just those props.
 
-    assert_query_budget(3) { get admin_root_path }
+    assert_query_budget(11) { get admin_root_path }
     assert_query_budget(12) { load_deferred(admin_root_path, "Admin/Dashboard/Index", "stats", "activity", "admin_stats") }
 
     assert_query_budget(3) { get admin_users_path }
     assert_query_budget(8) { load_deferred(admin_users_path, "Admin/Users/Index", "users", "pagy", "total_count") }
-    assert_query_budget(6) { get admin_user_path(users(:member)) }
+    assert_query_budget(12) { get admin_user_path(users(:member)) }
     # The streak calendar, then the latest timezone changes.
     assert_query_budget(9) { load_deferred(admin_user_path(users(:member)), "Admin/Users/Show", "streak", "timezone_changes") }
 
-    assert_query_budget(3) { get admin_projects_path }
+    assert_query_budget(5) { get admin_projects_path }
     assert_query_budget(8) { load_deferred(admin_projects_path, "Admin/Projects/Index", "projects", "pagy", "total_count") }
     # Plus the team's members.
     assert_query_budget(10) { get admin_project_path(projects(:station)) }
@@ -133,15 +136,15 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     # Plus whoever reached out, once anyone has.
     project_transfers(:stardance).update_columns(reached_out_by_id: users(:admin).id, reached_out_at: Time.current)
     assert_query_budget(9) { load_deferred(admin_transfers_path, "Admin/Transfers/Index", "transfers", "pagy", "counts") }
-    assert_query_budget(6) { get admin_transfer_path(project_transfers(:stardance)) }
-    assert_query_budget(5) { get admin_grants_path }
+    assert_query_budget(7) { get admin_transfer_path(project_transfers(:stardance)) }
+    assert_query_budget(6) { get admin_grants_path }
     # With HCB connected and checked: one person HCB and Fallen disagree about, one grant to an unknown email.
     HcbConnection.create!(connected_by: users(:admin), access_token: "t", token_expires_at: 1.hour.from_now, ledger_checked_at: Time.current)
     HcbOrgGrant.create!(hcb_id: "cdg_a", email: users(:member).email, user: users(:member), amount_cents: 500, status: "active", synced_at: Time.current)
     HcbOrgGrant.create!(hcb_id: "cdg_b", email: "nobody@example.com", amount_cents: 200, status: "active", synced_at: Time.current)
     assert_query_budget(11) { load_deferred(admin_grants_path, "Admin/Grants/Index", "payouts", "pagy", "totals", "ledger") }
     assert_query_budget(10) { load_deferred(admin_grants_path(tab: "hcb"), "Admin/Grants/Index", "grants", "pagy", "ledger") }
-    assert_query_budget(3) { get admin_sign_offs_path }
+    assert_query_budget(5) { get admin_sign_offs_path }
     # Two held decisions, so the count is shown not to grow with the rows.
     designer = users(:newcomer).tap { it.update!(roles: %w[user design_reviewer]) }
     [ projects(:station), projects(:unlinked) ].each do |project|
@@ -151,12 +154,12 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     assert_query_budget(8) { load_deferred(admin_sign_offs_path, "Admin/SignOffs/Index", "submissions", "pagy") }
     # The desk (vendor/desk): the shell, the queue with its totals, and the case in hand with its journals, parts and team.
     SignOffDesk.available = true
-    assert_query_budget(3) { get admin_sign_offs_path }
+    assert_query_budget(14) { get admin_sign_offs_path }
     assert_query_budget(8) { load_deferred(admin_sign_offs_path, "Admin/SignOffs/Desk", "queue", "pagy", "totals") }
     # The case includes every journal's photos, loaded in one query however many journals there are.
     assert_query_budget(10) { load_deferred(admin_sign_offs_path, "Admin/SignOffs/Desk", "case") }
     SignOffDesk.available = false
-    assert_query_budget(3) { get admin_streaks_path }
+    assert_query_budget(4) { get admin_streaks_path }
     assert_query_budget(3) { get admin_workshop_rsvps_path }
     assert_query_budget(5) { load_deferred(admin_workshop_rsvps_path, "Admin/WorkshopRsvps/Index", "rsvps", "pagy", "counts") }
     assert_query_budget(9) { load_deferred(admin_streaks_path, "Admin/Streaks/Index", "rows", "pagy", "weeks", "counts") }
@@ -179,26 +182,26 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     assert_query_budget(8) { load_deferred(admin_qualifying_path, "Admin/Qualifying/Show", "rows", "pagy") }
     # Who is locking in, the top of them, and their journals.
     assert_query_budget(3) { load_deferred(admin_qualifying_path, "Admin/Qualifying/Show", "locking_in") }
-    assert_query_budget(4) { get admin_teams_path }
+    assert_query_budget(14) { get admin_teams_path }
     # Every week's XP by team, which were paid and the chart's running totals; then the week's teams, chart, leaders
     # (with their hours, pet changes and days with XP) and projects.
     assert_query_budget(13) { load_deferred(admin_teams_path, "Admin/Teams/Show", "history", "overall_timeline", "teams", "timeline", "leaders", "projects") }
     # Every week by the hour, when "All weeks" by weekday is open.
     assert_query_budget(1) { load_deferred(admin_teams_path, "Admin/Teams/Show", "weekdays") }
-    assert_query_budget(3) { get admin_jobs_path }
+    assert_query_budget(8) { get admin_jobs_path }
     # A count per status tab, the queue names, then the page of jobs with the execution its status shows.
     assert_query_budget(11) { load_deferred(admin_jobs_path, "Admin/Jobs/Index", "jobs", "pagy", "counts", "queue_names") }
     assert_query_budget(4) { load_deferred(admin_jobs_path(status: "queues"), "Admin/Jobs/Index", "queues") }
     assert_query_budget(3) { get admin_flags_path }
 
     AdminToken.mint(user: users(:admin), name: "admin@laptop")
-    assert_query_budget(4) { get admin_mcp_path }
+    assert_query_budget(8) { get admin_mcp_path }
     assert_query_budget(6) { load_deferred(admin_mcp_path, "Admin/Mcp/Index", "actions", "sql_changes") }
     change = McpSqlChange.request!(sql: "UPDATE projects SET title = 'x' WHERE id = #{projects(:station).id}", admin: users(:admin), token: AdminToken.last)
-    assert_query_budget(5) { get admin_sql_change_path(change) }
+    assert_query_budget(7) { get admin_sql_change_path(change) }
 
     # Plus where else its recordings were counted: Fallen journals in one, other transfers in one.
     project_transfers(:stardance).update_column(:lapse_recordings, [ { "key" => "lapse:A", "seconds" => 60 } ])
-    assert_query_budget(5) { get admin_transfer_lapse_path(project_transfers(:stardance)) }
+    assert_query_budget(8) { get admin_transfer_lapse_path(project_transfers(:stardance)) }
   end
 end

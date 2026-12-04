@@ -8,7 +8,7 @@ class Admin::SignOffsController < Admin::ApplicationController
 
     render inertia: "Admin/SignOffs/Index", props: {
       questions: Submission::RUBRIC,
-      **deferred_table(rows.includes(:project, :user, :proposed_by), AdminSignOffSerializer, :submissions) { |records| { journals: journals_for(records) } }
+      **paged_table(rows.includes(:project, :user, :proposed_by), AdminSignOffSerializer, :submissions) { |records| { journals: journals_for(records) } }
     }
   end
 
@@ -63,14 +63,14 @@ class Admin::SignOffsController < Admin::ApplicationController
   private
 
   # The desk: the queue on the left, one decision on the right. `params[:id]` picks it, else the one waiting longest.
-  # The case is its own deferred group, so moving through the queue reloads only that (`only: ['case']`).
+  # The case is its own prop, so moving through the queue reloads only that (`only: ['case']`).
   def render_desk(rows)
     render inertia: "Admin/SignOffs/Desk", props: {
       questions: Submission::RUBRIC,
       copy_check_available: CopyCheck.available?,
-      **deferred_table(rows.includes(:project, :user, :proposed_by), SignOffRowSerializer, :queue),
-      totals: InertiaRails.defer(group: "table") { totals(rows) },
-      case: InertiaRails.defer(group: "case") { case_props(rows) }
+      **paged_table(rows.includes(:project, :user, :proposed_by), SignOffRowSerializer, :queue),
+      totals: -> { totals(rows) },
+      case: -> { case_props(rows) }
     }
   end
 

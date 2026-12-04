@@ -13,8 +13,8 @@ class Admin::McpController < Admin::ApplicationController
 
     render inertia: "Admin/Mcp/Index", props: {
       tokens: AdminMcpTokenSerializer.render(tokens.to_a),
-      actions: InertiaRails.defer { AdminMcpActionSerializer.render(actions.to_a) },
-      sql_changes: InertiaRails.defer { AdminSqlChangeSerializer.render(sql_changes.to_a) },
+      actions: -> { AdminMcpActionSerializer.render(actions.to_a) },
+      sql_changes: -> { AdminSqlChangeSerializer.render(sql_changes.to_a) },
       mcp_url: mcp_url,
       max_lifetime_days: AdminToken::MAX_LIFETIME.in_days.to_i,
       default_handle: AdminToken.default_handle(true_user)

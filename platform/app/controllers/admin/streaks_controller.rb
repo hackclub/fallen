@@ -12,8 +12,8 @@ class Admin::StreaksController < Admin::ApplicationController
     render inertia: "Admin/Streaks/Index", props: {
       tab: tab,
       week: week&.iso8601,
-      weeks: InertiaRails.defer(group: "table") { StreakWeek.broken.group(:start).order(start: :desc).limit(12).count.map { |start, count| { start: start.iso8601, count: } } },
-      counts: InertiaRails.defer(group: "table") { { broken: StreakWeek.broken.count, incidents: adjustments.incidents.kept.count } },
+      weeks: -> { StreakWeek.broken.group(:start).order(start: :desc).limit(12).count.map { |start, count| { start: start.iso8601, count: } } },
+      counts: -> { { broken: StreakWeek.broken.count, incidents: adjustments.incidents.kept.count } },
       can: { create: policy([ :admin, StreakAdjustment.new ]).create? },
       incident_preview: InertiaRails.optional { incident_preview },
       **table(tab, adjustments, week)
@@ -26,11 +26,11 @@ class Admin::StreaksController < Admin::ApplicationController
     case tab
     when "broken"
       weeks = StreakWeek.broken.includes(:user).order(start: :desc, id: :desc)
-      deferred_table(week ? weeks.where(start: week) : weeks, AdminStreakWeekSerializer, :rows)
+      paged_table(week ? weeks.where(start: week) : weeks, AdminStreakWeekSerializer, :rows)
     when "incidents"
-      deferred_table(adjustments.incidents.includes(:admin, :undone_by, :user).order(created_at: :desc), AdminStreakAdjustmentSerializer, :rows)
+      paged_table(adjustments.incidents.includes(:admin, :undone_by, :user).order(created_at: :desc), AdminStreakAdjustmentSerializer, :rows)
     else
-      deferred_table(adjustments.includes(:admin, :undone_by, :user).order(created_at: :desc), AdminStreakAdjustmentSerializer, :rows)
+      paged_table(adjustments.includes(:admin, :undone_by, :user).order(created_at: :desc), AdminStreakAdjustmentSerializer, :rows)
     end
   end
 

@@ -50,12 +50,14 @@ These are enforced, not aspirational. The mechanism is in brackets.
 2. **Every page has a query budget** in `test/controllers/query_budget_test.rb` [`assert_query_budget`]. A new
    page gets a budget. A page over budget gets fixed, not a bigger number. Counts must not grow with the data.
 3. **No unbounded lists.** Anything not scoped to one person's own records is paginated with `pagy` and rendered
-   through `deferred_table`. Aggregates over a list are one grouped query passed to the serializer as params
+   through `paged_table`. Aggregates over a list are one grouped query passed to the serializer as params
    (`ProjectSerializer` takes `totals:` and `counts:`), never a per-row `count`/`sum`.
-4. **The page shell renders from cheap queries.** Counts, charts, tables and anything over a few milliseconds are
-   `InertiaRails.defer` props, so the person sees the page and the data streams in. A deferred prop is a second
-   request, 100-300ms for most people, so a handful of indexed queries over one person's own rows stay inline
-   (`HomeController`).
+4. **Count round trips before deferring.** The server is in Germany: every request costs 200-450ms before it
+   does anything, so a deferred prop makes the person wait that long again. Props whose queries take less than that
+   (a page of rows, its counts, the sidebar's pills) come with the page as lambdas, which a partial reload can
+   still ask for alone, and hover prefetch then has the whole page ready before the click. `InertiaRails.defer`
+   is for work that takes longer than a round trip (`Admin::QualifyingController`'s charts, `/admin/stats`). Time
+   it on a production pod (docs/performance.md) before choosing.
 5. **Nothing in a request waits on the network.** Slack, HCA, email and HTTP go in a job. `inertia_share` runs on
    every request, so it holds only the session user and flash.
 6. **Every statement finishes in 5 seconds or is killed** [`statement_timeout` in `config/database.yml`]. A page that

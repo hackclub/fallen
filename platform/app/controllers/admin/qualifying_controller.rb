@@ -26,16 +26,17 @@ class Admin::QualifyingController < Admin::ApplicationController
       lines: QualifyingPace.lines(today),
       line_hours: User::PETS.index_with { QualifyingPace.line_hours(it) },
       lock_in: { days: QualifyingStats::LOCK_IN_DAYS, hours: QualifyingStats::LOCK_IN_HOURS },
+      # The charts read every teamed person's history, seconds of work, so they come after the page
       summary: InertiaRails.defer(group: "charts") { QualifyingStats.summary(people, today) },
       history: InertiaRails.defer(group: "charts") { QualifyingPace.history(User.on_a_team, today) },
       spread: InertiaRails.defer(group: "charts") { QualifyingPace.spread(User.on_a_team, today) },
       hours_funnel: InertiaRails.defer(group: "charts") { QualifyingStats.hours_funnel(User.on_a_team) },
-      locking_in: InertiaRails.defer(group: "locking_in") do
+      locking_in: -> do
         minutes = QualifyingStats.locked_in(User.on_a_team)
         top = people.where(id: minutes.keys.first(LOCKING_IN_ROWS)).to_a.sort_by { -minutes[it.id] }
         { count: minutes.size, rows: AdminQualifyingRowSerializer.render(top, **row_params(top, lines, today)) }
       end,
-      **deferred_table(QualifyingStats.tab(people, tab, today).order(xp: :desc, id: :asc), AdminQualifyingRowSerializer, :rows) { row_params(it, lines, today) }
+      **paged_table(QualifyingStats.tab(people, tab, today).order(xp: :desc, id: :asc), AdminQualifyingRowSerializer, :rows) { row_params(it, lines, today) }
     }
   end
 

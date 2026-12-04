@@ -2,7 +2,8 @@ class Admin::InsightsController < Admin::ApplicationController
   skip_after_action :verify_policy_scoped # No index action (Rails raises on `only: :index` otherwise)
   skip_after_action :verify_authorized # Same reason; #show authorizes explicitly
 
-  # One endpoint (`name`) or all of them, over a range. Every panel is its own deferred request.
+  # One endpoint (`name`) or all of them, over a range. Every panel is its own deferred request: over a month of
+  # requests each takes long enough that the page shouldn't wait for them.
   def show
     authorize [ :admin, :insights ]
     insights = Insights.new(kind: params[:kind], range: params[:range], name: params[:name])

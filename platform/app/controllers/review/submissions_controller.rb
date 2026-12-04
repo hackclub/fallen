@@ -1,6 +1,6 @@
 # The design review queue and the page a submission is reviewed on (SubmissionReview).
 class Review::SubmissionsController < Review::ApplicationController
-  include DeferredTable
+  include PagedTable
 
   TABS = %w[queue sign_off mine decided flagged].freeze
 
@@ -15,9 +15,9 @@ class Review::SubmissionsController < Review::ApplicationController
       tab:,
       query:,
       # While searching, how many it finds on the other tabs, so a match on one you're not on isn't missed.
-      matches: (InertiaRails.defer(group: "table") { search_matches(scope, tab, query) } if query.present?),
-      counts: InertiaRails.defer(group: "table") { queue_counts(scope) },
-      **deferred_table(rows.includes(:project, :user, :reviewer, :claimed_by, :proposed_by, :sent_back_by, :sent_back_to), ReviewQueueRowSerializer, :submissions) do |records|
+      matches: (-> { search_matches(scope, tab, query) } if query.present?),
+      counts: -> { queue_counts(scope) },
+      **paged_table(rows.includes(:project, :user, :reviewer, :claimed_by, :proposed_by, :sent_back_by, :sent_back_to), ReviewQueueRowSerializer, :submissions) do |records|
         { resubmitted: Submission.where(project_id: records.map(&:project_id), status: "returned").distinct.pluck(:project_id).to_set }
       end
     }

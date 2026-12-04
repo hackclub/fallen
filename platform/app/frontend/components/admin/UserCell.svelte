@@ -8,7 +8,7 @@
   let { user }: { user: AdminUser } = $props()
 </script>
 
-<Link href={adminUser(user.id)} prefetch cacheFor="30s" class="group flex items-center gap-2.5">
+<Link href={adminUser(user.id)} prefetch cacheFor="10s" class="group flex items-center gap-2.5">
   <img
     width="28"
     height="28"

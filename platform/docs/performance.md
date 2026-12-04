@@ -19,7 +19,7 @@ how to read it when it fires, and how to find out why a page is slow.
 | Migrations cannot lock a table or add an index without `CONCURRENTLY` | strong_migrations | `config/initializers/strong_migrations.rb` |
 | Slow queries in production are attributable | query log tags (`/*controller:…,action:…*/`) | `config/environments/production.rb` |
 | Pages and heavy libraries are separate JS chunks | lazy `import.meta.glob`, dynamic `import()` | `app/frontend/entrypoints/inertia.ts`, `components/shaders/LandingScene.svelte` |
-| Slow props do not block the page | `InertiaRails.defer` | `Admin::ApplicationController#deferred_table` and friends |
+| Slow props do not block the page | `InertiaRails.defer` | `Admin::QualifyingController`, `Admin::StatsController`, `Admin::InsightsController` |
 | External calls never happen in a request | Jobs on Solid Queue | `app/jobs` |
 | One command runs every check | `bin/ci` | `config/ci.rb`, `.github/workflows/ci.yml` |
 
@@ -93,10 +93,12 @@ again; the difference is that layer's cost. A sampled Sentry trace costs about 4
 - **Preload at the query.** `Project.kept.includes(:user)` in the controller, not `project.user` fixes in the view.
 - **Aggregate in one query.** `Journal.kept.where(project_id: ids).group(:project_id).sum(:duration_minutes)`
   returns a hash; the serializer looks rows up in it. Never `projects.map(&:total_minutes)`.
-- **Paginate anything that can grow.** `pagy(scope)`, 25 a page, through `deferred_table`.
-- **Defer anything not needed for first paint.** Counts, charts, tables, sidebar pills. Not a few indexed queries
-  over one person's own rows: a deferred prop is another request, and a round trip is 100-300ms for most people
-  (the server is in Germany, behind Cloudflare), far more than the queries.
+- **Paginate anything that can grow.** `pagy(scope)`, 25 a page, through `paged_table`.
+- **Defer only what takes longer than a round trip.** A deferred prop is another request, and a round trip is
+  200-450ms from the US (the server is in Germany, behind Cloudflare; about half of requests pay for a fresh
+  connection from Cloudflare to the origin). In December 2026 the admin pages deferred every table: the server
+  spent 10-100ms on each, and people waited a whole extra round trip for them. Now a table comes with its page
+  as a lambda prop, and only the Qualifying charts (3s), the program stats (0.8s) and Insights are deferred.
 - **Count round trips, not just queries.** Every request costs the round trip before the server does anything.
   Page chunks are preloaded with the HTML (`ApplicationHelper#inertia_page_preload_tags`), the nav prefetches a
   page's props on hover, and the timer, fonts and chunks are served from the same origin or the Cloudflare edge.

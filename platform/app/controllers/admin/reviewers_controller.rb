@@ -13,7 +13,7 @@ class Admin::ReviewersController < Admin::ApplicationController
       lately_days: ReviewerStats::LATELY.in_days.to_i,
       # Design reviewers who aren't admins can't open /admin/users or /admin/sign-offs, so those aren't links for them.
       can: { view_admin: current_user.admin? },
-      reviewers: InertiaRails.defer do
+      reviewers: -> do
         users, counts = ReviewerStats.reviewers
         AdminReviewerSerializer.render(users, **counts)
       end

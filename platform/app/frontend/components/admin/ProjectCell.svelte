@@ -7,7 +7,7 @@
   let { project }: { project: AdminProject } = $props()
 </script>
 
-<Link href={adminProject(project.id)} prefetch cacheFor="30s" class="group block min-w-0">
+<Link href={adminProject(project.id)} prefetch cacheFor="10s" class="group block min-w-0">
   <span class="flex items-center gap-1.5 font-medium group-hover:underline">
     {project.title}
     {#if project.discarded_at}<Badge variant="destructive" class="text-[10px]">Deleted</Badge>{/if}

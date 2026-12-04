@@ -139,7 +139,7 @@
           <Link
             href={item.href}
             prefetch
-            cacheFor="30s"
+            cacheFor="10s"
             title={item.label}
             data-active={active}
             class={itemClass}

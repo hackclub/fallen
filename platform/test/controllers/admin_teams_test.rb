@@ -3,7 +3,7 @@ require "test_helper"
 class AdminTeamsTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
-  test "the week shell renders before the race is read" do
+  test "the week and the race come with the page" do
     sign_in_as users(:admin)
     props = inertia_props(admin_teams_path, "Admin/Teams/Show")
 
@@ -11,7 +11,7 @@ class AdminTeamsTest < ActionDispatch::IntegrationTest
     assert_equal TeamRace::START.iso8601, props["weeks"].first["start"]
     assert_equal Week.racing.start.iso8601, props["weeks"].last["start"]
     assert_not props["can"]["pay"], "this week is still running"
-    assert_not props.key?("leaders"), "the race is deferred"
+    assert props.key?("leaders"), "the race comes with the page"
   end
 
   test "the weeks run Monday to Sunday from the race's start, whatever XP came before it" do

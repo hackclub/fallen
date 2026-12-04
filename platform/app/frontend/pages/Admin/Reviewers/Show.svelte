@@ -86,7 +86,7 @@
                     <Link
                       href={adminUser(reviewer.id)}
                       prefetch
-                      cacheFor="30s"
+                      cacheFor="10s"
                       class="flex items-center gap-2.5 font-medium hover:underline"
                     >
                       {@render person(reviewer)}

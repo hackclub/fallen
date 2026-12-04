@@ -3,10 +3,8 @@ require "test_helper"
 class AdminTest < ActionDispatch::IntegrationTest
   setup { sign_in_as users(:admin) }
 
-  test "user list rows arrive in the deferred request and leave out detail fields" do
-    get admin_users_path(query: "member")
-    assert_response :success
-    assert_not_includes response.body, users(:member).public_id, "rows are deferred"
+  test "user list rows come with the page and leave out detail fields" do
+    assert_includes inertia_props(admin_users_path(query: "member"), "Admin/Users/Index")["users"].pluck("id"), users(:member).public_id
 
     users = load_deferred(admin_users_path(query: "member"), "Admin/Users/Index", "users", "pagy", "total_count")
     assert_includes users["users"].pluck("id"), users(:member).public_id
@@ -49,12 +47,8 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_includes response.body, projects(:station).public_id
   end
 
-  test "dashboard defers the stats, the activity chart and the sidebar counts" do
-    get admin_root_path
-    assert_response :success
-    assert_not_includes response.body, "minutes_logged", "stats are deferred"
-
-    props = load_deferred(admin_root_path, "Admin/Dashboard/Index", "stats", "activity", "admin_stats")
+  test "dashboard brings the stats, the activity chart and the sidebar counts with it" do
+    props = inertia_props(admin_root_path, "Admin/Dashboard/Index")
     assert_equal Journal.kept.needing_hours.count, props["stats"]["journals_missing_hours"]
     assert_equal Admin::DashboardController::CHART_DAYS, props["activity"].size
     assert_equal User.kept.count, props["admin_stats"]["users_count"]

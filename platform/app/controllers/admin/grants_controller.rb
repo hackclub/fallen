@@ -17,8 +17,8 @@ class Admin::GrantsController < Admin::ApplicationController
         automatic: Flipper.enabled?(GrantPayout::FLAG), flag: GrantPayout::FLAG.to_s,
         checked_at: connection&.ledger_checked_at, check_error: connection&.ledger_error
       },
-      totals: InertiaRails.defer(group: "table") { { unsent: scope.unsent.sum(:amount_cents), sent: scope.where(status: "sent").sum(:amount_cents), unsent_count: scope.unsent.count } },
-      ledger: InertiaRails.defer(group: "table") { ledger(connection&.ledger_checked_at) },
+      totals: -> { { unsent: scope.unsent.sum(:amount_cents), sent: scope.where(status: "sent").sum(:amount_cents), unsent_count: scope.unsent.count } },
+      ledger: -> { ledger(connection&.ledger_checked_at) },
       **(tab == "hcb" ? hcb_table : payout_table(scope, tab))
     }
   end
@@ -71,13 +71,13 @@ class Admin::GrantsController < Admin::ApplicationController
 
   def payout_table(scope, tab)
     rows = (tab == "unsent" ? scope.unsent : tab == "sent" ? scope.where(status: "sent") : scope).order(created_at: tab == "unsent" ? :asc : :desc)
-    deferred_table(rows.includes(:sent_by, :user, submission: :project), AdminGrantPayoutSerializer, :payouts)
+    paged_table(rows.includes(:sent_by, :user, submission: :project), AdminGrantPayoutSerializer, :payouts)
   end
 
   # Every grant in the HCB org, people whose totals disagree first, then grants to emails no Fallen account has.
   def hcb_table
     grants = policy_scope([ :admin, HcbOrgGrant ])
-    deferred_table(grants.includes(:user, :ignored_by).order(Arel.sql("user_id IS NOT NULL, ignored_at IS NOT NULL, email, hcb_id")),
+    paged_table(grants.includes(:user, :ignored_by).order(Arel.sql("user_id IS NOT NULL, ignored_at IS NOT NULL, email, hcb_id")),
       AdminHcbOrgGrantSerializer, :grants) do
       { mismatches: GrantLedger.mismatches(HcbConnection.current&.ledger_checked_at) }
     end

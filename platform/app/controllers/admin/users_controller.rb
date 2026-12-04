@@ -13,8 +13,8 @@ class Admin::UsersController < Admin::ApplicationController
     render inertia: "Admin/Users/Index", props: {
       query: params[:query].to_s,
       include_deleted: include_deleted?,
-      total_count: InertiaRails.defer(group: "table") { scope.count },
-      **deferred_table(scope.order(created_at: :desc), AdminUserSerializer, :users)
+      total_count: -> { scope.count },
+      **paged_table(scope.order(created_at: :desc), AdminUserSerializer, :users)
     }
   end
 
@@ -30,8 +30,8 @@ class Admin::UsersController < Admin::ApplicationController
       roles: User::ROLES,
       can: { update: policy(@user).update?, impersonate: policy(@user).impersonate?, streak: streak.create? },
       streak_blocked: streak.why_not,
-      streak: InertiaRails.defer(group: "streak") { AdminStreakSerializer.render(StreakCalendar.new(@user)) },
-      timezone_changes: InertiaRails.defer(group: "streak") do
+      streak: -> { AdminStreakSerializer.render(StreakCalendar.new(@user)) },
+      timezone_changes: -> do
         AdminTimezoneChangeSerializer.render(@user.timezone_changes.order(created_at: :desc).limit(TIMEZONE_CHANGES))
       end,
       # What a restore form would do, asked for as it is filled in.

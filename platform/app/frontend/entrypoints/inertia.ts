@@ -22,6 +22,12 @@ router.on('before', (event) => {
 // The admin panel and the review queues show what a view had last time while its deferred props reload.
 keepDeferredProps((component) => component.startsWith('Admin/') || component.startsWith('Review/'))
 
+// Pages carry their data, so one prefetched on hover holds a copy of it. After anything changes (an approve, a
+// retry, a save) those copies are out of date; the next visit asks the server again.
+router.on('finish', (event) => {
+  if (event.detail.visit.method !== 'get') router.flushAll()
+})
+
 // During a rolling deploy the HTML and its chunks can come from different pods, so a chunk 404s until the old pod
 // is gone, which takes up to a minute. Reload a few times, waiting longer each time, to get a consistent set; the
 // count stops a genuinely missing chunk from looping.

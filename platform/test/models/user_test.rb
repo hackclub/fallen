@@ -130,6 +130,20 @@ class UserTest < ActiveSupport::TestCase
     assert user.hca_address_missing
   end
 
+  test "everyone who journaled on an approved design owes their address, not only the one who sent it" do
+    teammate = users(:newcomer)
+    projects(:station).memberships.create!(user: teammate)
+    projects(:station).journals.build(user: teammate, body: "Wrote the firmware", duration_minutes: 60, source: "web").save!(validate: false)
+    with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
+      submission = submit_design(projects(:station))
+      refute teammate.owes_hca_address?
+      submission.update!(status: "approved")
+      assert teammate.owes_hca_address?
+      teammate.update!(hca_scopes: "openid address")
+      refute teammate.owes_hca_address?
+    end
+  end
+
   test "a new account starts with the welcome back seen, since it greets people from before it" do
     assert User.new.welcome_back_seen_at?
   end

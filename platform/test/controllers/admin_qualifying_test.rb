@@ -3,12 +3,12 @@ require "test_helper"
 class AdminQualifyingTest < ActionDispatch::IntegrationTest
   setup { travel_to Time.utc(2026, 11, 10, 17) }
 
-  test "the charts and the table are deferred, and a tab lists the people in it" do
+  test "the charts are deferred, the table comes with the page, and a tab lists the people in it" do
     sign_in_as users(:admin)
     users(:member).update_columns(xp: 1)
     props = inertia_props(admin_qualifying_path(tab: "off_track"), "Admin/Qualifying/Show")
 
-    assert_not props.key?("rows"), "the table is deferred"
+    assert_equal [ "Member Person" ], props["rows"].map { it["display_name"] }, "the table comes with the page"
     assert_not props.key?("history"), "the charts are deferred"
 
     props = load_deferred(admin_qualifying_path(tab: "off_track"), "Admin/Qualifying/Show", "rows", "pagy", "summary", "history", "spread", "hours_funnel", "locking_in")

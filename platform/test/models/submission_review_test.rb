@@ -420,7 +420,7 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     refute_match "#journal-#{journals(:first).public_id}", text
     assert_match "Additionally, out of the entire project, 1.8h was deflated.", text
     assert_match "When #{names.first} submitted the project on behalf of their team, they said they used AI for: Autocomplete", text
-    assert_match "Each of them has their own row for this repository", other[YswsSubmission::DUPLICATE]
+    assert_equal "#{@submission.project.title} was built by a team of 2: #{names.to_sentence}", other[YswsSubmission::DUPLICATE]
     assert_equal({ @submission.user_id.to_s => "rec1", teammate.id.to_s => "rec2" }, @submission.reload.ysws_airtable_ids)
   ensure
     Airtable.define_singleton_method(:upsert, original) if original

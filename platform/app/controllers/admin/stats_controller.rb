@@ -6,8 +6,8 @@ class Admin::StatsController < Admin::ApplicationController
     authorize [ :admin, :stats ]
     stats = ProgramStats.new(range: params[:range], from: params[:from], to: params[:to], milestones: true)
 
-    # The panels are in the default deferred group with the sidebar's counts, so they load in one request: a group each
-    # was six requests at once on every visit (Sentry's N+1 API call), and a round trip costs more than a panel's queries.
+    # Deferred, since together they take most of a second. One group, so they load in one request: a group each was
+    # six requests at once on every visit (Sentry's N+1 API call), and a round trip costs more than a panel's queries.
     render inertia: "Admin/Stats/Show", props: {
       range: stats.range,
       **stats.dates,

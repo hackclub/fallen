@@ -1,11 +1,11 @@
 class Admin::ApplicationController < ApplicationController
-  include DeferredTable
+  include PagedTable
 
   before_action :require_admin!
 
-  # Sidebar count pills. Deferred so they never hold up a page.
+  # Sidebar count pills. Three counts, a few milliseconds: cheaper to send with every page than to ask for after it.
   inertia_share do
-    { admin_stats: InertiaRails.defer { Admin::ApplicationController.sidebar_counts } }
+    { admin_stats: -> { Admin::ApplicationController.sidebar_counts } }
   end
 
   def self.sidebar_counts

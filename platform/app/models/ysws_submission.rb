@@ -64,7 +64,7 @@ module YswsSubmission
 
   # Left alone on a solo design, where staff write their own.
   def duplicate_justification(project, names)
-    "#{project.title} was built by a team of #{names.size}: #{names.values.to_sentence}. Each of them has their own row for this repository, and each row counts only that person's own hours."
+    "#{project.title} was built by a team of #{names.size}: #{names.values.to_sentence}"
   end
 
   def first_name(identity, user) = identity["first_name"].to_s.strip.presence || user.display_name.split.first

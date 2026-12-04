@@ -15,8 +15,8 @@ class Admin::JobsController < Admin::ApplicationController
       status: view,
       queue: filters[:queue].to_s,
       query: filters[:search].to_s,
-      counts: InertiaRails.defer(group: "counts") { JobBoard.counts },
-      queue_names: InertiaRails.defer(group: "counts") { SolidQueue::Job.distinct.order(:queue_name).pluck(:queue_name) },
+      counts: -> { JobBoard.counts },
+      queue_names: -> { SolidQueue::Job.distinct.order(:queue_name).pluck(:queue_name) },
       **view_props(view, jobs, filters)
     }
   end
@@ -81,13 +81,13 @@ class Admin::JobsController < Admin::ApplicationController
 
   def view_props(view, jobs, filters)
     case view
-    when "queues" then { queues: InertiaRails.defer(group: "table") { JobBoard.queues } }
-    when "workers" then { workers: InertiaRails.defer(group: "table") { JobBoard.processes } }
-    when "recurring" then { recurring: InertiaRails.defer(group: "table") { JobBoard.recurring_tasks } }
+    when "queues" then { queues: -> { JobBoard.queues } }
+    when "workers" then { workers: -> { JobBoard.processes } }
+    when "recurring" then { recurring: -> { JobBoard.recurring_tasks } }
     else
       jobs = JobBoard.jobs(view, from: jobs, **filters)
       preload = { "failed" => :failed_execution, "in_progress" => { claimed_execution: :process } }[view]
-      deferred_table(preload ? jobs.includes(preload) : jobs, AdminJobSerializer, :jobs) { { status: view } }
+      paged_table(preload ? jobs.includes(preload) : jobs, AdminJobSerializer, :jobs) { { status: view } }
     end
   end
 end

@@ -11,7 +11,7 @@
   )
 </script>
 
-<Link href={adminTransfer(transfer.id)} prefetch cacheFor="30s" class="group block min-w-0">
+<Link href={adminTransfer(transfer.id)} prefetch cacheFor="10s" class="group block min-w-0">
   <span class="flex items-center gap-1.5 font-medium group-hover:underline">
     {transfer.project_name ?? 'Untitled'}
     {#if !transfer.source}<Badge variant="outline" class="text-[10px]">check by hand</Badge>{/if}

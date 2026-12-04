@@ -25,7 +25,7 @@
 {/snippet}
 
 {#if href}
-  <Link {href} prefetch cacheFor="30s" class="group inline-flex min-w-0 items-center gap-1.5 {className}">
+  <Link {href} prefetch cacheFor="10s" class="group inline-flex min-w-0 items-center gap-1.5 {className}">
     {@render chip()}
   </Link>
 {:else}

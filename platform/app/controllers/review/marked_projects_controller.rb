@@ -1,7 +1,7 @@
 # The projects journal reviewers marked: starred as standouts (/admin/starred) or flagged as written by AI
 # (/admin/ai-flags), newest first. The route sets `kind`.
 class Review::MarkedProjectsController < Review::ApplicationController
-  include DeferredTable
+  include PagedTable
 
   KINDS = %w[starred flagged].freeze
 
@@ -12,7 +12,7 @@ class Review::MarkedProjectsController < Review::ApplicationController
 
     render inertia: "Review/MarkedProjects/Index", props: {
       kind:,
-      **deferred_table(statuses.includes(:flagged_by, :starred_by, project: :user), ProgressRowSerializer, :projects)
+      **paged_table(statuses.includes(:flagged_by, :starred_by, project: :user), ProgressRowSerializer, :projects)
     }
   end
 

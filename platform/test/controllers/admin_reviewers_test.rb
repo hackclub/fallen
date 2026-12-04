@@ -13,9 +13,6 @@ class AdminReviewersTest < ActionDispatch::IntegrationTest
 
     sign_in_as users(:admin)
     props = inertia_props(admin_reviewers_path, "Admin/Reviewers/Show")
-    assert_not props.key?("reviewers"), "the counts are deferred"
-
-    props = load_deferred(admin_reviewers_path, "Admin/Reviewers/Show", "reviewers")
     reviewer = props["reviewers"].find { it["id"] == member.public_id }
     assert_equal({ "all" => 2, "lately" => 1, "last_at" => latest.reload.decided_at.iso8601 }, reviewer["reviews"])
     assert_equal 1, reviewer["awaiting_sign_off"]

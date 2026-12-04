@@ -5,13 +5,13 @@ class Admin::DashboardController < Admin::ApplicationController
 
   def index
     render inertia: "Admin/Dashboard/Index", props: {
-      stats: InertiaRails.defer { self.class.stats },
-      activity: InertiaRails.defer { activity_chart },
+      stats: -> { self.class.stats },
+      activity: -> { activity_chart },
       slack_configured: SlackBot.configured?
     }
   end
 
-  # Six table scans. Deferred so the dashboard shell never waits on them. Also the MCP's get_dashboard.
+  # Six table scans, still quicker than the second request deferring them would cost. Also the MCP's get_dashboard.
   def self.stats
     journals = Journal.kept
     {

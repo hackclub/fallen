@@ -25,6 +25,7 @@
           href={tab.href}
           preserveScroll
           prefetch
+          cacheFor="10s"
           aria-current={current ? 'page' : undefined}
           class={[
             'relative -mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm whitespace-nowrap transition-colors',

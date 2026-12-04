@@ -68,7 +68,7 @@
       </Card.Header>
     {/snippet}
     {#if tile.href}
-      <Link href={tile.href} prefetch cacheFor="30s" class="block">
+      <Link href={tile.href} prefetch cacheFor="10s" class="block">
         <Card.Root class="t-card-lift h-full">{@render body()}</Card.Root>
       </Link>
     {:else}

@@ -9,8 +9,8 @@ class Admin::WorkshopRsvpsController < Admin::ApplicationController
 
     render inertia: "Admin/WorkshopRsvps/Index", props: {
       title: WorkshopRsvp::TITLE, slots: WorkshopRsvp.slots, slot:,
-      counts: InertiaRails.defer(group: "table") { rsvps.group(:slot).count },
-      **deferred_table(rows(rsvps), AdminWorkshopRsvpSerializer, :rsvps)
+      counts: -> { rsvps.group(:slot).count },
+      **paged_table(rows(rsvps), AdminWorkshopRsvpSerializer, :rsvps)
     }
   end
 

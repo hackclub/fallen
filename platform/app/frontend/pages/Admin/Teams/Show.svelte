@@ -479,7 +479,7 @@
                         <Link
                           href={adminProject(project.id)}
                           prefetch
-                          cacheFor="30s"
+                          cacheFor="10s"
                           class="block max-w-xs truncate font-medium hover:underline">{project.title}</Link
                         >
                       </Table.Cell>

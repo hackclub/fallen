@@ -7,9 +7,6 @@ class AdminJobsTest < ActionDispatch::IntegrationTest
     job = failed_job("SyncUsersToAirtableJob", "Airtable said no")
     props = inertia_props(admin_jobs_path, "Admin/Jobs/Index")
     assert_equal "failed", props["status"]
-    assert_not props.key?("jobs"), "rows are deferred"
-
-    props = load_deferred(admin_jobs_path, "Admin/Jobs/Index", "jobs", "pagy", "counts")
     row = props["jobs"].sole
     assert_equal [ job.id, "failed", 3 ], row.values_at("id", "status", "attempts")
     assert_equal({ "exception_class" => "RuntimeError", "message" => "Airtable said no" }, row["error"])

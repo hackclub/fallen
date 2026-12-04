@@ -15,8 +15,8 @@ class Admin::TransfersController < Admin::ApplicationController
       status: tab,
       # Reviewers who aren't admins can't open /admin/users, so their rows show the reviewer without a link.
       can: { sync: policy([ :admin, ProjectTransfer ]).sync?, view_users: true_user.admin? },
-      counts: InertiaRails.defer(group: "table") { scope.group(:status).count },
-      **deferred_table(rows, AdminProjectTransferSerializer, :transfers)
+      counts: -> { scope.group(:status).count },
+      **paged_table(rows, AdminProjectTransferSerializer, :transfers)
     }
   end
 
