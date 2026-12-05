@@ -5,6 +5,7 @@ require "rails/test_help"
 # Tests never run the frontend, so the layouts' Vite tags render nothing rather than needing a build to look up.
 ViteRails::TagHelpers.prepend(Module.new do
   %i[vite_client_tag vite_javascript_tag vite_typescript_tag vite_stylesheet_tag].each { |name| define_method(name) { |*, **| nil } }
+  define_method(:vite_asset_path) { |name, **| name }
 end)
 
 module ActiveSupport
