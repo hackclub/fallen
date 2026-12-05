@@ -63,13 +63,13 @@ module Authentication
   end
 
   # Someone with a design in who never shared an address (User#owes_hca_address?) goes back through Hack Club Auth
-  # for it, even on a session from before they owed it. Checked once per session, so declining it still gets them in.
+  # for it, even on a session from before they owed it. Asked once per session, so declining it still gets them in.
+  # The session counts as asked only once the browser reaches the ask (AuthController#new): a hover prefetch gets the
+  # redirect too, and Inertia throws it away.
   def ask_for_owed_hca_address!
     return if session[:hca_address_checked] || current_user.nil? || current_user.trial? || current_user.is_banned? || impersonating?
     return unless request.get? && (request.inertia? || request.format.html?)
-
-    session[:hca_address_checked] = true
-    return unless current_user.owes_hca_address?
+    return session[:hca_address_checked] = true unless current_user.owes_hca_address?
 
     url = sign_in_path(address: 1, return_to: request.fullpath)
     request.inertia? ? inertia_location(url) : redirect_to(url)

@@ -84,6 +84,8 @@ class AuthTest < ActionDispatch::IntegrationTest
 
       reset!
       sign_in_as(users(:member))
+      get home_path, headers: { "X-Inertia" => "true", "Purpose" => "prefetch" }
+      assert_response :conflict, "a hover prefetch gets the ask too, and Inertia drops it"
       get project_path(projects(:station))
       assert_redirected_to sign_in_path(address: 1, return_to: project_path(projects(:station)))
 

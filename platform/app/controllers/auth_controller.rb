@@ -17,7 +17,7 @@ class AuthController < ApplicationController
 
     # `address` comes from the submit popup (User#needs_hca_address?), which also says where to come back to.
     remember_return_to(params[:return_to]) if params[:return_to].present?
-    session[:asked_for_address] = true if params[:address].present?
+    session[:asked_for_address] = session[:hca_address_checked] = true if params[:address].present?
     url = HCA.authorize_url(hca_callback_url, issue_oauth_state, login_hint: params[:login_hint], address: params[:address].present?)
     redirect_to url, allow_other_host: true
   end
