@@ -155,12 +155,12 @@
           <!-- Before qualifying there's no balance yet, only what's already promised out of it. -->
           <dl class="space-y-2 text-sm tabular-nums">
             <div class="flex justify-between">
-              <dt class="text-ink-soft">Your balance starts in</dt>
+              <dt class="text-ink-soft">Until you reach {wallet.qualifying_xp}</dt>
               <dd>{wallet.to_go} XP</dd>
             </div>
             {#if wallet.spent > 0}
               <div class="flex justify-between">
-                <dt class="text-ink-soft">Already spent from it</dt>
+                <dt class="text-ink-soft">Already spent</dt>
                 <dd>{wallet.spent} XP</dd>
               </div>
             {/if}
