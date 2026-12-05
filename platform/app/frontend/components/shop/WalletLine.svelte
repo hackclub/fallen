@@ -43,11 +43,7 @@
       style:width="{(Math.min(wallet.xp, wallet.qualifying_xp) / wallet.qualifying_xp) * GATE}%"
     ></div>
     {#if paid}
-      <div
-        class="seg absolute inset-y-0 bg-parchment/30"
-        style:left="{GATE}%"
-        style:width="{at(paid) - GATE}%"
-      ></div>
+      <div class="absolute inset-y-0 bg-white/20" style:left="{GATE}%" style:width="{at(paid) - GATE}%"></div>
     {/if}
     {#if owed}
       <div
@@ -64,15 +60,23 @@
       ></div>
     {/if}
   </div>
+  <!-- set into the track like a gem: a dark rim cuts it out of the fill on both sides -->
   <svg
-    viewBox="0 0 29.1 29.1"
+    viewBox="-3 -3 35.1 35.1"
     class={[
-      'absolute top-1/2 size-8 -translate-1/2 rotate-45',
-      wallet.to_go ? 'text-[#3b4690]' : 'text-saffron drop-shadow-[0_0_8px_rgb(249_175_63/0.8)]',
+      'absolute top-1/2 size-7 -translate-1/2 rotate-45',
+      wallet.to_go ? 'text-[#2f3a80]' : 'text-cream',
     ]}
     style:left="{GATE}%"
   >
-    <path d={starPath} fill="currentColor" stroke="rgb(252 249 239 / 0.35)" stroke-width="1" />
+    <path
+      d={starPath}
+      fill="currentColor"
+      stroke="#121a4f"
+      stroke-width="5"
+      stroke-linejoin="round"
+      paint-order="stroke"
+    />
   </svg>
 </div>
 
@@ -88,7 +92,7 @@
   <p class="flex flex-1 flex-wrap gap-x-4 gap-y-1 text-pale-blue tabular-nums sm:justify-end sm:pl-5">
     {#if costs}
       <span class="flex items-center gap-1.5"
-        ><span class="size-2.5 rounded-full bg-parchment/30"></span>{costs} spent</span
+        ><span class="size-2.5 rounded-full bg-white/30"></span>{costs} spent</span
       >
     {/if}
     {#if left}
