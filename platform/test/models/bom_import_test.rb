@@ -26,6 +26,19 @@ class BomImportTest < ActiveSupport::TestCase
     assert_match "US dollars", result.warnings.join
   end
 
+  test "a file priced in CAD and USD is read from its USD column, and a Total in the column before the name is a summary" do
+    result = BomImport.parse(<<~CSV)
+      Category,Part Name,Specs / Details,Quantity,Item Cost (CAD),Shipping (CAD),Tax 12% (CAD),Total (CAD),Total (USD),URL
+      Acoustic Array,Ultrasonic Transducers,"16mm 40kHz, Open-Type",200,79.82,0.00,9.58,89.40,66.16,https://www.aliexpress.com/item/1
+      Amplifier,TPA3255 Amplifier Board,"Mono PBTL, 300W",1,40.38,0.00,4.85,45.23,33.47,https://www.aliexpress.com/item/2
+      Total,SUM OF ALL COSTS,,,120.20,0.00,14.43,134.63,99.63,
+    CSV
+
+    assert_equal [ [ "Ultrasonic Transducers", 200, 6616 ], [ "TPA3255 Amplifier Board", 1, 3347 ] ], result.items.map { it.to_h.values_at(:name, :quantity, :total_cents) }
+    assert_equal 9963, result.stated_total_cents
+    assert_empty result.warnings
+  end
+
   test "guesses the columns of a file with no header row" do
     result = BomImport.parse("Switches,70,$25,https://kbdfans.com\nKeycaps,1,$30,https://x.com\n")
 

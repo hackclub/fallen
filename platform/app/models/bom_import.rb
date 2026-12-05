@@ -22,11 +22,16 @@ class BomImport
   TAX = /\btax(?:es)?\b|\bvat\b|\bgst\b|\bhst\b|duties|customs|tariff/i
   YES = /\A\s*(?:y|yes|true|x|✓|✔|owned|have|have it|already own(?:ed)?)\s*\z/i
   OTHER_CURRENCY = /€|£|¥|₹|\b(?:eur|gbp|cny|rmb|inr|cad|aud|jpy)\b/i
+  USD = /\busd\b|\bus\s?\$/i
 
   Item = Data.define(:kind, :name, :purpose, :quantity, :unit_cents, :total_cents, :link, :vendor, :owned)
   Result = Data.define(:items, :stated_total_cents, :mapping, :warnings)
 
   def self.parse(text) = new(text).result
+
+  # Whether its prices look like they aren't in US dollars. A file with its own USD column (beside, say, CAD ones)
+  # is read from that column, so it's fine.
+  def self.other_currency?(text) = text.match?(OTHER_CURRENCY) && !text.lines.first(5).join.match?(USD)
 
   def initialize(text)
     @text = text.to_s.byteslice(0, MAX_BYTES).force_encoding(Encoding::UTF_8).scrub.delete_prefix("﻿")
@@ -52,7 +57,7 @@ class BomImport
       end
     end
     @warnings << "Only the first #{MAX_ROWS} rows were read" if rows.size - (header_at || -1) - 1 > MAX_ROWS
-    @warnings << "Some prices look like they aren't in US dollars. Convert them to USD." if @text.match?(OTHER_CURRENCY)
+    @warnings << "Some prices look like they aren't in US dollars. Convert them to USD." if BomImport.other_currency?(@text)
     sum = items.reject(&:owned).sum { |item| item.total_cents.to_i }
     if stated && (stated - sum).abs > 100
       @warnings << "The file's own total (#{Money.format(stated)}) doesn't match its rows (#{Money.format(sum)}). The rows are what count."
@@ -94,10 +99,17 @@ class BomImport
   def header_score(row) = row.count { |cell| !cell.match?(/\d{2,}|https?:/) && FIELDS.values.any? { |pattern| cell.match?(pattern) } }
 
   # Column index for each field. Earlier fields win a column, and money columns are told apart by what else is there.
+  # When some columns are in US dollars and others in another currency, only the US dollar ones are money.
   def map_columns(headers, body)
     taken = {}
+    usd = headers.any? { |header| header.match?(USD) }
     %i[quantity link vendor owned total unit name purpose].each do |field|
-      index = headers.each_index.find { |i| !taken.value?(i) && headers[i].match?(FIELDS[field]) && !(field == :total && headers[i].match?(FIELDS[:unit]) && !headers[i].match?(/total/i)) }
+      index = headers.each_index.find do |i|
+        next false if taken.value?(i) || !headers[i].match?(FIELDS[field])
+        next false if field == :total && headers[i].match?(FIELDS[:unit]) && !headers[i].match?(/total/i)
+
+        !(usd && %i[total unit].include?(field) && headers[i].match?(OTHER_CURRENCY))
+      end
       taken[field] = index if index
     end
     taken[:name] ||= headers.each_index.find { |i| !taken.value?(i) } || 0
@@ -121,7 +133,10 @@ class BomImport
       quantity_cell = rest.find { |c| c.match?(/\A\d{1,5}\z/) }
       total = rest.excluding(quantity_cell).filter_map { |c| BomImport.cents(c) unless c.match?(%r{\Ahttps?://}) }.first
     end
-    return [ nil, total || (row - [ name ]).filter_map { |c| BomImport.cents(c) unless c.match?(%r{\Ahttps?://}) }.first ] if name.match?(SUMMARY)
+    # A total row, whether "Total" is in the name column or one before it (a "Category" column, say).
+    if name.match?(SUMMARY) || row.first(columns[:name].to_i).any? { |c| c.match?(SUMMARY) }
+      return [ nil, total || (row - [ name ]).filter_map { |c| BomImport.cents(c) unless c.match?(%r{\Ahttps?://}) }.first ]
+    end
 
     quantity = (cell.(:quantity) || quantity_cell).to_s[/\d+/]&.to_i
     quantity = 1 if quantity.nil? || quantity < 1

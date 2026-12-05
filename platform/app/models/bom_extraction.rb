@@ -31,8 +31,11 @@ class BomExtraction
     - vendor: the cell naming the store or supplier, or null.
     - owned: true only if the file says they already have it (a column such as "owned" or "have it", or a price
       cell saying so); otherwise false.
-    Leave out header rows, blank rows, section titles and total or subtotal rows. Put the cell of the file's grand
-    total in stated_total (or null if there isn't one).
+    Leave out header rows, blank rows, section titles and total or subtotal rows (a row labelled total in any
+    column). Put the cell of the file's grand total in stated_total (or null if there isn't one).
+
+    If the file gives prices in more than one currency (say a CAD column and a USD column), take unit_price,
+    total_price and stated_total only from the US dollar columns, and use null where a row has no US dollar cell.
   PROMPT
 
   NULLABLE = { type: %w[string null] }.freeze
@@ -55,6 +58,8 @@ class BomExtraction
     }
   }.freeze
   TEXT_FIELDS = %w[name purpose quantity unit_price total_price link vendor].freeze
+  # Bumped when the reading changes, so a repository check reads its bom.csv again instead of reusing an old reading.
+  VERSION = 2
 
   # Raised when the model's answer can't be trusted as a reading of the file.
   class Mismatch < StandardError; end
@@ -74,7 +79,7 @@ class BomExtraction
     raise Mismatch, "no rows" if items.empty?
 
     warnings = []
-    warnings << "Some prices look like they aren't in US dollars. Convert them to USD." if @text.match?(BomImport::OTHER_CURRENCY)
+    warnings << "Some prices look like they aren't in US dollars. Convert them to USD." if BomImport.other_currency?(@text)
     Result.new(items:, stated_total_cents: answer["stated_total"].presence && BomImport.cents(verbatim!(answer["stated_total"])), mapping: {}, warnings:, source: "model")
   rescue OpenRouter::Error, Mismatch, KeyError, TypeError, NoMethodError => e
     Rails.error.report(e, handled: true, context: { bom_extraction: e.class.name })
