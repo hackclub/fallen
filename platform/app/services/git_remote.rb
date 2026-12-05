@@ -307,7 +307,21 @@ module GitRemote
     fetch_blobs(git, repo, oids) { return {} }
     oids.index_with do |oid|
       present = git.call("--no-lazy-fetch", "cat-file", "-e", oid, repo:) { nil }
-      present && git.call("--no-lazy-fetch", "cat-file", "blob", oid, repo:).byteslice(0, MAX_FILE_BYTES).force_encoding(Encoding::UTF_8).scrub
+      present && text(git.call("--no-lazy-fetch", "cat-file", "blob", oid, repo:).byteslice(0, MAX_FILE_BYTES))
     end
+  end
+
+  # A file's bytes as UTF-8 text Postgres will store. Windows tools (PowerShell's `>`, Notepad's "Unicode") save
+  # UTF-16 with a byte order mark, which read as UTF-8 is full of null bytes; any null left is dropped.
+  def text(bytes)
+    bytes = bytes.b
+    encoding, skip = if bytes.start_with?("\xFF\xFE".b) then [ Encoding::UTF_16LE, 2 ]
+    elsif bytes.start_with?("\xFE\xFF".b) then [ Encoding::UTF_16BE, 2 ]
+    elsif bytes.start_with?("\xEF\xBB\xBF".b) then [ Encoding::UTF_8, 3 ]
+    else [ Encoding::UTF_8, 0 ]
+    end
+    bytes = bytes.byteslice(skip..)
+    bytes = bytes.byteslice(0, bytes.bytesize & ~1) unless encoding == Encoding::UTF_8
+    bytes.force_encoding(encoding).encode(Encoding::UTF_8, invalid: :replace, undef: :replace).delete("\0")
   end
 end

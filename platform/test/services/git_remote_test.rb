@@ -48,6 +48,15 @@ class GitRemoteTest < ActiveSupport::TestCase
     assert_equal "hw/Bill_of_Materials.csv", GitRemote.pick(tree, GitRemote::BOM)
   end
 
+  test "a README saved as UTF-16 by Windows reads as text with no null bytes" do
+    readme = "# Killa\r\nA keyboard \u2728\r\n"
+    assert_equal readme, GitRemote.text("\xFF\xFE".b + readme.encode(Encoding::UTF_16LE).b)
+    assert_equal readme, GitRemote.text("\xFE\xFF".b + readme.encode(Encoding::UTF_16BE).b)
+    assert_equal readme, GitRemote.text("\xEF\xBB\xBF".b + readme.b)
+    assert_equal "ab\uFFFD", GitRemote.text("a\0b\xFF".b)
+    assert_equal "a", GitRemote.text("\xFF\xFEa\0b".b), "an odd byte cut off at the size cap is dropped"
+  end
+
   test "says what went wrong in words people can act on" do
     assert_match "public repository", GitRemote.clone_error("fatal: repository 'https://github.com/x/y/' not found")
     assert_match "redirects", GitRemote.clone_error("fatal: unable to access: The requested URL returned error: 301")

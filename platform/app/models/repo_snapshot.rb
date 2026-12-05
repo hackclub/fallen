@@ -74,6 +74,11 @@ class RepoSnapshot < ApplicationRecord
     BomExtractionJob.perform_later(self) if bom_csv.present?
   rescue GitRemote::Error => e
     update!(status: "failed", fetched_at: Time.current, error: e.message)
+  rescue StandardError => e
+    # Our bug, not theirs: the popup still has to hear back instead of waiting on a check that never finishes.
+    Rails.error.report(e, handled: true)
+    restore_attributes
+    update!(status: "failed", fetched_at: Time.current, error: "We couldn't read this repository. Try again in a bit, or ask for help.")
   end
 
   # Whether its bom.csv has been read into parts rows yet: "none" when the repo has no bom.csv.
