@@ -79,7 +79,7 @@ module AirtableUsers
       "Referrer" => user.signup_source["referrer"],
       "Landing Page" => user.signup_source["landing_path"],
       "Deleted At" => user.discarded_at&.iso8601,
-      "Loops - genderSelfReported" => ("female" if user.pronouns == "she/her")
+      "Loops - genderSelfReported" => ("she/her" if user.pronouns == "she/her")
     }
   end
 end

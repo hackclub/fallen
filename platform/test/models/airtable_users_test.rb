@@ -20,11 +20,11 @@ class AirtableUsersTest < ActiveSupport::TestCase
     assert_not loaded.has_attribute?(:hca_token)
   end
 
-  test "Loops - genderSelfReported is female for she/her and blank otherwise" do
+  test "Loops - genderSelfReported is she/her for she/her and blank otherwise" do
     member = AirtableUsers.users.find(users(:member).id)
     gender = ->(pronouns) { member.pronouns = pronouns; AirtableUsers.rows([ member ]).sole["Loops - genderSelfReported"] }
 
-    assert_equal "female", gender.("she/her")
+    assert_equal "she/her", gender.("she/her")
     assert_nil gender.("he/him")
     assert_nil gender.("they/them")
     assert_nil gender.(nil)
