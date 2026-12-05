@@ -20,6 +20,16 @@ class AirtableUsersTest < ActiveSupport::TestCase
     assert_not loaded.has_attribute?(:hca_token)
   end
 
+  test "Loops - genderSelfReported is female for she/her and blank otherwise" do
+    member = AirtableUsers.users.find(users(:member).id)
+    gender = ->(pronouns) { member.pronouns = pronouns; AirtableUsers.rows([ member ]).sole["Loops - genderSelfReported"] }
+
+    assert_equal "female", gender.("she/her")
+    assert_nil gender.("he/him")
+    assert_nil gender.("they/them")
+    assert_nil gender.(nil)
+  end
+
   test "the stats take one journals query and one projects query, however many users" do
     everyone = AirtableUsers.users.to_a
     rows = assert_queries_count(2) { AirtableUsers.rows(everyone) }.index_by { it["ID"] }

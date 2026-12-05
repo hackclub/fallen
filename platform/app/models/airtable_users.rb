@@ -4,6 +4,7 @@
 # The table is set up once in Airtable as a Sync API table (AIRTABLE_USERS_TABLE, AIRTABLE_USERS_SYNC_ID) with ID as
 # its unique field. A user deleted here, including by a privacy request, drops out of Airtable on the next upload.
 # Trial accounts (User#trial?) go too, with no HCA ID until they sign in with it. Tokens never leave the app.
+# Loops - genderSelfReported is filled only for she/her and left blank for everyone else.
 module AirtableUsers
   module_function
 
@@ -77,7 +78,8 @@ module AirtableUsers
       "Ref" => user.signup_source["ref"],
       "Referrer" => user.signup_source["referrer"],
       "Landing Page" => user.signup_source["landing_path"],
-      "Deleted At" => user.discarded_at&.iso8601
+      "Deleted At" => user.discarded_at&.iso8601,
+      "Loops - genderSelfReported" => ("female" if user.pronouns == "she/her")
     }
   end
 end
