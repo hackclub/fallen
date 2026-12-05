@@ -4,7 +4,7 @@ class AdminShopTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   setup do
-    users(:member).xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 80, day: Date.current)
+    users(:member).xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 100, day: Date.current) # the fixtures' 20 journal XP wait for review
     @order = ShopOrder.place!(user: users(:member), item: shop_items(:shirt), quantity: 1)
   end
 

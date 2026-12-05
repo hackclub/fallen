@@ -5,7 +5,7 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   setup do
     @user = users(:member)
-    @user.xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 80, day: Date.current)
+    @user.xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 100, day: Date.current) # the fixtures' 20 journal XP wait for review
     sign_in_as @user
   end
 
@@ -47,7 +47,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     Flipper.enable(ShopController::FLAG)
     post shop_item_orders_path(shop_items(:stipend)), params: { quantity: 2 }
     assert_redirected_to shop_item_path(shop_items(:stipend))
-    assert_match "more XP", flash[:alert]
+    assert_match "more approved XP", flash[:alert]
     assert_empty @user.shop_orders
   end
 

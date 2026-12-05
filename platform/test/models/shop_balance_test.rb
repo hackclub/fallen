@@ -6,11 +6,32 @@ class ShopBalanceTest < ActiveSupport::TestCase
   test "every XP past qualifying is balance, and spending never lowers XP" do
     give(@user, ShopBalance::QUALIFYING_XP + 130)
     balance = ShopBalance.new(@user.reload)
-    assert_equal 150, balance.balance # 20 from the fixtures' journals
+    assert_equal 130, balance.balance, "the fixtures' 20 journal XP wait for review"
 
     ShopOrder.place!(user: @user, item: shop_items(:stipend), quantity: 1)
     assert_equal ShopBalance::QUALIFYING_XP + 150, @user.reload.xp
-    assert_equal 50, ShopBalance.new(@user).balance
+    assert_equal 30, ShopBalance.new(@user).balance
+  end
+
+  test "journal XP counts once an approved design or build covers it, after any cut, and bonuses count as earned" do
+    give(@user, ShopBalance::QUALIFYING_XP)
+    @user.xp_entries.create!(kind: "team_win", amount: 10, day: Date.current)
+    balance = ShopBalance.new(@user.reload)
+    assert_equal 20, balance.waiting_xp
+    assert_equal 10, balance.balance
+
+    submit_design(projects(:station)).update!(status: "approved")
+    balance = ShopBalance.new(@user.reload)
+    assert_operator balance.approved_xp, :>, 0
+    assert_equal @user.xp - balance.waiting_xp - ShopBalance::QUALIFYING_XP, balance.balance
+    waiting = balance.waiting_xp
+    before = balance.balance
+
+    journal = journals(:first)
+    journal.update!(reviewed_minutes: 15)
+    XpEntry.sync(journal)
+    assert_operator ShopBalance.new(@user.reload).balance, :<, before
+    assert_equal waiting, ShopBalance.new(@user).waiting_xp, "a cut lowers the journal, it doesn't send it back to review"
   end
 
   test "below qualifying there's no balance yet" do
@@ -53,8 +74,8 @@ class ShopBalanceTest < ActiveSupport::TestCase
 
   test "general and travel items need the balance, event items need approved XP and saying they're coming" do
     balance = ShopBalance.new(@user)
-    assert_match "more XP", balance.refusal(shop_items(:sticker))
-    assert_match "more XP", balance.refusal(shop_items(:stipend))
+    assert_match "more approved XP", balance.refusal(shop_items(:sticker))
+    assert_match "more approved XP", balance.refusal(shop_items(:stipend))
     assert_match "approved XP", balance.refusal(shop_items(:hotel), flights: true)
 
     stub_approved(ShopBalance::EVENT_MIN_APPROVED_XP + 1) do |unlocked|
@@ -75,7 +96,7 @@ class ShopBalanceTest < ActiveSupport::TestCase
 
   def stub_approved(xp)
     balance = ShopBalance.new(@user)
-    balance.instance_variable_set(:@approved_xp, xp)
+    balance.instance_variable_set(:@journal_xp, [ xp, 0 ])
     yield balance
   end
 end

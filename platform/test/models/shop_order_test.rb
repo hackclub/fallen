@@ -46,7 +46,7 @@ class ShopOrderTest < ActiveSupport::TestCase
 
   setup do
     @user = users(:member)
-    @user.xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 80, day: Date.current)
+    @user.xp_entries.create!(kind: "transfer", amount: ShopBalance::QUALIFYING_XP + 100, day: Date.current) # the fixtures' 20 journal XP wait for review
     @user.reload
   end
 
@@ -75,8 +75,8 @@ class ShopOrderTest < ActiveSupport::TestCase
   test "general and travel items can't take the balance below zero" do
     assert_equal 100, ShopBalance.new(@user).balance
     ShopOrder.place!(user: @user, item: shop_items(:stipend), quantity: 1)
-    assert_raises(ShopOrder::Refused, match: /more XP/) { ShopOrder.place!(user: @user, item: shop_items(:sticker), quantity: 1) }
-    assert_raises(ShopOrder::Refused, match: /more XP/) { ShopOrder.place!(user: @user, item: shop_items(:stipend), quantity: 1) }
+    assert_raises(ShopOrder::Refused, match: /more approved XP/) { ShopOrder.place!(user: @user, item: shop_items(:sticker), quantity: 1) }
+    assert_raises(ShopOrder::Refused, match: /more approved XP/) { ShopOrder.place!(user: @user, item: shop_items(:stipend), quantity: 1) }
   end
 
   test "event items can take it below zero, with approved XP and saying they're coming" do
@@ -144,10 +144,10 @@ class ShopOrderTest < ActiveSupport::TestCase
   private
 
   def unlock_events(user)
-    original = ShopBalance.instance_method(:approved_xp)
-    ShopBalance.define_method(:approved_xp) { ShopBalance::EVENT_MIN_APPROVED_XP + 1 }
+    original = ShopBalance.instance_method(:event_unlocked?)
+    ShopBalance.define_method(:event_unlocked?) { true }
     yield
   ensure
-    ShopBalance.define_method(:approved_xp, original)
+    ShopBalance.define_method(:event_unlocked?, original)
   end
 end

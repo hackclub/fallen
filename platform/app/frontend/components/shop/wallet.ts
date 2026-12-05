@@ -9,6 +9,8 @@ export interface Wallet {
   spent: number
   funding: number
   approved_xp: number
+  // Journal XP no approved design or build covers yet, which isn't in the balance until one does.
+  waiting_xp: number
   event_min_approved_xp: number
   event_unlocked: boolean
 }
@@ -24,7 +26,7 @@ export function refusal(item: ShopItem, wallet: Wallet, quantity = 1, flights = 
       return `Needs ${wallet.event_min_approved_xp - wallet.approved_xp + 1} more approved XP`
     if (!flights) return "Tick that you're coming to the event"
   } else if (wallet.balance < cost) {
-    return `You need ${cost - wallet.balance} more XP`
+    return `You need ${cost - wallet.balance} more approved XP`
   }
   return null
 }
@@ -42,7 +44,7 @@ export function standing(item: ShopItem, wallet: Wallet | null): { label: string
   }
   return wallet.balance >= item.price
     ? { label: 'You can get it', tone: 'ok' }
-    : { label: `${item.price - wallet.balance} XP to go`, tone: 'locked' }
+    : { label: `${item.price - wallet.balance} approved XP to go`, tone: 'locked' }
 }
 
 export const toneClass: Record<Tone, string> = {
