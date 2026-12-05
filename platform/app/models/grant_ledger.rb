@@ -51,13 +51,18 @@ module GrantLedger
   def sent_cents(user) = GrantPayout.where(user:, status: "sent").sum(:amount_cents)
 
   # Everyone whose HCB total differs from what Fallen sent up to the last sync, as { user_id => [hcb, fallen] }.
-  # Two grouped queries, sized by the number of people ever paid.
+  # Someone with a send in flight is left out until the next sync: HCB has the grant as soon as it answers, but Fallen
+  # marks the payout sent a moment later, so a sync landing in between would see money Fallen hasn't counted yet.
+  # A send stuck past SENDING_GRACE counts again, since that's when it needs a look. Three grouped queries, sized by
+  # the number of people ever paid.
   def mismatches(checked_at)
     return {} unless checked_at
 
     paid = HcbOrgGrant.counted.where.not(user_id: nil).group(:user_id).sum(:amount_cents)
     sent = GrantPayout.where(status: "sent", sent_at: ..checked_at).group(:user_id).sum(:amount_cents)
-    (paid.keys | sent.keys).filter_map { |id| [ id, [ paid[id].to_i, sent[id].to_i ] ] if paid[id].to_i != sent[id].to_i }.to_h
+    in_flight = GrantPayout.where(status: "sent", sent_at: checked_at..)
+      .or(GrantPayout.where(status: "sending", updated_at: SENDING_GRACE.ago..)).distinct.pluck(:user_id)
+    ((paid.keys | sent.keys) - in_flight).filter_map { |id| [ id, [ paid[id].to_i, sent[id].to_i ] ] if paid[id].to_i != sent[id].to_i }.to_h
   end
 
   def normalize(email) = email.to_s.strip.downcase

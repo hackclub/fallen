@@ -37,6 +37,33 @@ class GrantLedgerTest < ActiveSupport::TestCase
     end
   end
 
+  test "a send that HCB has but Fallen marks sent just after the sync isn't a disagreement" do
+    payout = GrantPayout.create!(submission: submit_design(projects(:station)), user: @member, amount_cents: 500)
+    with_fake_hcb([ { id: "cdg_a", email: @member.email, amount_cents: 500, status: "active" } ]) do
+      payout.update!(status: "sending")
+      GrantLedger.sync!
+      checked = HcbConnection.current.reload.ledger_checked_at
+      assert_empty GrantLedger.mismatches(checked), "still sending"
+
+      travel 1.second
+      payout.update!(status: "sent", via: "auto", hcb_reference: "cdg_a", sent_at: Time.current)
+      assert_empty GrantLedger.mismatches(checked), "sent after the sync read HCB"
+
+      GrantLedger.sync!
+      assert_empty GrantLedger.mismatches(HcbConnection.current.reload.ledger_checked_at)
+    end
+  end
+
+  test "a send stuck past the grace period counts again" do
+    payout = GrantPayout.create!(submission: submit_design(projects(:station)), user: @member, amount_cents: 500)
+    with_fake_hcb([ { id: "cdg_a", email: @member.email, amount_cents: 500, status: "active" } ]) do
+      payout.update!(status: "sending")
+      travel GrantLedger::SENDING_GRACE + 1.second
+      GrantLedger.sync!
+      assert_equal({ @member.id => [ 500, 0 ] }, GrantLedger.mismatches(HcbConnection.current.reload.ledger_checked_at))
+    end
+  end
+
   test "an expired grant on HCB retires Fallen's card" do
     card = HcbGrantCard.create!(user: @member, hcb_id: "cdg_a", email: @member.email, amount_cents: 500)
     with_fake_hcb([ { id: "cdg_a", email: @member.email, amount_cents: 500, status: "expired" } ]) { GrantLedger.sync! }
