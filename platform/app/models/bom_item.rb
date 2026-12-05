@@ -66,6 +66,14 @@ class BomItem < ApplicationRecord
   scope :ordered, -> { order(:position, :id) }
 
   def requested_cents = owned? ? 0 : total_cents
+
+  # What makes two parts the same for spotting one funded twice: the same product link, or the same name.
+  def match_keys
+    return [] unless part?
+
+    page = link.to_s.downcase.sub(%r{\Ahttps?://(www\.)?}, "").sub(/[?#].*/m, "").chomp("/")
+    [ ("link:#{page}" if page.present?), "name:#{name.downcase.squish}" ].compact
+  end
   def part? = kind == "part"
 
   # What the reviewer let through: the whole line, a smaller amount, or nothing.

@@ -35,6 +35,7 @@ class ReviewPageProps
       journals: ReviewJournalSerializer.render(journals, writing: writing_scores(ids), earlier: calls),
       repo: repo_props(@submission.repo_snapshot),
       history: ReviewSubmissionSerializer.render(history),
+      funded_before: funded_before(history),
       notes: ReviewerNoteSerializer.render(project.reviewer_notes.includes(:user).order(:created_at, :id)),
       options: {
         rubric: Submission::RUBRIC, answers: Submission::ANSWERS, journal_reasons: JournalReview::REASONS
@@ -62,6 +63,13 @@ class ReviewPageProps
   end
 
   private
+
+  # What approvals before this one funded, and which of its lines look like a part one of them funded already.
+  def funded_before(history)
+    earlier = history.select { it.approved? && it.created_at < @submission.created_at }
+    keys = earlier.flat_map(&:bom_items).select { it.funded_cents.positive? }.flat_map(&:match_keys).to_set
+    { cents: earlier.sum { it.approved_cents.to_i }, item_ids: @submission.bom_items.select { it.match_keys.any? { keys.include?(it) } }.map(&:public_id) }
+  end
 
   # The latest AI share Pangram gave each journal, by id.
   def writing_scores(ids) = WritingCheck.where(journal_id: ids, status: "done").order(:created_at, :id).pluck(:journal_id, :fraction_ai).to_h

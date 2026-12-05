@@ -93,8 +93,9 @@ class Submission < ApplicationRecord
   has_paper_trail skip: %i[bom_csv checks copy_check]
 
   # How far along it is: a design isn't built yet, a build is. Either can ask for funding for parts or not, so a
-  # project built with money out of pocket is funded the same way. After an approved design the next one is the build,
-  # which can ask for parts the design didn't. Each covers only the journals since the last approval.
+  # project built with money out of pocket is funded the same way. An approved design can be sent again, as a design or
+  # as the build, asking for parts it still needs; once the build is approved, nothing more. Each covers only the
+  # journals since the last approval, and the reviewer sees which parts were funded before (ReviewPageProps).
   KINDS = %w[design build].freeze
   STATUSES = %w[pending approved returned rejected withdrawn].freeze
   DECIDED = %w[approved returned rejected].freeze
@@ -183,12 +184,12 @@ class Submission < ApplicationRecord
   def includes_part?(kind) = made_with.include?(kind)
 
   # Sends the project in, or returns an unsaved Submission whose errors say why not. `items` are BomItem attribute
-  # hashes, `screenshots` signed blob ids. `built` says it's built (always, after an approved design), and only a
+  # hashes, `screenshots` signed blob ids. `built` says it's built, and only a
   # project asking for `funding` has a parts list. `without` is the parts the person ticked their project doesn't have
   # (SubmissionChecks::WAIVABLE).
   def self.submit(project:, user:, snapshot:, note:, items:, screenshots:, without: [], bom_csv: nil, used_ai: false, ai_usage: nil, built: false, funding: false)
     used_ai = ActiveModel::Type::Boolean.new.cast(used_ai) || false
-    built = ActiveModel::Type::Boolean.new.cast(built) || approved.exists?(project:, kind: "design")
+    built = ActiveModel::Type::Boolean.new.cast(built) || false
     funding = ActiveModel::Type::Boolean.new.cast(funding) || false
     items = [] unless funding
     submission = new(project:, user:, repo_snapshot: snapshot, repo_url: snapshot&.url.to_s, commit_sha: snapshot&.commit_sha,
@@ -299,7 +300,6 @@ class Submission < ApplicationRecord
   def refuse_unless_ready
     errors.add(:base, "Only people on the team can submit this project") unless project.on_team?(user)
     errors.add(:base, "This project is already waiting for review") if Submission.pending.exists?(project:)
-    errors.add(:base, "This design was already approved") if Submission.approved.exists?(project:, kind: "design") && !build?
     errors.add(:base, "This build was already approved") if Submission.approved.exists?(project:, kind: "build")
     errors.add(:base, "This project was rejected, so it can't be submitted again") if Submission.where(project:, status: "rejected").exists?
     errors.add(:repo_url, "needs checking again: it was checked over #{RepoSnapshot::FRESH_FOR.inspect} ago") unless repo_snapshot&.project_id == project.id && repo_snapshot.fresh?

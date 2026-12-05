@@ -32,6 +32,12 @@
         <p class="font-mono text-lg font-semibold">{money(page.submission.requested_cents)}</p>
       {/if}
     </div>
+    {#if page.funded_before.cents > 0}
+      <div>
+        <p class="text-[10px] tracking-wide text-muted-foreground uppercase">Funded before</p>
+        <p class="font-mono text-lg font-semibold">{money(page.funded_before.cents)}</p>
+      </div>
+    {/if}
     <p class="text-xs text-muted-foreground">
       {items.length} line{items.length === 1 ? '' : 's'}{owned ? `, ${owned} already owned` : ''}
     </p>
@@ -65,6 +71,7 @@
         {item}
         {index}
         focused={index === focused}
+        fundedBefore={page.funded_before.item_ids.includes(item.id)}
         onFocus={() => (focused = index)}
       />
     {:else}

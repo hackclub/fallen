@@ -416,7 +416,7 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     built.save!(validate: false)
     travel 1.minute
 
-    refute submit_design(project).errors.added?(:base, "This design was already approved"), "a design approval leaves room for its build"
+    assert submit_design(project, built: true).persisted?, "a design approval leaves room for its build"
     build = Submission.find_by!(project:, kind: "build")
     assert_equal 700, build.requested_cents, "a build can ask for parts the design didn't"
     refute build.checks.any? { it["key"] == "bom_matches_repo" }, "a project funded before lists only what it still needs"
@@ -434,6 +434,30 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     SubmissionReview.journals_for(Submission.find_by!(project:, kind: "design")).each { refute_match it.public_id, text }
 
     assert submit_design(project).errors.added?(:base, "This build was already approved")
+  end
+
+  test "an approved design can be sent again for more parts, and the reviewer sees which lines were funded before" do
+    assert review.save
+    project = @submission.project
+    travel 1.minute
+    revised = project.journals.build(user: project.user, body: "Added a battery charger to the design", duration_minutes: 60, source: "web")
+    revised.save!(validate: false)
+    travel 1.minute
+
+    again = submit_design(project)
+    assert again.persisted?, again.errors.full_messages.to_sentence
+    assert_equal "design", again.kind
+    assert_equal [ revised ], SubmissionReview.journals_for(again).to_a, "the first design's hours aren't counted again"
+
+    funded = ReviewPageProps.new(again, reviewer: @reviewer, claimed: true, can: {}).props[:funded_before]
+    assert_equal @submission.reload.approved_cents, funded[:cents]
+    assert_equal [ again.bom_items.find_by!(name: "RP2040").public_id ], funded[:item_ids], "the same part again is flagged, shipping isn't"
+
+    @submission = again
+    @journals = [ revised ]
+    assert review.save
+    text = YswsJustification.render(again.reload, person: again.user, names: { again.user_id => "Ada" }, minutes: again.internal_minutes, commits: nil)
+    assert_match "This is a later design submission", text
   end
 
   test "the YSWS justification of a project sent in already built doesn't call it a design" do

@@ -36,8 +36,8 @@ class ProjectsController < ApplicationController
     submission = Submission.latest_for(@project) if insider
     ActiveRecord::Associations::Preloader.new(records: [ submission ], associations: [ :bom_items, :grant_payout, { screenshots_attachments: :blob } ]).call if submission
     can_submit = can_submit?(submission)
-    # Once the design is approved, the next submission is its build (Submission.submit), which can ask for more parts.
-    design_approved = can_submit && (submission&.approved? || (submission&.build? && Submission.approved.exists?(project: @project, kind: "design")))
+    # Once a design is approved, it can be sent again, revised or built, asking for more parts.
+    design_approved = can_submit && Submission.approved.exists?(project: @project, kind: "design")
 
     render inertia: "Projects/Show", props: {
       project: ProjectSerializer.render(@project, covers: Project.journal_covers([ @project ]), **totals),

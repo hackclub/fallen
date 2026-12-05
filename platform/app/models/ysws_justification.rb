@@ -25,17 +25,20 @@ module YswsJustification
     timelapsed = rows.count { it.timelapses.any? }
     since = submission.journals_since
     returns = project.submissions.where(status: "returned").where(created_at: (since || Time.at(0))...submission.created_at).count
-    design = project.submissions.approved.where(kind: "design").where(created_at: ...submission.created_at).first if submission.build?
+    earlier = project.submissions.approved.where(created_at: ...submission.created_at).order(:created_at).last
     signer = submission.signed_off_by || submission.reviewer
     second = signer && submission.reviewer && signer != submission.reviewer
     submitter = names[submission.user_id] || submission.user.display_name.split.first
 
     [
-      if design
+      if earlier && submission.build?
         "This is the build submission of \"#{project.title}\" for Fallen, submitted on #{moment(submission.created_at)}, this project is built. " \
-          "Its design was approved on #{moment(design.decided_at)} in an earlier submission, and only the journals logged after that are counted here."
+          "Its design was approved on #{moment(earlier.decided_at)} in an earlier submission, and only the journals logged after that are counted here."
       elsif submission.build?
         "This is the submission of \"#{project.title}\" for Fallen, submitted on #{moment(submission.created_at)}, this project is built."
+      elsif earlier
+        "This is a later design submission of \"#{project.title}\" for Fallen, submitted on #{moment(submission.created_at)}. " \
+          "An earlier version of the design was approved on #{moment(earlier.decided_at)}, and only the journals logged after that are counted here."
       else
         "This is the design submission of \"#{project.title}\" for Fallen, submitted on #{moment(submission.created_at)}."
       end,

@@ -30,7 +30,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     refute props["submission"].key?("internal_reason"), "reviewers' notes stay on the review side"
   end
 
-  test "an approved design opens the popup again for its build, which can ask for more parts" do
+  test "an approved design opens the popup again, for its build or a revised design, which can ask for more parts" do
     post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
     design = Submission.last
     design.update_columns(status: "approved", decided_at: Time.current)
@@ -45,10 +45,10 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     journal = projects(:station).journals.build(user: users(:member), body: "Soldered it", duration_minutes: 60, source: "web")
     journal.save!(validate: false)
     params = params_for(read_snapshot(projects(:station)), upload)
-    params[:submission][:built] = "0"
+    params[:submission][:built] = "1"
     post project_submissions_path(projects(:station)), params: params
     props = inertia_props(project_path(projects(:station)), "Projects/Show")
-    assert_equal [ "pending", "build", 700 ], props["submission"].values_at("status", "kind", "requested_cents"), "after an approved design it's the build, whatever was picked"
+    assert_equal [ "pending", "build", 700 ], props["submission"].values_at("status", "kind", "requested_cents")
     refute props["can"]["submit"]
   end
 

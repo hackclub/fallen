@@ -9,11 +9,13 @@
     item,
     index,
     focused,
+    fundedBefore = false,
     onFocus,
   }: {
     item: BomItem
     index: number
     focused: boolean
+    fundedBefore?: boolean
     onFocus: () => void
   } = $props()
 
@@ -35,6 +37,7 @@
     [
       item.kind === 'part' && !item.owned && !link && 'No link',
       item.kind === 'part' && READY_MADE.test(item.name) && 'Looks ready-made',
+      fundedBefore && 'Funded before',
     ].filter((flag): flag is string => !!flag),
   )
 

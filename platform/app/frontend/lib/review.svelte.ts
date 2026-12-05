@@ -44,6 +44,8 @@ export interface ReviewPage {
   journals: ReviewJournal[]
   repo: ReviewRepo | null
   history: ReviewSubmission[]
+  // What earlier approvals funded, and the lines of this list that look like a part they funded already.
+  funded_before: { cents: number; item_ids: string[] }
   notes: ReviewerNote[]
   options: ReviewOptions
   claimed: boolean

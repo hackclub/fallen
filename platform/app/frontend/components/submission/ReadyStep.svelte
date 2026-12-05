@@ -14,7 +14,8 @@
   import { docs } from '@/routes'
 
   // How far along the project is and whether it needs money for parts are two separate questions: a built project
-  // can still ask for funding, and a design can ask for none. After an approved design it's the build.
+  // can still ask for funding, and a design can ask for none. An approved design can come back for more parts, revised
+  // or built.
   let {
     ready = $bindable(),
     built = $bindable(),
@@ -54,17 +55,15 @@
   > first.
 </p>
 
-{#if !designApproved}
-  {@render choice(
-    'Where’s your project at?',
-    [
-      { value: false, label: 'Designed, not built yet' },
-      { value: true, label: 'Built and working' },
-    ],
-    built,
-    pickStage,
-  )}
-{/if}
+{@render choice(
+  'Where’s your project at?',
+  [
+    { value: false, label: designApproved ? 'Still designing' : 'Designed, not built yet' },
+    { value: true, label: 'Built and working' },
+  ],
+  built,
+  pickStage,
+)}
 
 {@render choice(
   designApproved ? 'Do you need money for more parts?' : 'Do you need money for parts?',

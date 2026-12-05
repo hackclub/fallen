@@ -107,8 +107,8 @@
   </section>
   {#if canSubmit}
     {@render submitRow(
-      'Submit your build',
-      'Built it? Submit it for review, and ask for more parts if you need them.',
+      'Submit it again',
+      'Built it, or need more parts to finish? Submit it for review again.',
     )}
   {/if}
 {:else if submission?.status === 'returned'}

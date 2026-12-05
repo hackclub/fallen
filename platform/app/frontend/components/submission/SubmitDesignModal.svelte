@@ -69,8 +69,6 @@
 
   // svelte-ignore state_referenced_locally
   let draft = $state(loadDraft(project.id, project.repo_url ?? ''))
-  // svelte-ignore state_referenced_locally
-  if (designApproved) draft.built = true
   let step = $state(0)
   let checks = $state<Check[] | null>(null)
   let uploading = $state(false)
