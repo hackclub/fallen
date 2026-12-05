@@ -1,4 +1,4 @@
-# The HCB card grant one person's design funding goes onto: made by their first GrantPayout, topped up by the rest.
+# The HCB card grant one person's project funding goes onto: made by their first GrantPayout, topped up by the rest.
 # == Schema Information
 #
 # Table name: hcb_grant_cards

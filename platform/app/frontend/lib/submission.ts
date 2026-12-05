@@ -43,8 +43,10 @@ export interface SubmissionDraft {
   note: string
   usedAi: boolean
   aiUsage: string
-  // Built already and asks for no funding: the popup skips the bill of materials (Submission#already_built).
-  alreadyBuilt: boolean
+  // How far along it is and whether it asks for money for parts, picked on the first step (Submission.submit). Null
+  // until picked. Without funding the popup skips the bill of materials.
+  built: boolean | null
+  funding: boolean | null
 }
 
 export interface Check {
@@ -72,7 +74,8 @@ export const emptyDraft = (repoUrl = ''): SubmissionDraft => ({
   note: '',
   usedAi: false,
   aiUsage: '',
-  alreadyBuilt: false,
+  built: null,
+  funding: null,
 })
 
 const storageKey = (projectId: string) => `fallen:submission:${projectId}`
@@ -80,7 +83,10 @@ const storageKey = (projectId: string) => `fallen:submission:${projectId}`
 export function loadDraft(projectId: string, repoUrl: string): SubmissionDraft {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(projectId)) ?? 'null')
-    if (saved && Array.isArray(saved.items)) return { ...emptyDraft(repoUrl), ...saved }
+    if (saved && Array.isArray(saved.items)) {
+      delete saved.alreadyBuilt
+      return { ...emptyDraft(repoUrl), ...saved }
+    }
   } catch {
     // A draft from an older version of the popup: start again.
   }
@@ -259,8 +265,8 @@ export async function runChecks(projectId: string, draft: SubmissionDraft): Prom
     snapshot_id: draft.snapshot?.id,
     without: draft.without,
     screenshots: draft.screenshots.length,
-    already_built: draft.alreadyBuilt,
-    items: draft.alreadyBuilt ? [] : draft.items.map(itemPayload),
+    funding: !!draft.funding,
+    items: draft.funding ? draft.items.map(itemPayload) : [],
   })
   return data.checks
 }

@@ -46,6 +46,7 @@
     submit_needs_address,
     submit_verification,
     design_approved,
+    funded_before,
     journal_review,
     can,
   }: {
@@ -64,11 +65,12 @@
     lapse?: LapseStatus | null
     // How "Log journal" checks the writing first (WritingCheck.mode_for).
     writing_check?: WritingCheckMode | null
-    // The latest design submission, if there is one.
+    // The latest submission, if there is one.
     submission?: Submission | null
     submit_needs_address?: boolean
     submit_verification?: SubmitVerification | null
     design_approved?: boolean
+    funded_before?: boolean
     // What journal reviewers said, newest first.
     // Deferred: what journal reviewers said, what's left to fix, XP held back, and asking for a review.
     journal_review?: JournalReviewProps
@@ -300,6 +302,7 @@
     directUploadUrl={direct_upload_url}
     resubmission={submission?.status === 'returned'}
     designApproved={!!design_approved}
+    fundedBefore={!!funded_before}
     needsAddress={!!submit_needs_address}
     verification={submit_verification ?? null}
     onClose={() => (submitting = false)}

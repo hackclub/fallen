@@ -43,9 +43,8 @@
     </div>
     <div>
       <dt class="text-xs text-ink-soft">Funding asked for</dt>
-      {#if draft.alreadyBuilt}
+      {#if !draft.funding}
         <dd class="font-[Jua] text-2xl leading-tight text-ink">None</dd>
-        <dd class="text-xs text-ink-soft">It’s already built</dd>
       {:else}
         <dd class="font-[Jua] text-2xl leading-tight text-ink">{money(requestedCents(draft.items))}</dd>
         <dd class="text-xs text-ink-soft">

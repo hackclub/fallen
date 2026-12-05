@@ -72,8 +72,8 @@
       </div>
       <div class="px-3 py-2">
         <p class="mb-0.5 text-xs text-muted-foreground">Asked for / funding</p>
-        {#if s.already_built}
-          <p class="text-sm">Already built, no funding</p>
+        {#if s.requested_cents === 0}
+          <p class="text-sm">{s.kind === 'build' ? 'Built' : 'Design'}, no funding</p>
         {:else}
           <p class="font-mono text-sm">
             {money(s.requested_cents)} <span class="text-muted-foreground">→</span>

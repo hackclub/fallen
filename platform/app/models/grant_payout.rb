@@ -1,4 +1,4 @@
-# The funding an approved design submission earns, sent to the person who submitted it as an HCB card grant: their
+# The funding an approved submission earns for its parts, sent to the person who submitted it as an HCB card grant: their
 # first one makes the card, later ones top it up. With the hcb_auto_grants flag on, GrantPayoutJob sends it as soon
 # as the review is in; otherwise (or when sending fails) an admin sends it on HCB and marks it here (/admin/grants).
 #
@@ -87,7 +87,7 @@ class GrantPayout < ApplicationRecord
     relabel_card(card) if topped_up
   rescue GrantLedger::Mismatch => e
     update!(status: "failed", error: e.message)
-    Sentry.capture_message("HCB and Fallen disagree on a person's design funding", level: :warning, extra: { payout: public_id, error: e.message })
+    Sentry.capture_message("HCB and Fallen disagree on a person's project funding", level: :warning, extra: { payout: public_id, error: e.message })
   rescue Hcb::Error, KeyError => e
     update!(status: "pending", error: e.message)
   rescue StandardError => e

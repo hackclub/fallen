@@ -3,11 +3,11 @@
 # A row of the review queue (/review).
 class ReviewQueueRowSerializer < ApplicationSerializer
   typelize_from Submission
-  typelize id: :string, status: "'pending' | 'approved' | 'returned' | 'rejected' | 'withdrawn'", project_title: :string,
+  typelize id: :string, kind: "'design' | 'build'", status: "'pending' | 'approved' | 'returned' | 'rejected' | 'withdrawn'", project_title: :string,
            submitter: "{ id: string; name: string; avatar: string }", reviewer: "{ id: string; name: string; avatar: string } | null",
            claimed_by: "{ id: string; name: string; avatar: string } | null", proposed_by: "{ id: string; name: string; avatar: string } | null",
            sent_back_by: "{ id: string; name: string; avatar: string } | null", sent_back_to: "{ id: string; name: string; avatar: string } | null", flagged: :boolean, resubmission: :boolean
-  attributes :status, :already_built, :requested_cents, :approved_cents, :created_at, :decided_at, :claim_expires_at, :proposed_at
+  attributes :status, :kind, :requested_cents, :approved_cents, :created_at, :decided_at, :claim_expires_at, :proposed_at
   attribute(:id) { |submission| submission.public_id }
   attribute(:project_title) { |submission| submission.project.title }
   attribute(:flagged) { |submission| submission.flagged_at.present? }

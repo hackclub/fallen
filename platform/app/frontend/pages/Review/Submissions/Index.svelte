@@ -87,7 +87,7 @@
       id: 'asked',
       header: 'Asked for',
       cell: ({ row }) =>
-        row.original.already_built ? 'Built, no funding' : money(row.original.requested_cents),
+        `${row.original.kind === 'build' ? 'Build' : 'Design'}, ${row.original.requested_cents > 0 ? money(row.original.requested_cents) : 'no funding'}`,
     },
     tab === 'queue' || tab === 'flagged' || tab === 'sign_off'
       ? {

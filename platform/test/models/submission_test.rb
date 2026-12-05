@@ -7,7 +7,6 @@ require "test_helper"
 #  id                        :bigint           not null, primary key
 #  ai_generated              :boolean          default(FALSE), not null
 #  ai_usage                  :text
-#  already_built             :boolean          default(FALSE), not null
 #  approved_cents            :integer
 #  bom_csv                   :text
 #  checks                    :jsonb            not null
@@ -98,12 +97,21 @@ class SubmissionTest < ActiveSupport::TestCase
     refute SubmissionChecks.blocking?(submission.checks)
   end
 
-  test "a project already built asks for no funding and keeps no parts list" do
-    submission = submit_design(projects(:station), already_built: "1")
+  test "a built project can ask for funding like a design can" do
+    submission = submit_design(projects(:station), built: "1")
 
     assert submission.persisted?, submission.errors.full_messages.to_sentence
-    assert submission.already_built?
-    assert_equal 0, submission.requested_cents
+    assert submission.build?
+    assert_equal 700, submission.requested_cents
+    assert submission.asks_funding?
+  end
+
+  test "a project asking for no funding keeps no parts list, built or not" do
+    submission = submit_design(projects(:station), funding: "0")
+
+    assert submission.persisted?, submission.errors.full_messages.to_sentence
+    refute submission.build?
+    refute submission.asks_funding?
     assert_empty submission.bom_items
     assert_nil submission.bom_csv
     refute submission.checks.any? { it["key"].start_with?("bom") || it["key"] == "repo_bom" }
@@ -255,7 +263,7 @@ class SubmissionTest < ActiveSupport::TestCase
     project = projects(:station)
     project.journals.kept.needing_hours.update_all(duration_minutes: 30)
     items = [ { kind: "part", name: "", quantity: 1, total_cents: 100, link: "javascript:alert(1)" } ]
-    submission = Submission.submit(project:, user: project.user, snapshot: read_snapshot(project), note: nil, items:, screenshots: [])
+    submission = Submission.submit(project:, user: project.user, snapshot: read_snapshot(project), note: nil, items:, screenshots: [], funding: true)
 
     assert_match "row 1", submission.errors[:bom_items].join
   end

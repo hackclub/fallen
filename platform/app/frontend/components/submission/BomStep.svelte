@@ -18,12 +18,14 @@
 
   // The parts list the funding comes from. It starts filled in from the repo's bom.csv, read on the server after
   // the repository check (BomExtractionJob); an uploaded CSV goes through BomImport. Either way it's then fixed by
-  // hand: whatever couldn't be read shows up as a row to finish.
+  // hand: whatever couldn't be read shows up as a row to finish. A project funded before (`topUp`) lists only what it
+  // still needs, so its list doesn't start from the whole bom.csv.
   let {
     items = $bindable(),
     bomCsv = $bindable(),
     snapshot,
-  }: { items: DraftItem[]; bomCsv: string; snapshot: RepoSnapshot | null } = $props()
+    topUp,
+  }: { items: DraftItem[]; bomCsv: string; snapshot: RepoSnapshot | null; topUp: boolean } = $props()
 
   let input: HTMLInputElement
   let importing = $state(false)
@@ -61,7 +63,7 @@
   // An empty list starts from the repo's bom.csv without anyone having to ask.
   let started = false
   $effect(() => {
-    if (started || items.length > 0 || !snapshot?.bom_csv) return
+    if (started || topUp || items.length > 0 || !snapshot?.bom_csv) return
     started = true
     void load(snapshot.bom_csv, snapshot.bom_path ?? 'bom.csv', true)
   })
@@ -111,8 +113,13 @@
   ]}
 >
   <p class="text-center text-sm text-ink-soft">
-    List every part you need to build it, with a link to buy each one. Ask only for what you need: the fewest
-    of each part, the cheapest way to make it.
+    {#if topUp}
+      List only the parts you still need, with a link to buy each one. Parts already funded aren’t funded
+      again.
+    {:else}
+      List every part it takes to build it, with a link to buy each one. Ask only for what you need: the
+      fewest of each part, the cheapest way to make it.
+    {/if}
     <a
       href={docs.show({ page: 'project-funding' }).url}
       target="_blank"

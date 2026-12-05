@@ -10,7 +10,7 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
   end
 
   def params_for(snapshot, blob)
-    { submission: { snapshot_id: snapshot.public_id, without: %w[cad], note: "", screenshots: [ blob.signed_id ], items: bom_rows } }
+    { submission: { snapshot_id: snapshot.public_id, without: %w[cad], note: "", screenshots: [ blob.signed_id ], funding: "1", items: bom_rows } }
   end
 
   def upload = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("png"), filename: "r.png", content_type: "image/png", metadata: { Journal::UPLOADER_KEY => users(:member).id })
@@ -30,20 +30,25 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     refute props["submission"].key?("internal_reason"), "reviewers' notes stay on the review side"
   end
 
-  test "an approved design opens the popup again for its build, which asks for no funding" do
+  test "an approved design opens the popup again for its build, which can ask for more parts" do
     post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
     design = Submission.last
     design.update_columns(status: "approved", decided_at: Time.current)
     props = inertia_props(project_path(projects(:station)), "Projects/Show")
     assert props["can"]["submit"]
     assert props["design_approved"]
+    refute props["funded_before"], "the design wasn't funded"
+    design.update_columns(approved_cents: 700)
+    assert inertia_props(project_path(projects(:station)), "Projects/Show")["funded_before"]
 
     travel 1.minute
     journal = projects(:station).journals.build(user: users(:member), body: "Soldered it", duration_minutes: 60, source: "web")
     journal.save!(validate: false)
-    post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
+    params = params_for(read_snapshot(projects(:station)), upload)
+    params[:submission][:built] = "0"
+    post project_submissions_path(projects(:station)), params: params
     props = inertia_props(project_path(projects(:station)), "Projects/Show")
-    assert_equal [ "pending", "build", true, 0 ], props["submission"].values_at("status", "kind", "already_built", "requested_cents")
+    assert_equal [ "pending", "build", 700 ], props["submission"].values_at("status", "kind", "requested_cents"), "after an approved design it's the build, whatever was picked"
     refute props["can"]["submit"]
   end
 

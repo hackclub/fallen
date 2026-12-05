@@ -36,7 +36,7 @@ class ProjectsController < ApplicationController
     submission = Submission.latest_for(@project) if insider
     ActiveRecord::Associations::Preloader.new(records: [ submission ], associations: [ :bom_items, :grant_payout, { screenshots_attachments: :blob } ]).call if submission
     can_submit = can_submit?(submission)
-    # Once the design is approved, the next submission is its build (Submission.submit).
+    # Once the design is approved, the next submission is its build (Submission.submit), which can ask for more parts.
     design_approved = can_submit && (submission&.approved? || (submission&.build? && Submission.approved.exists?(project: @project, kind: "design")))
 
     render inertia: "Projects/Show", props: {
@@ -57,6 +57,7 @@ class ProjectsController < ApplicationController
       # And before that, everyone on the team verified (Project#unverified_teammates).
       submit_verification: (verification_props(@project) if can_submit),
       design_approved:,
+      funded_before: can_submit && submission.present? && Submission.funded?(@project),
       # Journal review (ProgressReview): what reviewers said, what's left to fix, XP held back, and asking for one.
       journal_review: InertiaRails.defer { journal_review_props(@project) if insider },
       can: {

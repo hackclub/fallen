@@ -29,9 +29,12 @@ class SubmissionChecks
 
   def self.blocking?(checks) = checks.any? { |check| check["status"] == "fail" }
 
-  # `journals_since` is where a build's journals start (Submission.last_approved_cutoff): only those count here.
-  def initialize(project:, snapshot:, screenshots:, items:, without: [], already_built: false, stale_ok: false, journals_since: nil)
-    @already_built = already_built
+  # `journals_since` is where a build's journals start (Submission.last_approved_cutoff): only those count here. Only a
+  # project asking for `funding` has its parts list checked. One `funded_before` lists only the parts it still needs,
+  # so it isn't held to the repo's whole bom.csv.
+  def initialize(project:, snapshot:, screenshots:, items:, without: [], funding: true, funded_before: false, stale_ok: false, journals_since: nil)
+    @funding = funding
+    @funded_before = funded_before
     @journals_since = journals_since
     @project = project
     @snapshot = snapshot
@@ -41,7 +44,7 @@ class SubmissionChecks
     @stale_ok = stale_ok
   end
 
-  def run = as_json([ *repo_checks, screenshot_check, *(bom_checks unless @already_built), *journal_checks ])
+  def run = as_json([ *repo_checks, screenshot_check, *(bom_checks if @funding), *journal_checks ])
   def run_repo = as_json(repo_checks)
 
   # What the project has, from its repo and what the person ticked (Submission#made_with).
@@ -95,7 +98,7 @@ class SubmissionChecks
       *waived_checks,
       (check("repo_bom", "bom.csv is in the repo", @snapshot.bom_path.present? && @snapshot.bom_csv.present?,
         @snapshot.bom_path.present? ? "#{@snapshot.bom_path} in your repo is empty. Commit the parts list there too." : "Commit your bom.csv too, so the repo has everything.",
-        level: "warn") unless @already_built)
+        level: "warn") if @funding)
     ]
   end
 
@@ -127,7 +130,7 @@ class SubmissionChecks
 
   # The repo's bom.csv and the one in the popup should be the same list.
   def repo_bom_check
-    return unless @snapshot&.bom_csv.present? && @items.any?
+    return if @funded_before || @snapshot&.bom_csv.blank? || @items.none?
 
     rows = @snapshot.bom_state == "done" ? @snapshot.bom_items : BomImport.parse(@snapshot.bom_csv).items
     theirs = rows.reject(&:owned).sum { |item| item.total_cents.to_i }

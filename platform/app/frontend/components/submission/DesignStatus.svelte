@@ -6,7 +6,7 @@
   import * as sfx from '@/lib/sfx'
   import type { Submission } from '@/types'
 
-  // Where the project's design review stands, on its page: a way in when there's nothing yet, what's waiting, and
+  // Where the project's review stands, on its page: a way in when there's nothing yet, what's waiting, and
   // what the reviewer said.
   let {
     submission,
@@ -51,10 +51,10 @@
           {noun} waiting for review
         </h2>
         <p class="mt-1 font-outfit text-sm text-sky-ice/70">
-          Sent {formatDate(submission.created_at)}, {submission.already_built
-            ? 'already built, so no funding asked'
-            : `asking for ${money(submission.requested_cents)}`}. A reviewer will read your journals and check
-          your repo. When your project has been reviewed, you’ll receive a Slack message!
+          Sent {formatDate(submission.created_at)}, {submission.requested_cents > 0
+            ? `asking for ${money(submission.requested_cents)}`
+            : 'with no funding asked'}. A reviewer will read your journals and check your repo. When your
+          project has been reviewed, you’ll receive a Slack message!
         </p>
       </div>
       {#if canWithdraw}
@@ -70,10 +70,10 @@
       <h2 class="font-montserrat text-lg font-semibold text-white">{noun} approved!</h2>
       {#if (submission.approved_cents ?? 0) > 0}
         <p class="mt-1 font-outfit text-pale-blue">
-          <span class="font-display text-3xl text-white">{money(submission.approved_cents)}</span> to build
-          it. {payout}
+          <span class="font-display text-3xl text-white">{money(submission.approved_cents)}</span> for parts.
+          {payout}
         </p>
-      {:else if !submission.already_built}
+      {:else if submission.kind === 'design'}
         <p class="mt-1 font-outfit text-sm text-sky-ice/70">Start building!!</p>
       {/if}
       {#if submission.feedback}
@@ -106,7 +106,10 @@
     {/if}
   </section>
   {#if canSubmit}
-    {@render submitRow('Submit your build', 'Built it? Submit it for review!')}
+    {@render submitRow(
+      'Submit your build',
+      'Built it? Submit it for review, and ask for more parts if you need them.',
+    )}
   {/if}
 {:else if submission?.status === 'returned'}
   <section class="glass px-5 py-5 md:px-6">
@@ -141,8 +144,8 @@
   </section>
 {:else if canSubmit}
   {@render submitRow(
-    'Submit your design',
-    'Finished designing it? Submit it for review to get the parts funded!',
+    'Submit your project',
+    'Designed or built it? Submit it for review, and get your parts funded if you need them.',
   )}
 {/if}
 

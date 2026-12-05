@@ -9,7 +9,6 @@
 #  id                        :bigint           not null, primary key
 #  ai_generated              :boolean          default(FALSE), not null
 #  ai_usage                  :text
-#  already_built             :boolean          default(FALSE), not null
 #  approved_cents            :integer
 #  bom_csv                   :text
 #  checks                    :jsonb            not null
@@ -89,7 +88,7 @@ class SubmissionSerializer < ApplicationSerializer
   typelize id: :string, status: "'pending' | 'approved' | 'returned' | 'rejected' | 'withdrawn'", kind: "'design' | 'build'",
            checks: "Array<{ key: string; label: string; status: 'pass' | 'warn' | 'fail'; detail: string | null; doc?: string | null; waive?: 'pcb' | 'cad' | null }>",
            screenshots: "Array<{ id: string; url: string }>", payout_status: [ :string, nullable: true ]
-  attributes :status, :kind, :repo_url, :commit_sha, :made_with, :note, :used_ai, :ai_usage, :already_built, :requested_cents, :approved_cents, :feedback, :checks, :created_at, :decided_at
+  attributes :status, :kind, :repo_url, :commit_sha, :made_with, :note, :used_ai, :ai_usage, :requested_cents, :approved_cents, :feedback, :checks, :created_at, :decided_at
   attribute(:id) { |submission| submission.public_id }
   attribute(:screenshots) do |submission|
     submission.screenshots.map { |image| { id: image.signed_id, url: Rails.application.routes.url_helpers.rails_blob_path(image, only_path: true) } }

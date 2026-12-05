@@ -26,8 +26,8 @@
   >
     <div>
       <p class="text-[10px] tracking-wide text-muted-foreground uppercase">Asked for</p>
-      {#if page.submission.already_built}
-        <p class="text-lg font-semibold">Nothing, it’s already built</p>
+      {#if page.submission.requested_cents === 0 && items.length === 0}
+        <p class="text-lg font-semibold">No funding</p>
       {:else}
         <p class="font-mono text-lg font-semibold">{money(page.submission.requested_cents)}</p>
       {/if}

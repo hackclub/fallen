@@ -2,7 +2,7 @@
   import { router } from '@inertiajs/svelte'
   import Modal from '@/components/Modal.svelte'
   import ModalButton from '@/components/ModalButton.svelte'
-  import ReadyStep, { PROMISES } from '@/components/submission/ReadyStep.svelte'
+  import ReadyStep, { promisesFor } from '@/components/submission/ReadyStep.svelte'
   import RepoStep from '@/components/submission/RepoStep.svelte'
   import ScreenshotsStep from '@/components/submission/ScreenshotsStep.svelte'
   import BomStep from '@/components/submission/BomStep.svelte'
@@ -21,14 +21,15 @@
   } from '@/lib/submission'
   import type { Project, RepoSnapshot } from '@/types'
 
-  // Sending a project's design for review, one step at a time: what it has, its repository, screenshots, its bill
-  // of materials, the checks, then a note and send. Everything typed is kept in the browser until it's sent, so
+  // Sending a project for review, one step at a time: how far along it is and whether it needs funding, its
+  // repository, screenshots, its bill of materials when it asks for funding, the checks, then a note and send. Everything typed is kept in the browser until it's sent, so
   // closing the popup halfway loses nothing. The server runs the checks again on send (Submission.submit).
   let {
     project,
     directUploadUrl,
     resubmission,
     designApproved,
+    fundedBefore,
     needsAddress,
     verification,
     onClose,
@@ -36,8 +37,10 @@
     project: Project
     directUploadUrl: string
     resubmission: boolean
-    // The design is approved, so this is its build: it has to be built, and asks for no funding (Submission.submit).
+    // The design is approved, so this is its build (Submission.submit). It can still ask for parts.
     designApproved: boolean
+    // An approval has funded parts already, so the parts list is only what's still needed (Submission.funded?).
+    fundedBefore: boolean
     // Hack Club Auth hasn't shared their address yet (User#needs_hca_address?). Signing in again asks for it, then
     // comes back here with the popup open; the draft below waits in the browser.
     needsAddress: boolean
@@ -66,6 +69,8 @@
 
   // svelte-ignore state_referenced_locally
   let draft = $state(loadDraft(project.id, project.repo_url ?? ''))
+  // svelte-ignore state_referenced_locally
+  if (designApproved) draft.built = true
   let step = $state(0)
   let checks = $state<Check[] | null>(null)
   let uploading = $state(false)
@@ -108,12 +113,14 @@
     }
   }
 
-  const steps = $derived(draft.alreadyBuilt ? STEPS.filter((s) => s.key !== 'bom') : STEPS)
+  const steps = $derived(draft.funding ? STEPS : STEPS.filter((s) => s.key !== 'bom'))
   const current = $derived(steps[step])
   const blocker = $derived.by((): string | null => {
     switch (current.key) {
       case 'ready':
-        return draft.ready.filter(Boolean).length < PROMISES.length || (designApproved && !draft.alreadyBuilt)
+        if (draft.built === null) return 'Say where your project is at'
+        if (draft.funding === null) return 'Say whether you need money for parts'
+        return draft.ready.filter(Boolean).length < promisesFor(draft.built).length
           ? 'Tick every box when it’s true'
           : null
       case 'repo':
@@ -163,10 +170,11 @@
           note: draft.note,
           used_ai: draft.usedAi,
           ai_usage: draft.usedAi ? draft.aiUsage : '',
-          already_built: draft.alreadyBuilt,
-          bom_csv: draft.alreadyBuilt ? '' : draft.bomCsv,
+          built: !!draft.built,
+          funding: !!draft.funding,
+          bom_csv: draft.funding ? draft.bomCsv : '',
           screenshots: draft.screenshots.map((s) => s.id),
-          items: draft.alreadyBuilt ? [] : draft.items.map(itemPayload),
+          items: draft.funding ? draft.items.map(itemPayload) : [],
         },
       },
       {
@@ -244,8 +252,8 @@
   <Modal titleId="submit-design-title" title="Your address" {onClose} class="max-w-lg">
     <div class="px-5 pt-2 pb-6 font-outfit md:px-9 md:pb-8">
       <p class="text-center text-sm text-ink-soft">
-        If your design is approved, Hack Club needs your address on file. Hack Club Auth will ask you to share
-        it, then bring you back here.
+        If your project is approved, Hack Club needs your address on file. Hack Club Auth will ask you to
+        share it, then bring you back here.
       </p>
       <div class="mt-6 flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
         <ModalButton kind="cancel" onclick={onClose}>Not yet</ModalButton>
@@ -289,7 +297,8 @@
         {#if current.key === 'ready'}
           <ReadyStep
             bind:ready={draft.ready}
-            bind:alreadyBuilt={draft.alreadyBuilt}
+            bind:built={draft.built}
+            bind:funding={draft.funding}
             {resubmission}
             {designApproved}
           />
@@ -304,7 +313,12 @@
         {:else if current.key === 'screenshots'}
           <ScreenshotsStep bind:screenshots={draft.screenshots} bind:uploading {directUploadUrl} />
         {:else if current.key === 'bom'}
-          <BomStep bind:items={draft.items} bind:bomCsv={draft.bomCsv} snapshot={draft.snapshot} />
+          <BomStep
+            bind:items={draft.items}
+            bind:bomCsv={draft.bomCsv}
+            snapshot={draft.snapshot}
+            topUp={fundedBefore}
+          />
         {:else if current.key === 'checks'}
           <ChecksStep
             projectId={project.id}

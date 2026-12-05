@@ -408,7 +408,7 @@ class SubmissionReviewTest < ActiveSupport::TestCase
     assert_match "staff member #{admin.display_name.split.first},", text
   end
 
-  test "a build after the approved design covers only the journals logged since, and each kind is approved once" do
+  test "a build after the approved design covers only the journals logged since, can ask for more parts, and each kind is approved once" do
     assert review.save
     project = @submission.project
     travel 1.minute
@@ -418,8 +418,8 @@ class SubmissionReviewTest < ActiveSupport::TestCase
 
     refute submit_design(project).errors.added?(:base, "This design was already approved"), "a design approval leaves room for its build"
     build = Submission.find_by!(project:, kind: "build")
-    assert build.already_built?, "a build after a design asks for no funding"
-    assert_empty build.bom_items
+    assert_equal 700, build.requested_cents, "a build can ask for parts the design didn't"
+    refute build.checks.any? { it["key"] == "bom_matches_repo" }, "a project funded before lists only what it still needs"
     assert_equal [ built ], SubmissionReview.journals_for(build).to_a
     assert_equal 90, build.internal_minutes
     assert_equal @submission.journals_cutoff.to_i, build.journals_since.to_i
@@ -437,7 +437,7 @@ class SubmissionReviewTest < ActiveSupport::TestCase
   end
 
   test "the YSWS justification of a project sent in already built doesn't call it a design" do
-    @submission.update_columns(already_built: true, kind: "build")
+    @submission.update_columns(kind: "build")
     assert review.save
 
     text = YswsJustification.render(@submission.reload, person: @submission.user, names: { @submission.user_id => "Ada" }, minutes: @submission.internal_minutes, commits: nil)
