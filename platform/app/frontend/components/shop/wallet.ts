@@ -38,10 +38,7 @@ export function standing(item: ShopItem, wallet: Wallet | null): { label: string
   if (item.category === 'event') {
     return wallet.event_unlocked
       ? { label: 'For people coming', tone: 'trip' }
-      : {
-          label: `${wallet.event_min_approved_xp - wallet.approved_xp + 1} approved XP to go`,
-          tone: 'locked',
-        }
+      : { label: `Over ${wallet.event_min_approved_xp} approved XP`, tone: 'locked' }
   }
   return wallet.balance >= item.price
     ? { label: 'You can get it', tone: 'ok' }

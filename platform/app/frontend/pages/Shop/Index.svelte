@@ -9,6 +9,7 @@
   import Link from '@/components/Link.svelte'
   import PageTitle from '@/components/PageTitle.svelte'
   import ItemImage from '@/components/shop/ItemImage.svelte'
+  import ItemTile from '@/components/shop/ItemTile.svelte'
   import PriceTag from '@/components/shop/PriceTag.svelte'
   import Receipt from '@/components/shop/Receipt.svelte'
   import StandingChip from '@/components/shop/StandingChip.svelte'
@@ -32,6 +33,8 @@
     address_shared: boolean
   } = $props()
 
+  const trip = $derived(items.filter((i) => i.category !== 'general'))
+  const gear = $derived(items.filter((i) => i.category === 'general'))
   const opened = $derived(open ? items.find((i) => i.id === open) : undefined)
 
   // The popup opens and closes on this page, with no request: only the URL changes, so the link still works and
@@ -114,6 +117,57 @@
 {#if wallet}
   <section class="glass mb-8 px-5 py-5 md:px-6" aria-label="Your balance">
     <WalletLine {wallet} />
+  </section>
+{/if}
+
+{#if trip.length}
+  <!-- Extras for the trip come first: people saving for the event are the ones who most need to find them. -->
+  <section class="mb-16" aria-labelledby="shop-trip">
+    <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+      <div class="max-w-xl">
+        <h2 id="shop-trip" class="flex items-center gap-3 font-display text-4xl text-white">
+          <svg viewBox="0 0 29.1 29.1" class="size-5 rotate-45 text-saffron" aria-hidden="true">
+            <path d={starPath} fill="currentColor" />
+          </svg>
+          For the trip
+        </h2>
+        <p class="mt-2 text-pale-blue">
+          {#if wallet && !wallet.to_go}
+            Extra nights and rides at the event, and money toward getting there.
+          {:else}
+            Event extras can be booked before you reach {wallet?.qualifying_xp ?? 1000} XP. They come out of your
+            balance once you get there.
+          {/if}
+        </p>
+      </div>
+      {#if wallet}
+        {#if wallet.event_unlocked}
+          <p class="chip bg-mint text-dark-purple">
+            <span aria-hidden="true">✓</span> You can book event extras
+          </p>
+        {:else}
+          <div class="w-full max-w-64 text-sm">
+            <p class="flex justify-between font-montserrat font-semibold text-cream">
+              <span>XP from approved projects</span>
+              <span class="tabular-nums">{wallet.approved_xp} / {wallet.event_min_approved_xp}</span>
+            </p>
+            <div class="meter mt-2">
+              <div
+                style:width="{Math.min(wallet.approved_xp / wallet.event_min_approved_xp, 1) * 100}%"
+              ></div>
+            </div>
+            <p class="mt-1.5 text-pale-blue">
+              Past {wallet.event_min_approved_xp}, you can book event extras
+            </p>
+          </div>
+        {/if}
+      {/if}
+    </div>
+    <ul class="grid gap-x-6 gap-y-16 pt-14 sm:grid-cols-2 lg:grid-cols-3">
+      {#each trip as item (item.id)}
+        <li><ItemTile {item} {wallet} onopen={(e) => show(e, item.id)} /></li>
+      {/each}
+    </ul>
   </section>
 {/if}
 
@@ -208,56 +262,22 @@
   </section>
 {/if}
 
-{#if items.length}
+{#if gear.length}
+  {#if trip.length}<h2 class="mb-2 font-display text-4xl text-white">Everything else</h2>{/if}
   <ul class="grid gap-x-6 gap-y-16 pt-10 sm:grid-cols-2 lg:grid-cols-3">
-    {#each items as item, i (item.id)}
+    {#each gear as item, i (item.id)}
       <li>
-        <a
-          href={shopItem(item.id).url}
-          onclick={(e) => show(e, item.id)}
-          class={[
-            'tile group flex h-full flex-col px-5 pb-4',
-            i % 3 === 1 && 'bg-white/[0.13]',
-            item.stock === 0 && 'opacity-80',
-          ]}
-        >
-          <div class="-mt-12 flex h-40 justify-center">
-            <ItemImage
-              {item}
-              class="h-full max-w-[80%] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1 group-hover:-rotate-3 motion-reduce:transition-none"
-            />
-          </div>
-          {#if item.category === 'event'}
-            <p class="mt-4 font-montserrat text-xs font-semibold tracking-wide text-saffron uppercase">
-              For the trip
-            </p>
-          {/if}
-          <h3
-            class={[
-              'font-montserrat text-xl font-semibold tracking-[-0.02em] text-white',
-              item.category === 'event' ? 'mt-1' : 'mt-4',
-            ]}
-          >
-            {item.name}
-          </h3>
-          {#if item.description}
-            <p class="mt-1 line-clamp-2 text-sm text-pale-blue">{item.description}</p>
-          {/if}
-          <div class="min-h-4 flex-1"></div>
-          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-            <div class="flex items-center gap-3">
-              <PriceTag price={item.price} />
-              {#if item.stock !== null && item.stock > 0}
-                <span class="text-sm text-sky-ice/60">{item.stock} left</span>
-              {/if}
-            </div>
-            <StandingChip {item} {wallet} />
-          </div>
-        </a>
+        <ItemTile
+          {item}
+          {wallet}
+          onopen={(e) => show(e, item.id)}
+          class={i % 3 === 1 ? 'bg-white/[0.13]' : ''}
+        />
       </li>
     {/each}
   </ul>
-{:else}
+{/if}
+{#if !items.length}
   <section class="glass px-6 py-16 text-center">
     <p class="font-display text-3xl text-white">Nothing here yet</p>
     <p class="mt-2 text-pale-blue">Check back soon.</p>
