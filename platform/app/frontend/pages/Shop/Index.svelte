@@ -135,8 +135,8 @@
           {#if wallet && !wallet.to_go}
             Extra nights and rides at the event, and money toward getting there.
           {:else}
-            THESE CAN BE BOOKED EVEN IF YOU HAVE 0 BALANCE! You'll just need to earn them back after the event to make
-            your balance not negative.
+            THESE CAN BE BOOKED EVEN IF YOU HAVE 0 BALANCE! You'll just need to earn them back after the event
+            to make your balance not negative.
           {/if}
         </p>
       </div>
