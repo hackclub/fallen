@@ -63,6 +63,7 @@ Rails.application.routes.draw do
   # The welcome back's answers, and the dashboard's Slack ping box (DayEndReminder).
   resource :welcome_back, only: :create
   resource :trip_notice, only: :create # read before the Shenzhen trip (User#trip_notice_due?)
+  resource :flight_check, only: :create # booked yet? (FlightCheck)
   resource :pronouns, only: :update # Settings > Profile
   resource :day_end_reminder, only: %i[create destroy]
   # Their own daily goal in place of the suggested one (DailyGoal), and back.
@@ -224,6 +225,7 @@ Rails.application.routes.draw do
       end
       resources :projects, only: %i[index show update]
       resources :streaks, only: :index
+      resources :flight_checks, only: :index, path: "flight-checks" # every answer to the flight check (FlightCheck)
       resources :workshop_rsvps, only: :index, path: "workshop-rsvps" do
         get :export, on: :collection # A CSV of the emails, for sending the link on the day
       end

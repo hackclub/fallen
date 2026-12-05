@@ -5,6 +5,9 @@
 module Evolution
   # XP needed to reach each stage, 1 to 4.
   STAGE_XP = [ 0, 200, 500, 1000 ].freeze
+  # Not qualifying, which is still the final stage: a mark on the way to it for being on track to attend, dashed on the
+  # dashboard's XP bar (XpGoalBar) and what the flight check measures against (FlightCheck).
+  ON_TRACK_XP = 750
   FINAL_STAGE = STAGE_XP.size
 
   module_function

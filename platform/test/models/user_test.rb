@@ -10,6 +10,7 @@ require "test_helper"
 #  discarded_at            :datetime
 #  display_name            :string           not null
 #  email                   :string           not null
+#  flight_check_seen_at    :datetime
 #  hatch_seen_at           :datetime
 #  hca_scopes              :string
 #  hca_token               :text

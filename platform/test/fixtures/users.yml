@@ -8,6 +8,7 @@
 #  discarded_at            :datetime
 #  display_name            :string           not null
 #  email                   :string           not null
+#  flight_check_seen_at    :datetime
 #  hatch_seen_at           :datetime
 #  hca_scopes              :string
 #  hca_token               :text
@@ -58,6 +59,7 @@ admin:
   pet: sami
   welcome_back_seen_at: <%= 1.day.ago %>
   trip_notice_seen_at: <%= 1.day.ago %>
+  flight_check_seen_at: <%= 1.day.ago %>
 
 member:
   hca_id: hca_member
@@ -70,6 +72,7 @@ member:
   xp: 20
   welcome_back_seen_at: <%= 1.day.ago %>
   trip_notice_seen_at: <%= 1.day.ago %>
+  flight_check_seen_at: <%= 1.day.ago %>
 
 # Signed in for the first time: no pet yet (so mid-onboarding), no Slack.
 newcomer:

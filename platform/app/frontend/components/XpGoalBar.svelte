@@ -2,14 +2,23 @@
   // The top of the dashboard: how far the person is from the XP for their pet's final form (Evolution::STAGE_XP),
   // with the last seven days' XP drawn as the brighter end of the bar.
   // It shimmers until the pointer first goes over it (a tap, on a touchscreen), which this browser remembers.
-  // With the days left until the deadline (DailyGoal::DEADLINE).
+  // With the days left until the deadline (DailyGoal::DEADLINE), and a dashed mark at `mark`, where they're on track
+  // to attend (Evolution::ON_TRACK_XP).
   let {
     total,
     goal,
+    mark,
     lastWeek,
     deadline,
     daysLeft,
-  }: { total: number; goal: number; lastWeek: number; deadline: string; daysLeft: number } = $props()
+  }: {
+    total: number
+    goal: number
+    mark: number
+    lastWeek: number
+    deadline: string
+    daysLeft: number
+  } = $props()
 
   const deadlineDay = $derived(
     new Intl.DateTimeFormat(undefined, {
@@ -75,24 +84,37 @@
         {/if}
       </p>
     </div>
-    <div
-      class="mt-3 flex h-3 overflow-hidden rounded-full bg-white/15"
-      role="progressbar"
-      aria-label="XP toward {goal}"
-      aria-valuenow={Math.min(total, goal)}
-      aria-valuemin={0}
-      aria-valuemax={goal}
-    >
-      <div class="h-full bg-saffron/60 transition-[width] duration-700" style:width="{before}%"></div>
+    <div class="relative mt-3">
       <div
-        class={[
-          'h-full bg-saffron shadow-[0_0_12px_var(--color-saffron)] transition-[width] duration-700',
-          week > 0 && 'rounded-r-full',
-        ]}
-        style:width="{week}%"
-        title="+{lastWeek} XP in the last 7 days"
+        class="flex h-3 overflow-hidden rounded-full bg-white/15"
+        role="progressbar"
+        aria-label="XP toward {goal}"
+        aria-valuenow={Math.min(total, goal)}
+        aria-valuemin={0}
+        aria-valuemax={goal}
+      >
+        <div class="h-full bg-saffron/60 transition-[width] duration-700" style:width="{before}%"></div>
+        <div
+          class={[
+            'h-full bg-saffron shadow-[0_0_12px_var(--color-saffron)] transition-[width] duration-700',
+            week > 0 && 'rounded-r-full',
+          ]}
+          style:width="{week}%"
+          title="+{lastWeek} XP in the last 7 days"
+        ></div>
+      </div>
+      <div
+        class="pointer-events-none absolute -top-1 -bottom-1 border-l-2 border-dashed border-cream/80"
+        style:left="{share(mark)}%"
+        title="{mark} XP: on track to attend"
+        aria-hidden="true"
       ></div>
     </div>
+    <p class="relative mt-1 h-4 font-montserrat text-xs font-semibold text-cream/70" aria-hidden="true">
+      <span class="absolute -translate-x-1/2 whitespace-nowrap tabular-nums" style:left="{share(mark)}%"
+        >{mark}</span
+      >
+    </p>
   </div>
 </section>
 

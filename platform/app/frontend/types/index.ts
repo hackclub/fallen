@@ -34,6 +34,8 @@ export interface SharedProps {
       }
     // The parent calls, flights and visas before the trip (components/TripNotice.svelte).
     | { step: 'trip_notice' }
+    // Booked your flight yet? (components/flight-check/FlightCheck.svelte)
+    | { step: 'flight_check' }
     | null
   lapse_configured: boolean
   // Development only, for replaying the onboarding after a pet is picked.

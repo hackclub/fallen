@@ -6,6 +6,8 @@
     total: number
     // Evolution::STAGE_XP.last, and the XP from the last seven days (XpGoalBar).
     final_xp: number
+    // Evolution::ON_TRACK_XP, dashed on XpGoalBar.
+    on_track_xp: number
     last_week: number
     // DailyGoal::DEADLINE, and the days to it, today included (0 once it's past).
     deadline: string

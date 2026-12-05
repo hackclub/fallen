@@ -30,7 +30,7 @@ class SetupTest < ActionDispatch::IntegrationTest
   end
 
   test "nothing left once Slack is skipped" do
-    users(:newcomer).update!(pet: "lulu", slack_skipped_at: Time.current, welcome_back_seen_at: Time.current, trip_notice_seen_at: Time.current)
+    users(:newcomer).update!(pet: "lulu", slack_skipped_at: Time.current, welcome_back_seen_at: Time.current, trip_notice_seen_at: Time.current, flight_check_seen_at: Time.current)
     sign_in_as users(:newcomer)
     with_env("SLACK_CLIENT_ID" => "id", "SLACK_CLIENT_SECRET" => "secret") do
       assert_nil setup_prop
@@ -60,6 +60,24 @@ class SetupTest < ActionDispatch::IntegrationTest
 
     post trip_notice_path
     assert_nil setup_prop
+  end
+
+  test "after the trip notice, the flight check until it's answered, with where they stand on the dashboard" do
+    users(:member).update!(flight_check_seen_at: nil, xp: FlightCheck::MIN_XP)
+    sign_in_as users(:member)
+    assert_equal({ "step" => "flight_check" }, setup_prop)
+    assert_equal "none", response.parsed_body["props"]["flight_check"]["design"]
+
+    post flight_check_path, params: { answer: "booked" }
+    assert_nil setup_prop
+    assert_nil response.parsed_body["props"]["flight_check"]
+  end
+
+  test "no flight check data while an earlier step is showing" do
+    users(:member).update!(flight_check_seen_at: nil, trip_notice_seen_at: nil, xp: FlightCheck::MIN_XP)
+    sign_in_as users(:member)
+    assert_equal "trip_notice", setup_prop["step"]
+    assert_nil response.parsed_body["props"]["flight_check"]
   end
 
   test "nothing while impersonating" do

@@ -12,6 +12,7 @@
 #  already_built             :boolean          default(FALSE), not null
 #  approved_cents            :integer
 #  bom_csv                   :text
+#  bumped_at                 :datetime
 #  checks                    :jsonb            not null
 #  claim_expires_at          :datetime
 #  commit_sha                :string
@@ -55,6 +56,7 @@
 #
 # Indexes
 #
+#  index_submissions_on_bumped_at                 (bumped_at)
 #  index_submissions_on_claimed_by_id             (claimed_by_id)
 #  index_submissions_on_copy_check_cleared_by_id  (copy_check_cleared_by_id)
 #  index_submissions_on_project_id                (project_id)

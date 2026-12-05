@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_300100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -134,6 +134,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_300100) do
   end
 
   create_table "fallout_invites", primary_key: "digest", id: :string, force: :cascade do |t|
+  end
+
+  create_table "flight_check_answers", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "answer", null: false
+    t.boolean "bumped", default: false, null: false
+    t.integer "xp", null: false
+    t.string "design", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["answer", "created_at"], name: "index_flight_check_answers_on_answer_and_created_at"
+    t.index ["created_at"], name: "index_flight_check_answers_on_created_at"
+    t.index ["user_id"], name: "index_flight_check_answers_on_user_id"
   end
 
   create_table "flipper_features", force: :cascade do |t|
@@ -926,12 +939,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_300100) do
     t.datetime "copy_check_cleared_at"
     t.bigint "copy_check_cleared_by_id"
     t.bigint "signed_off_by_id"
+    t.datetime "bumped_at"
     t.datetime "sent_back_at"
     t.bigint "sent_back_by_id"
     t.bigint "sent_back_to_id"
     t.boolean "already_built", default: false, null: false
     t.jsonb "ysws_airtable_ids", default: {}, null: false
     t.datetime "journals_until"
+    t.index ["bumped_at"], name: "index_submissions_on_bumped_at"
     t.index ["claimed_by_id"], name: "index_submissions_on_claimed_by_id"
     t.index ["copy_check_cleared_by_id"], name: "index_submissions_on_copy_check_cleared_by_id"
     t.index ["project_id"], name: "index_submissions_on_project_id"
@@ -1021,6 +1036,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_300100) do
     t.integer "daily_goal_minutes"
     t.string "hca_scopes"
     t.datetime "trip_notice_seen_at"
+    t.datetime "flight_check_seen_at"
     t.index ["airtable_synced_at"], name: "index_users_on_airtable_synced_at"
     t.index ["created_at"], name: "index_users_on_created_at"
     t.index ["discarded_at"], name: "index_users_on_discarded_at"
@@ -1099,6 +1115,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_300100) do
   add_foreign_key "admin_tokens", "users"
   add_foreign_key "bom_items", "submissions"
   add_foreign_key "day_end_reminders", "users"
+  add_foreign_key "flight_check_answers", "users"
   add_foreign_key "grant_payouts", "hcb_grant_cards"
   add_foreign_key "grant_payouts", "submissions"
   add_foreign_key "grant_payouts", "users"
