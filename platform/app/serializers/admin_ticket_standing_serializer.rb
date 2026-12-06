@@ -9,7 +9,8 @@ class AdminTicketStandingSerializer < ApplicationSerializer
            flight_answer: "'booked' | 'yes' | 'maybe' | 'no' | null", pending_submission: :boolean
   attribute(:person) { |user| { id: user.public_id, name: user.display_name, avatar: user.avatar_url } }
   attributes :xp
-  %i[approved_xp waiting_xp ticket_line standing claim_status claim_owed_xp claim_build flight_answer pending_submission].each do |column|
+  attribute(:waiting_xp) { |user| user.xp - user[:approved_xp] }
+  %i[approved_xp ticket_line standing claim_status claim_owed_xp claim_build flight_answer pending_submission].each do |column|
     attribute(column) { |user| user[column] }
   end
 end

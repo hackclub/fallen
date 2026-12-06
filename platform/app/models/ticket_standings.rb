@@ -113,7 +113,7 @@ module TicketStandings
 
   def lined_columns
     start = Evolution::ON_TRACK_XP.to_i
-    "(users.xp - users.waiting_xp) AS approved_xp, (#{start} - LEAST(users.cut_xp, #{start - TicketLine::FLOOR.to_i})) AS ticket_line"
+    "(CASE WHEN users.approved_project THEN users.xp - users.waiting_xp ELSE 0 END) AS approved_xp, (#{start} - LEAST(users.cut_xp, #{start - TicketLine::FLOOR.to_i})) AS ticket_line"
   end
 
   def standing_sql

@@ -7,7 +7,8 @@ class TicketLineTest < ActiveSupport::TestCase
     @user.xp_entries.create!(kind: "transfer", amount: Evolution::ON_TRACK_XP, day: Date.current)
     line = TicketLine.new(@user.reload)
     assert_equal Evolution::ON_TRACK_XP, line.line
-    assert_operator line.approved, :>=, Evolution::ON_TRACK_XP
+    assert_equal 0, line.approved, "nothing is approved without an approved project"
+    assert_equal @user.xp, line.waiting
     assert_not line.qualified?, "no approved journal behind it"
   end
 

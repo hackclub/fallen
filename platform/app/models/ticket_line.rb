@@ -4,8 +4,8 @@
 # line in XP, approved or not. The line is Evolution::ON_TRACK_XP, brought down by the XP reviewers took off their
 # journals for honest reasons (FORGIVEN_REASONS), to FLOOR at most, so a review that cuts time can't take back a ticket
 # they had reached. Qualifying doesn't move the finish: ShopBalance::QUALIFYING_XP approved XP is still due by
-# FlightCheck::QUALIFY_BY, and the balance only starts past it. `approved` and `waiting` are ShopBalance's split of
-# their XP into what an approved submission covers and what it doesn't yet.
+# FlightCheck::QUALIFY_BY, and the balance only starts past it. `approved` is the XP an approved submission covers
+# (ShopBalance's split), or none before they have an approved project; `waiting` is the rest.
 class TicketLine
   FLAG = :ticket_line
   FLOOR = 600
@@ -19,8 +19,8 @@ class TicketLine
     @balance = balance
   end
 
-  def approved = user.xp - waiting
-  def waiting = @balance.waiting_xp
+  def approved = approved_project? ? user.xp - @balance.waiting_xp : 0
+  def waiting = user.xp - approved
   def forgiven = [ cut_xp, Evolution::ON_TRACK_XP - FLOOR ].min
   def line = Evolution::ON_TRACK_XP - forgiven
   def qualified? = user.xp >= line && approved_project?
