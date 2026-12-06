@@ -4,10 +4,10 @@ class TicketLineTest < ActiveSupport::TestCase
   setup { @user = users(:member) }
 
   test "without approved work nobody qualifies, however much XP is waiting or given as bonuses" do
-    @user.xp_entries.create!(kind: "transfer", amount: TicketLine::START, day: Date.current)
+    @user.xp_entries.create!(kind: "transfer", amount: Evolution::ON_TRACK_XP, day: Date.current)
     line = TicketLine.new(@user.reload)
-    assert_equal TicketLine::START, line.line
-    assert_operator line.approved, :>=, TicketLine::START
+    assert_equal Evolution::ON_TRACK_XP, line.line
+    assert_operator line.approved, :>=, Evolution::ON_TRACK_XP
     assert_not line.qualified?, "no approved journal behind it"
   end
 
@@ -21,7 +21,7 @@ class TicketLineTest < ActiveSupport::TestCase
     lost = before[:approved] - after.approved
     assert_operator lost, :>, 0
     assert_equal lost, after.forgiven
-    assert_equal TicketLine::START - lost, after.line
+    assert_equal Evolution::ON_TRACK_XP - lost, after.line
     assert_equal to_go, after.line - after.approved
   end
 

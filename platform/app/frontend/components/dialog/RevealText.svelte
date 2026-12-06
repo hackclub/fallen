@@ -17,6 +17,15 @@
   // a sentence.
   const PAUSE_SHORT = 0.18 // , ; :
   const PAUSE_LONG = 0.38 // . ! ? …
+  // A run of only punctuation ("!!!!!!! !!!!!!!") is an outburst, not sentences: its bursts land one after the other.
+  const BURST_STAGGER = 0.04
+
+  const isBurst = (word: Word) => !/[\p{L}\p{N}]/u.test(word.chars.map((c) => c.char).join(''))
+
+  // How long after this word the next one starts.
+  function stepAfter(word: Word) {
+    return isBurst(word) ? BURST_STAGGER : STAGGER + pauseAfter(word)
+  }
 
   function pauseAfter(word: Word) {
     const text = word.chars
@@ -82,7 +91,7 @@
         const entry = { word, delay: counters.delay, offset: counters.letters }
         counters.last = counters.delay
         if (hasCount(word)) counters.countEnd = Math.max(counters.countEnd, counters.delay + COUNT_DURATION)
-        counters.delay += STAGGER + pauseAfter(word)
+        counters.delay += stepAfter(word)
         counters.letters += word.chars.length
         return entry
       })

@@ -10,7 +10,7 @@ class HomeController < ApplicationController
   # Nothing deferred: these are a dozen indexed queries over one person's own rows, about 15ms together, and a
   # deferred prop costs the browser another round trip to the server, 100-300ms for most people.
   def index
-    render inertia: "Home/Index", props: { projects: projects, invites: pending_invites, stats: stats, xp: xp, goal: goal, activity: activity, reminder: reminder, huddle: huddle, boost: FlashBoost.props(current_user), ticket: ticket }
+    render inertia: "Home/Index", props: { projects: projects, invites: pending_invites, stats: stats, xp: xp, goal: goal, activity: activity, reminder: reminder, huddle: huddle, boost: FlashBoost.props(current_user), ticket: ticket, flight_check: flight_check }
   end
 
   private
@@ -70,6 +70,9 @@ class HomeController < ApplicationController
 
     { on: current_user.day_end_reminder.present?, available: current_user.remindable?, hours_left: DayEndReminder::HOURS_LEFT }
   end
+
+  # Where they stand for the flight check, only while it's the step waiting for them (ApplicationController#setup_props).
+  def flight_check = (FlightCheck.new(current_user).props if setup_props&.dig(:step) == "flight_check")
 
   def goal = DailyGoal.for(current_user, team: team)&.as_json
 

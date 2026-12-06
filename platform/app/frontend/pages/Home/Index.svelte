@@ -7,6 +7,8 @@
   import DailyGoal, { type Goal } from '@/components/DailyGoal.svelte'
   import FlashBoostBanner from '@/components/flash-boost/FlashBoostBanner.svelte'
   import FlashBoostOverlay, { type Boost } from '@/components/flash-boost/FlashBoostOverlay.svelte'
+  import FlightCheckOverlay from '@/components/flight-check/FlightCheckOverlay.svelte'
+  import type { Standing as FlightStanding } from '@/components/flight-check/FlightCheck.svelte'
   import PageTitle from '@/components/PageTitle.svelte'
   import ProjectCard from '@/components/ProjectCard.svelte'
   import Reveal from '@/components/Reveal.svelte'
@@ -43,6 +45,7 @@
     huddle,
     boost,
     ticket,
+    flight_check,
   }: {
     projects?: Project[]
     invites?: ProjectInvite[]
@@ -54,6 +57,7 @@
     huddle?: Huddle
     boost?: Boost | null
     ticket?: Ticket | null
+    flight_check?: FlightStanding | null
   } = $props()
 
   const firstName = $derived(shared().auth.user?.display_name.split(' ')[0] ?? '')
@@ -74,6 +78,7 @@
 </PageTitle>
 
 <WelcomeBackOverlay reminderOn={reminder?.on ?? false} />
+<FlightCheckOverlay standing={flight_check} />
 <FlashBoostOverlay {boost} multiplier={xp?.multiplier} />
 
 <Reveal loading={!projects || !stats || !activity}>

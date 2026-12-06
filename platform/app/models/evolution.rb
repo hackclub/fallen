@@ -5,6 +5,9 @@
 module Evolution
   # XP needed to reach each stage, 1 to 4.
   STAGE_XP = [ 0, 200, 500, 1000 ].freeze
+  # Approved XP that gets someone to the trip with an approved design (TicketLine, which brings it down for honest
+  # review cuts), before the final stage's XP is due (FlightCheck::QUALIFY_BY).
+  ON_TRACK_XP = 750
   FINAL_STAGE = STAGE_XP.size
 
   module_function

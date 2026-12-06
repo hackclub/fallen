@@ -214,6 +214,8 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     assert_query_budget(10) { load_deferred(admin_sign_offs_path, "Admin/SignOffs/Desk", "case") }
     SignOffDesk.available = false
     assert_query_budget(4) { get admin_streaks_path }
+    assert_query_budget(3) { get admin_flight_checks_path }
+    assert_query_budget(5) { load_deferred(admin_flight_checks_path, "Admin/FlightChecks/Index", "answers", "pagy", "counts") }
     assert_query_budget(3) { get admin_workshop_rsvps_path }
     assert_query_budget(5) { load_deferred(admin_workshop_rsvps_path, "Admin/WorkshopRsvps/Index", "rsvps", "pagy", "counts") }
     assert_query_budget(9) { load_deferred(admin_streaks_path, "Admin/Streaks/Index", "rows", "pagy", "weeks", "counts") }

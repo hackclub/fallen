@@ -8,6 +8,7 @@
 #  discarded_at            :datetime
 #  display_name            :string           not null
 #  email                   :string           not null
+#  flight_check_seen_at    :datetime
 #  hatch_seen_at           :datetime
 #  hca_scopes              :string
 #  hca_token               :text
@@ -85,6 +86,7 @@ class User < ApplicationRecord
   encrypts :hca_token, :slack_user_token, :lapse_token
 
   has_many :projects, dependent: :destroy
+  has_many :flight_check_answers, dependent: :delete_all
   has_many :submissions, dependent: :destroy
   has_many :hcb_grant_cards, dependent: :restrict_with_error
   has_many :project_memberships, class_name: "ProjectMember", dependent: :delete_all

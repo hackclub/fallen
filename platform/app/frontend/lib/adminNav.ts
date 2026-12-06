@@ -16,12 +16,14 @@ import Star from '@lucide/svelte/icons/star'
 import ShieldAlert from '@lucide/svelte/icons/shield-alert'
 import Banknote from '@lucide/svelte/icons/banknote'
 import CalendarCheck from '@lucide/svelte/icons/calendar-check'
+import Plane from '@lucide/svelte/icons/plane'
 import Stamp from '@lucide/svelte/icons/stamp'
 import UserCheck from '@lucide/svelte/icons/user-check'
 import Store from '@lucide/svelte/icons/store'
 import Package from '@lucide/svelte/icons/package'
 import {
   adminFlags,
+  adminFlightChecks,
   adminGrants,
   adminInsights,
   adminJobs,
@@ -100,6 +102,7 @@ export const adminNav: AdminNavSection[] = [
         icon: Package,
         role: ['design_reviewer', 'reviewer'],
       },
+      { label: 'Flight checks', href: adminFlightChecks.index().url, icon: Plane },
       { label: 'Workshop RSVPs', href: adminWorkshopRsvps.index().url, icon: CalendarCheck },
     ],
   },

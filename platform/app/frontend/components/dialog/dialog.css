@@ -70,6 +70,13 @@
   }
 }
 
+/* [underline]…[/underline]: letter by letter, so the line grows as the word reveals. */
+.dlg-fx-underline {
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.15em;
+}
+
 /* [count] digits: fixed-width figures so the number does not jitter as it rolls. */
 .dlg-fx-count {
   font-variant-numeric: tabular-nums;

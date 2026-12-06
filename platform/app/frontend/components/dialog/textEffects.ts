@@ -9,6 +9,7 @@ export const TEXT_EFFECTS: Record<string, string> = {
   shake: 'dlg-fx-shake',
   count: 'dlg-fx-count',
   arrow: 'dlg-fx-arrow',
+  underline: 'dlg-fx-underline',
 }
 
 export const COUNT_EFFECT = 'count'

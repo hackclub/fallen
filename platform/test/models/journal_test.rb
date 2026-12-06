@@ -67,6 +67,14 @@ class JournalTest < ActiveSupport::TestCase
     assert short.valid?
   end
 
+  test "invisible characters are not writing" do
+    blank = projects(:station).journals.build(user: users(:member), body: "\u200e" * 300 + "\n\n![a](/rails/active_storage/x)", duration: "1", images: [ photo ])
+    assert_equal 0, Journal.written_length(blank.body)
+    assert_not blank.valid?
+    assert_match(/needs at least 100 characters .* \(0 so far\)/, blank.errors[:body].first)
+    assert_equal 5, Journal.written_length("a\u200bb\ufeffc\u2060d\u200fe")
+  end
+
   test "needs 100 characters up to an hour, then 200 for every two hours, rounded up" do
     two_hours = projects(:station).journals.build(user: users(:member), body: "Soldered the board. " * 9, duration: "2", images: [ photo ])
     assert_not two_hours.valid?

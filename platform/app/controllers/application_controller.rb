@@ -33,9 +33,9 @@ class ApplicationController < ActionController::Base
 
   # What someone has left to do before the rest of the site: the onboarding, which picking a pet finishes, then
   # signing in with Hack Club Auth if they started with just an email, then connecting Slack or choosing not to, then
-  # the welcome back (User#welcome_back_due?), then the trip notice (User#trip_notice_due?). Where the onboarding
-  # resumes comes from here rather than the browser, so leaving halfway (closing the tab, another device) picks up at
-  # the same place. Costs one query, and only while onboarding. `joined_with` names the owner when the project is
+  # the welcome back (User#welcome_back_due?), then the trip notice (User#trip_notice_due?), then the flight check
+  # (FlightCheck.due?). Where the onboarding resumes comes from here rather than the browser, so leaving halfway
+  # (closing the tab, another device) picks up at the same place. Costs one query, and only while onboarding. `joined_with` names the owner when the project is
   # someone else's they joined from its link, so the onboarding doesn't ask them to make one.
   # Never while impersonating: the admin would be picking a pet or linking Slack for someone else. `rules` explain the
   # teams at the egg picker and `goals` compare them (DailyGoal.preview).
@@ -54,6 +54,8 @@ class ApplicationController < ActionController::Base
       welcome_back_props
     elsif current_user.trip_notice_due?
       { step: "trip_notice" }
+    elsif FlightCheck.due?(current_user)
+      { step: "flight_check" }
     end
   end
 

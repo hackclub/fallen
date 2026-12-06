@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BellRing from '@lucide/svelte/icons/bell-ring'
   import Link from '@/components/Link.svelte'
   import { reviewSubmission } from '@/routes'
   import type { ReviewQueueRow } from '@/types'
@@ -8,6 +9,12 @@
 
 <Link href={reviewSubmission(row.id)} class="group flex items-center gap-2">
   <span class="font-medium group-hover:underline">{row.project_title}</span>
+  {#if row.bumped}
+    <!-- Its team asked for it to be looked at soon (FlightCheck). -->
+    <span title="Bumped: they're coming to Shenzhen and waiting on this review" class="text-amber-500">
+      <BellRing class="size-3.5" aria-label="Bumped" />
+    </span>
+  {/if}
   {#if row.resubmission}
     <span
       class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-300"
