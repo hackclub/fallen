@@ -17,7 +17,7 @@ class FlightCheck
   MIN_XP = 650
   # Coming takes their TicketLine and an approved design by the deadline (DailyGoal::DEADLINE); the final stage's XP,
   # approved, is still due by this. No build needs to be approved.
-  QUALIFY_BY = Date.new(2027, 1, 16)
+  QUALIFY_BY = Date.new(2027, 1, 9)
 
   # Not past the deadline it counts down to (DailyGoal::DEADLINE).
   def self.due?(user)

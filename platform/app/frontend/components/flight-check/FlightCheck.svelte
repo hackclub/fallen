@@ -34,7 +34,7 @@
   import { petCharacter } from '@/components/welcome-back/WelcomeBack.svelte'
 
   // Their pet asks whether their travel to Shenzhen is booked: their line (750 XP, less honest review cuts) and an
-  // approved project by Dec 9th is what it takes to come, and 1000 approved XP is still due by Jan 16th. Then where
+  // approved project by Dec 9th is what it takes to come, and 1000 approved XP is still due by Jan 9th. Then where
   // they stand and, unless they're booked already, whether they're coming. Anyone booked, coming or thinking about it
   // hears what's next for their design: a bump to the front of the queue while it waits, or when to send it in.
   let {
@@ -67,7 +67,7 @@
     qualifying_xp,
   } = standing
 
-  // "Dec 9th", "Jan 16th", read on New York's calendar like the deadline.
+  // "Dec 9th", "Jan 9th", read on New York's calendar like the deadline.
   function dayOf(iso: string) {
     const parts = new Intl.DateTimeFormat('en-US', {
       month: 'short',
