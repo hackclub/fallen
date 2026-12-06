@@ -38,7 +38,7 @@
     TABS.map((t) => ({ ...t, href: adminTicketClaims.index({ query: { status: t.value } }).url })),
   )
 
-  const columns: ColumnDef<AdminTicketClaim>[] = [
+  const columns: ColumnDef<AdminTicketClaim>[] = $derived([
     {
       id: 'person',
       header: 'Person',
@@ -64,8 +64,20 @@
     { id: 'signed', header: 'Signed as', cell: ({ row }) => row.original.signed_email ?? '' },
     { id: 'now', header: 'XP now', cell: ({ row }) => String(row.original.xp_now) },
     { id: 'when', header: 'Claimed', cell: ({ row }) => formatDateTime(row.original.created_at) },
+    ...(status === 'approved'
+      ? [
+          {
+            id: 'attend',
+            header: 'Attend',
+            cell: ({ row }) =>
+              row.original.attend_added_at
+                ? `Added ${formatDateTime(row.original.attend_added_at)}`
+                : (row.original.attend_error ?? 'Sending...'),
+          } satisfies ColumnDef<AdminTicketClaim>,
+        ]
+      : []),
     { id: 'actions', header: '', cell: ({ row }) => renderComponent(ClaimActions, { claim: row.original }) },
-  ]
+  ])
 </script>
 
 <svelte:head><title>Ticket claims · Fallen Admin</title></svelte:head>
@@ -74,7 +86,7 @@
   <h1 class="text-2xl font-semibold tracking-tight">Ticket claims</h1>
   <p class="text-sm text-muted-foreground">
     People who reached their line and claimed a ticket to Shenzhen. Anyone short of 1000 XP or without an
-    approved build signed a promise to finish.
+    approved build signed a promise to finish. Approving one adds them to the event on Attend.
   </p>
 </div>
 

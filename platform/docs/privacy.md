@@ -33,7 +33,7 @@ Only from the token's `subject`: any `emails` (case-insensitive against `users.e
 | The days they opened the site, by UTC date, for daily active counts | `active_days` |
 | XP earned, line by line (journal XP, bonuses) | `xp_entries`, `users.xp` |
 | Flight check answers: whether their travel was booked or they were coming, their XP and design then, whether they bumped it, and when | `flight_check_answers` |
-| Ticket claims: their approved XP and line when they claimed, how much XP they promised to make up and the email they typed to sign it, when, and the staff decision and who made it | `ticket_claims` |
+| Ticket claims: their approved XP and line when they claimed, how much XP they promised to make up and the email they typed to sign it, when, the staff decision and who made it, and when they were added to the event on Attend or why that failed | `ticket_claims` |
 | Team Sami's weekly streak results (days missed and excused, multiplier and freezes before and after), and changes staff made to their streak (days excused, freezes given, values set) with the staff reason, the message DMed to them and what it changed. Changes they made to other people's streaks as staff lose their name | `streak_weeks`, `streak_adjustments` |
 | Each change to their timezone, and changes refused for coming too soon: the zone before and after, where it came from and when | `timezone_changes` |
 | Project transfer requests: their email and name as typed on the transfer form, the other program's project link, the hours they claimed, a copy of that project's public page (title, writing, photo links, the author's Slack id), the reviewer's decision, their note and the message sent to the person in a Slack DM, and the Lapse review: the Hackatime user id and project names the reviewer typed, the Lapse and Lookout recordings found in them (name, length, start, video and thumbnail links, the recorder's Hackatime and Slack ids, heartbeat counts and times) and the reviewer's notes on them. Their reviews of other people's transfers lose the reviewer, and the ones they marked as reached out lose who did it | `project_transfers` |
@@ -70,6 +70,8 @@ Sessions are signed cookies holding the user id, so they stop working once the r
   Hack Club Auth, the project's links, description and screenshot, their hours with the review's justification, and
   the first names of their teammates. That table belongs to Hack Club's YSWS staff; ask
   them to delete the rows.
+- Their participant record on Attend, Hack Club's event check-in, made when staff approve their ticket claim: their
+  first and last name from Hack Club Auth and their email. Ask the events team to remove it there.
 - Solid Queue job rows can hold a user's GlobalID (`gid://fallen/User/1`) or a raw Slack event payload until they
   are cleared (finished jobs after a day by default). They are not searched.
 - The landing page's "Get started as" picture: a `SlackAvatarJob` row holds the email someone is signed in to Hack

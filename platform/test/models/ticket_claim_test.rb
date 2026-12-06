@@ -4,19 +4,21 @@ require "test_helper"
 #
 # Table name: ticket_claims
 #
-#  id             :bigint           not null, primary key
-#  approved_xp    :integer          not null
-#  decided_at     :datetime
-#  line           :integer          not null
-#  owed_xp        :integer          default(0), not null
-#  promised_build :boolean          default(FALSE), not null
-#  signed_at      :datetime
-#  signed_email   :string
-#  status         :string           default("pending"), not null
-#  created_at     :datetime         not null
-#  updated_at     :datetime         not null
-#  decided_by_id  :bigint
-#  user_id        :bigint           not null
+#  id              :bigint           not null, primary key
+#  approved_xp     :integer          not null
+#  attend_added_at :datetime
+#  attend_error    :string
+#  decided_at      :datetime
+#  line            :integer          not null
+#  owed_xp         :integer          default(0), not null
+#  promised_build  :boolean          default(FALSE), not null
+#  signed_at       :datetime
+#  signed_email    :string
+#  status          :string           default("pending"), not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  decided_by_id   :bigint
+#  user_id         :bigint           not null
 #
 # Indexes
 #
@@ -30,6 +32,7 @@ require "test_helper"
 #  fk_rails_...  (user_id => users.id)
 #
 class TicketClaimTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   setup do
     @user = users(:member)
     submit_design(projects(:station)).update!(status: "approved")
@@ -82,7 +85,48 @@ class TicketClaimTest < ActiveSupport::TestCase
     assert_equal "rejected", claim.reload.status
   end
 
+  test "approving adds them to the event on Attend once, with their legal name from Hack Club Auth" do
+    reach(ShopBalance::QUALIFYING_XP)
+    claim = TicketClaim.claim!(@user, signature: @user.email)
+    @user.update!(hca_token: "token")
+    sent = []
+    assert_enqueued_with(job: AttendParticipantJob) { claim.decide!("approved", by: users(:admin)) }
+
+    with_env("ATTEND_API_KEY" => "key") do
+      stub_method(HCA, :identity, { "first_name" => "Ada", "last_name" => "Lovelace" }) do
+        replace_method(Attend, :add_participant, ->(**person) { sent << person }) do
+          AttendParticipantJob.perform_now(claim)
+          AttendParticipantJob.perform_now(claim)
+        end
+      end
+    end
+    assert_equal [ { first_name: "Ada", last_name: "Lovelace", email: @user.email } ], sent
+    assert claim.reload.attend_added_at
+    assert_no_enqueued_jobs(only: AttendParticipantJob) { claim.decide!("approved", by: users(:admin)) }
+  end
+
+  test "Attend failing is kept on the claim for staff to see" do
+    reach(ShopBalance::QUALIFYING_XP)
+    claim = TicketClaim.claim!(@user, signature: @user.email)
+    claim.update!(status: "approved")
+    with_env("ATTEND_API_KEY" => "key") do
+      replace_method(Attend, :add_participant, ->(**) { raise Attend::Error, "Attend answered 500" }) do
+        AttendParticipantJob.perform_now(claim)
+      end
+    end
+    assert_equal "Attend answered 500", claim.reload.attend_error
+    assert_nil claim.attend_added_at
+  end
+
   private
+
+  def replace_method(target, name, body)
+    original = target.method(name)
+    target.define_singleton_method(name, &body)
+    yield
+  ensure
+    target.define_singleton_method(name, original)
+  end
 
   # Enough XP that their approved XP reaches `xp`.
   def reach(xp)

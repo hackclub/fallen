@@ -3,24 +3,27 @@
 # Someone's claim to a ticket to the trip, once they've reached their TicketLine. Claimed short of the final stage's
 # XP (ShopBalance::QUALIFYING_XP), they promise to make up the rest by FlightCheck::QUALIFY_BY (`owed_xp`); claimed
 # without an approved build, they promise to build and submit what they designed (`promised_build`). Either way they
-# sign by typing their email. Staff approve or reject it at /admin/ticket-claims.
+# sign by typing their email. Staff approve or reject it at /admin/ticket-claims; approved, they're added to the event
+# on Attend.
 # == Schema Information
 #
 # Table name: ticket_claims
 #
-#  id             :bigint           not null, primary key
-#  approved_xp    :integer          not null
-#  decided_at     :datetime
-#  line           :integer          not null
-#  owed_xp        :integer          default(0), not null
-#  promised_build :boolean          default(FALSE), not null
-#  signed_at      :datetime
-#  signed_email   :string
-#  status         :string           default("pending"), not null
-#  created_at     :datetime         not null
-#  updated_at     :datetime         not null
-#  decided_by_id  :bigint
-#  user_id        :bigint           not null
+#  id              :bigint           not null, primary key
+#  approved_xp     :integer          not null
+#  attend_added_at :datetime
+#  attend_error    :string
+#  decided_at      :datetime
+#  line            :integer          not null
+#  owed_xp         :integer          default(0), not null
+#  promised_build  :boolean          default(FALSE), not null
+#  signed_at       :datetime
+#  signed_email    :string
+#  status          :string           default("pending"), not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  decided_by_id   :bigint
+#  user_id         :bigint           not null
 #
 # Indexes
 #
@@ -74,8 +77,14 @@ class TicketClaim < ApplicationRecord
     raise Refused, "You've already claimed your ticket"
   end
 
-  # Staff can change their mind, so a decided claim can be decided again.
-  def decide!(status, by:) = update!(status:, decided_by: by, decided_at: Time.current)
+  # Staff can change their mind, so a decided claim can be decided again. Approving adds them to the event on Attend
+  # (AttendParticipantJob), and approving again sends them again if that failed.
+  def decide!(status, by:)
+    update!(status:, decided_by: by, decided_at: Time.current)
+    AttendParticipantJob.perform_later(self) if approved? && attend_added_at.nil?
+  end
+
+  def approved? = status == "approved"
 
   def promised? = owed_xp.positive? || promised_build
 
