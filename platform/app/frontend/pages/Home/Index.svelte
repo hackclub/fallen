@@ -11,6 +11,7 @@
   import ProjectCard from '@/components/ProjectCard.svelte'
   import Reveal from '@/components/Reveal.svelte'
   import SettingRow from '@/components/settings/SettingRow.svelte'
+  import TicketBar, { type Ticket } from '@/components/TicketBar.svelte'
   import Skeleton from '@/components/Skeleton.svelte'
   import InviteCards from '@/components/team/InviteCards.svelte'
   import LockInReminder, { type Reminder } from '@/components/LockInReminder.svelte'
@@ -41,6 +42,7 @@
     reminder,
     huddle,
     boost,
+    ticket,
   }: {
     projects?: Project[]
     invites?: ProjectInvite[]
@@ -51,6 +53,7 @@
     reminder?: Reminder
     huddle?: Huddle
     boost?: Boost | null
+    ticket?: Ticket | null
   } = $props()
 
   const firstName = $derived(shared().auth.user?.display_name.split(' ')[0] ?? '')
@@ -87,7 +90,9 @@
   {/snippet}
   {#if projects && stats && activity}
     <div {@attach stagger} class="stagger-in space-y-6 [--stagger-step:70ms]">
-      {#if xp}
+      {#if xp && ticket}
+        <TicketBar {ticket} lastWeek={xp.last_week} deadline={xp.deadline} daysLeft={xp.days_left} />
+      {:else if xp}
         <XpGoalBar
           total={xp.total}
           goal={xp.final_xp}

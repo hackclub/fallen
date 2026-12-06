@@ -10,7 +10,7 @@ class HomeController < ApplicationController
   # Nothing deferred: these are a dozen indexed queries over one person's own rows, about 15ms together, and a
   # deferred prop costs the browser another round trip to the server, 100-300ms for most people.
   def index
-    render inertia: "Home/Index", props: { projects: projects, invites: pending_invites, stats: stats, xp: xp, goal: goal, activity: activity, reminder: reminder, huddle: huddle, boost: FlashBoost.props(current_user) }
+    render inertia: "Home/Index", props: { projects: projects, invites: pending_invites, stats: stats, xp: xp, goal: goal, activity: activity, reminder: reminder, huddle: huddle, boost: FlashBoost.props(current_user), ticket: ticket }
   end
 
   private
@@ -57,6 +57,11 @@ class HomeController < ApplicationController
   end
 
   def days_left = DailyGoal.days(current_user).count
+
+  # Their way to qualifying for the trip (TicketLine), in place of the plain XP bar while the flag is on for them.
+  def ticket
+    TicketLine.new(current_user).as_json if current_user.pet && Flipper.enabled?(TicketLine::FLAG, current_user)
+  end
 
   # The "Ping me on Slack to lock in" box (DayEndReminder), once they're past the onboarding: the ping only goes to
   # people on a team (DayEndReminderJob).

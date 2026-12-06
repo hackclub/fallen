@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+# The approved XP someone needs to qualify for the trip: START, brought down by the XP reviewers took off their journals
+# for honest reasons (FORGIVEN_REASONS), to FLOOR at most. A review that cuts time then can't take back a ticket they
+# had reached. Qualifying early doesn't move the finish: the balance still only starts past ShopBalance::QUALIFYING_XP
+# approved XP, so what was forgiven here is earned back before any of it is spent. Approved XP is ShopBalance's: all
+# XP but journals no approved design or build covers yet, so unreviewed or rejected work never qualifies anyone.
+class TicketLine
+  FLAG = :ticket_line
+  START = 750
+  FLOOR = 600
+  # Cuts from estimating badly or writing too little. Padding, AI writing and work on something else aren't forgiven.
+  FORGIVEN_REASONS = [ "More time than the journal shows", "Tutorials or research only", "Idle or AFK time" ].freeze
+
+  attr_reader :user
+
+  def initialize(user, balance: ShopBalance.new(user))
+    @user = user
+    @balance = balance
+  end
+
+  def approved = user.xp - waiting
+  def waiting = @balance.waiting_xp
+  def forgiven = [ cut_xp, START - FLOOR ].min
+  def line = START - forgiven
+  # Needs some reviewed journal behind it, so bonuses alone never qualify anyone.
+  def qualified? = approved >= line && @balance.approved_xp.positive?
+
+  def as_json(*)
+    { approved:, waiting:, line:, start: START, forgiven:, finish: ShopBalance::QUALIFYING_XP, qualified: qualified? }
+  end
+
+  private
+
+  # The XP each journal lost to the last review of it, when that review's submission was approved and its reason is
+  # forgiven, at the multiplier the journal earned with.
+  def cut_xp
+    @cut_xp ||= Journal.connection.select_rows(Journal.sanitize_sql_array([ <<~SQL.squish, user.id, FORGIVEN_REASONS ]))
+      SELECT journals.duration_minutes, review.approved_minutes, COALESCE(xp_entries.multiplier, 1)
+      FROM journals
+      JOIN LATERAL (
+        SELECT approved_minutes, reason, submission_id FROM journal_reviews
+        WHERE journal_reviews.journal_id = journals.id ORDER BY created_at DESC, id DESC LIMIT 1
+      ) review ON true
+      JOIN submissions ON submissions.id = review.submission_id AND submissions.status = 'approved'
+      JOIN xp_entries ON xp_entries.source_type = 'Journal' AND xp_entries.source_id = journals.id AND xp_entries.kind = 'journal'
+      WHERE journals.user_id = ? AND journals.discarded_at IS NULL AND review.reason IN (?)
+        AND review.approved_minutes < journals.duration_minutes
+    SQL
+      .sum do |logged, kept, multiplier|
+        multiplier = multiplier.to_d
+        XpEntry.journal_xp(logged, multiplier) - (kept.zero? ? 0 : XpEntry.journal_xp(kept, multiplier))
+      end
+  end
+end

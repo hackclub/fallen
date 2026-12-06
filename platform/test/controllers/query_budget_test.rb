@@ -24,6 +24,10 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     # Nothing deferred (HomeController#index): the whole page in one round trip. Projects bring their members, and
     # the invites waiting for the person come in one more. Two for the XP bar's last seven days and the Slack ping box.
     assert_query_budget(17) { get home_path }
+    # The way to qualifying in place of the XP bar (TicketLine): XP waiting on review and the reviews' cuts.
+    Flipper.enable(TicketLine::FLAG)
+    assert_query_budget(19) { get home_path }
+    Flipper.disable(TicketLine::FLAG)
     assert_query_budget(8) { get projects_path }
     # 11 since journals can have several Lapse timelapses: one preload query, whatever the page holds. The team
     # costs what the owner query it replaced did: members, what each logged here and invites waiting, with journal
