@@ -74,6 +74,27 @@ class SetupTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body["props"]["flight_check"]
   end
 
+  test "the pet's note that the ticket rule changed, once, and the flight check covers it" do
+    users(:member).update!(ticket_update_due: true)
+    Flipper.enable(TicketLine::FLAG)
+    sign_in_as users(:member)
+    assert_equal({ "step" => "ticket_update" }, setup_prop)
+    post ticket_update_path
+    assert_nil setup_prop
+    assert_not users(:member).reload.ticket_update_due
+
+    users(:member).update!(ticket_update_due: true, flight_check_seen_at: nil, xp: FlightCheck::MIN_XP)
+    assert_equal({ "step" => "flight_check" }, setup_prop)
+    post flight_check_path, params: { answer: "maybe" }
+    assert_nil setup_prop
+  end
+
+  test "no ticket update note without the flag" do
+    users(:member).update!(ticket_update_due: true)
+    sign_in_as users(:member)
+    assert_nil setup_prop
+  end
+
   test "no flight check data while an earlier step is showing" do
     users(:member).update!(flight_check_seen_at: nil, trip_notice_seen_at: nil, xp: FlightCheck::MIN_XP)
     sign_in_as users(:member)

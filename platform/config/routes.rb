@@ -64,6 +64,7 @@ Rails.application.routes.draw do
   resource :welcome_back, only: :create
   resource :trip_notice, only: :create # read before the Shenzhen trip (User#trip_notice_due?)
   resource :flight_check, only: :create # booked yet? (FlightCheck)
+  resource :ticket_update, only: :create # the pet's note that the ticket rule changed (User#ticket_update_due)
   resource :ticket_claim, only: :create # claiming a ticket once they reach their line (TicketClaim)
   resource :pronouns, only: :update # Settings > Profile
   resource :day_end_reminder, only: %i[create destroy]

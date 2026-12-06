@@ -27,6 +27,7 @@
 #  slack_user_token_scopes :string
 #  soft_signup             :string
 #  streak_freezes          :integer          default(3), not null
+#  ticket_update_due       :boolean          default(FALSE), not null
 #  timezone                :string           default("UTC"), not null
 #  timezone_changed_at     :datetime
 #  trip_notice_seen_at     :datetime

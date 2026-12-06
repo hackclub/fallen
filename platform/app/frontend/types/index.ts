@@ -36,6 +36,8 @@ export interface SharedProps {
     | { step: 'trip_notice' }
     // Booked your flight yet? (components/flight-check/FlightCheck.svelte)
     | { step: 'flight_check' }
+    // The pet's note that the ticket rule changed (components/ticket-update/TicketUpdate.svelte).
+    | { step: 'ticket_update' }
     | null
   lapse_configured: boolean
   // Development only, for replaying the onboarding after a pet is picked.

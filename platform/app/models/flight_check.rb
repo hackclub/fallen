@@ -46,7 +46,8 @@ class FlightCheck
     bump &&= answer.in?(BUMPABLE) && waiting.present? && !waiting.bumped_at?
     User.transaction do
       FlightCheckAnswer.create!(user:, answer:, bumped: bump, xp: user.xp, design:)
-      user.update!(flight_check_seen_at: Time.current)
+      # The flight check tells them the rule as it is now, so the note that it changed isn't needed after it.
+      user.update!(flight_check_seen_at: Time.current, ticket_update_due: false)
       waiting.bump! if bump
     end
   end

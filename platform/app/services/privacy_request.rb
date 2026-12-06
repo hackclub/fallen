@@ -27,6 +27,7 @@ class PrivacyRequest
     pronouns: nil,
     welcome_back_seen_at: nil,
     flight_check_seen_at: nil,
+    ticket_update_due: false,
     daily_goal_minutes: nil,
     signup_source: {}
   }.freeze

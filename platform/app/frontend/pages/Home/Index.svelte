@@ -8,6 +8,7 @@
   import FlashBoostBanner from '@/components/flash-boost/FlashBoostBanner.svelte'
   import FlashBoostOverlay, { type Boost } from '@/components/flash-boost/FlashBoostOverlay.svelte'
   import FlightCheckOverlay from '@/components/flight-check/FlightCheckOverlay.svelte'
+  import TicketUpdateOverlay from '@/components/ticket-update/TicketUpdateOverlay.svelte'
   import type { Standing as FlightStanding } from '@/components/flight-check/FlightCheck.svelte'
   import PageTitle from '@/components/PageTitle.svelte'
   import ProjectCard from '@/components/ProjectCard.svelte'
@@ -79,6 +80,7 @@
 
 <WelcomeBackOverlay reminderOn={reminder?.on ?? false} />
 <FlightCheckOverlay standing={flight_check} />
+<TicketUpdateOverlay {ticket} deadline={xp?.deadline} />
 <FlashBoostOverlay {boost} multiplier={xp?.multiplier} />
 
 <Reveal loading={!projects || !stats || !activity}>
