@@ -44,7 +44,7 @@ class TicketClaimTest < ActiveSupport::TestCase
   end
 
   test "short of the final stage's XP, they sign the promise with their own email" do
-    reach(Evolution::ON_TRACK_XP)
+    reach(TicketClaim::AUTO_APPROVE_XP - 1)
     assert_raises(TicketClaim::Refused) { TicketClaim.claim!(@user) }
     assert_raises(TicketClaim::Refused) { TicketClaim.claim!(@user, signature: "someone@else.com") }
 
@@ -74,6 +74,25 @@ class TicketClaimTest < ActiveSupport::TestCase
     reach(ShopBalance::QUALIFYING_XP)
     TicketClaim.claim!(@user, signature: @user.email)
     assert_raises(TicketClaim::Refused) { TicketClaim.claim!(@user, signature: @user.email) }
+  end
+
+  test "with enough approved XP the claim approves itself, at the claim or once a review gets them there" do
+    reach(TicketClaim::AUTO_APPROVE_XP)
+    claim = TicketClaim.claim!(@user, signature: @user.email)
+    assert claim.auto_approved?
+    assert_nil claim.decided_by
+  end
+
+  test "short of it, the claim waits for staff until their approved XP gets there" do
+    reach(TicketClaim::AUTO_APPROVE_XP - 1)
+    claim = TicketClaim.claim!(@user.reload, signature: @user.email)
+    assert_equal "pending", claim.status
+
+    TicketClaim.approve_reached(projects(:station))
+    assert_equal "pending", claim.reload.status
+    @user.xp_entries.create!(kind: "grant", amount: 1, day: Date.current)
+    TicketClaim.approve_reached(projects(:station))
+    assert claim.reload.auto_approved?
   end
 
   test "staff decide, and can change their mind" do

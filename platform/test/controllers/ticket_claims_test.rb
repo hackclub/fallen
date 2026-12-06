@@ -5,7 +5,8 @@ class TicketClaimsTest < ActionDispatch::IntegrationTest
     Flipper.enable(TicketLine::FLAG)
     submit_design(projects(:station)).update!(status: "approved")
     user = users(:member).reload
-    user.xp_entries.create!(kind: "transfer", amount: Evolution::ON_TRACK_XP - TicketLine.new(user).approved, day: Date.current)
+    # One short of TicketClaim::AUTO_APPROVE_XP approved; XP still waiting on review takes them past their line.
+    user.xp_entries.create!(kind: "transfer", amount: TicketClaim::AUTO_APPROVE_XP - 1 - TicketLine.new(user).approved, day: Date.current)
     sign_in_as users(:member)
   end
 

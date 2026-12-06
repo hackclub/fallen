@@ -67,6 +67,11 @@
     ...(status === 'approved'
       ? [
           {
+            id: 'by',
+            header: 'Approved',
+            cell: ({ row }) => (row.original.auto_approved ? 'Automatically' : 'By staff'),
+          } satisfies ColumnDef<AdminTicketClaim>,
+          {
             id: 'attend',
             header: 'Attend',
             cell: ({ row }) =>
@@ -86,7 +91,8 @@
   <h1 class="text-2xl font-semibold tracking-tight">Ticket claims</h1>
   <p class="text-sm text-muted-foreground">
     People who reached their line and claimed a ticket to Shenzhen. Anyone short of 1000 XP or without an
-    approved build signed a promise to finish. Approving one adds them to the event on Attend.
+    approved build signed a promise to finish. Claims with 750 approved XP behind them approve themselves.
+    Approving one adds them to the event on Attend.
   </p>
 </div>
 

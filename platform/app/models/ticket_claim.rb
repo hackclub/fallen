@@ -3,8 +3,9 @@
 # Someone's claim to a ticket to the trip, once they've reached their TicketLine. Claimed short of the final stage's
 # XP (ShopBalance::QUALIFYING_XP), they promise to make up the rest by FlightCheck::QUALIFY_BY (`owed_xp`); claimed
 # without an approved build, they promise to build and submit what they designed (`promised_build`). Either way they
-# sign by typing their email. Staff approve or reject it at /admin/ticket-claims; approved, they're added to the event
-# on Attend.
+# sign by typing their email. A claim with AUTO_APPROVE_XP approved XP behind it approves itself, at the claim or once
+# a review gets them there; staff approve or reject the rest at /admin/ticket-claims. Approved, they're added to the
+# event on Attend.
 # == Schema Information
 #
 # Table name: ticket_claims
@@ -44,6 +45,7 @@ class TicketClaim < ApplicationRecord
   class Refused < StandardError; end
 
   STATUSES = %w[pending approved rejected].freeze
+  AUTO_APPROVE_XP = Evolution::ON_TRACK_XP
 
   belongs_to :user
   belongs_to :decided_by, class_name: "User", optional: true
@@ -71,10 +73,20 @@ class TicketClaim < ApplicationRecord
     signed = signature.to_s.strip
     raise Refused, "Type your email exactly as it's shown to sign" if promised && !signed.casecmp?(user.email)
 
-    create!(user:, approved_xp: ticket.approved, line: ticket.line, owed_xp: owed, promised_build: build,
+    claim = create!(user:, approved_xp: ticket.approved, line: ticket.line, owed_xp: owed, promised_build: build,
       signed_email: (signed if promised), signed_at: (Time.current if promised))
+    claim.decide!("approved", by: nil) if ticket.approved >= AUTO_APPROVE_XP
+    claim
   rescue ActiveRecord::RecordNotUnique
     raise Refused, "You've already claimed your ticket"
+  end
+
+  # Approves the waiting claims of people on `project` whose approved XP has now reached AUTO_APPROVE_XP, after one of
+  # its submissions was approved (SubmissionReview).
+  def self.approve_reached(project)
+    where(status: "pending", user_id: Journal.kept.where(project:).select(:user_id)).includes(:user).find_each do |claim|
+      claim.decide!("approved", by: nil) if TicketLine.new(claim.user).approved >= AUTO_APPROVE_XP
+    end
   end
 
   # Staff can change their mind, so a decided claim can be decided again. Approving adds them to the event on Attend
@@ -85,6 +97,7 @@ class TicketClaim < ApplicationRecord
   end
 
   def approved? = status == "approved"
+  def auto_approved? = approved? && decided_by_id.nil?
 
   def promised? = owed_xp.positive? || promised_build
 
