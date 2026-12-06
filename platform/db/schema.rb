@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -963,6 +963,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
     t.index ["user_id"], name: "index_submissions_on_user_id"
   end
 
+  create_table "ticket_claims", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "approved_xp", null: false
+    t.integer "line", null: false
+    t.integer "owed_xp", default: 0, null: false
+    t.boolean "promised_build", default: false, null: false
+    t.string "signed_email"
+    t.datetime "signed_at"
+    t.bigint "decided_by_id"
+    t.datetime "decided_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_ticket_claims_on_decided_by_id"
+    t.index ["status", "created_at"], name: "index_ticket_claims_on_status_and_created_at"
+    t.index ["user_id"], name: "index_ticket_claims_on_user_id", unique: true
+  end
+
   create_table "time_milestones", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.datetime "since", null: false
@@ -1199,6 +1217,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
   add_foreign_key "submissions", "users", column: "sent_back_by_id"
   add_foreign_key "submissions", "users", column: "sent_back_to_id"
   add_foreign_key "submissions", "users", column: "signed_off_by_id"
+  add_foreign_key "ticket_claims", "users"
+  add_foreign_key "ticket_claims", "users", column: "decided_by_id"
   add_foreign_key "time_milestones", "users"
   add_foreign_key "timer_sessions", "users"
   add_foreign_key "timezone_changes", "users"

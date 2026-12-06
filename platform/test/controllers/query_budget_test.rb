@@ -24,9 +24,9 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     # Nothing deferred (HomeController#index): the whole page in one round trip. Projects bring their members, and
     # the invites waiting for the person come in one more. Two for the XP bar's last seven days and the Slack ping box.
     assert_query_budget(17) { get home_path }
-    # The way to qualifying in place of the XP bar (TicketLine): XP waiting on review and the reviews' cuts.
+    # The way to qualifying in place of the XP bar (TicketLine): XP waiting on review, the reviews' cuts, their claim and whether a build was approved.
     Flipper.enable(TicketLine::FLAG)
-    assert_query_budget(19) { get home_path }
+    assert_query_budget(21) { get home_path }
     Flipper.disable(TicketLine::FLAG)
     assert_query_budget(8) { get projects_path }
     # 11 since journals can have several Lapse timelapses: one preload query, whatever the page holds. The team
@@ -215,7 +215,11 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     SignOffDesk.available = false
     assert_query_budget(4) { get admin_streaks_path }
     assert_query_budget(3) { get admin_flight_checks_path }
+    # Everyone near a ticket line with their standing in one query, the page of them, and the tiles in one more.
+    assert_query_budget(6) { get admin_tickets_path }
     assert_query_budget(5) { load_deferred(admin_flight_checks_path, "Admin/FlightChecks/Index", "answers", "pagy", "counts") }
+    assert_query_budget(3) { get admin_ticket_claims_path }
+    assert_query_budget(6) { load_deferred(admin_ticket_claims_path, "Admin/TicketClaims/Index", "claims", "pagy", "counts") }
     assert_query_budget(3) { get admin_workshop_rsvps_path }
     assert_query_budget(5) { load_deferred(admin_workshop_rsvps_path, "Admin/WorkshopRsvps/Index", "rsvps", "pagy", "counts") }
     assert_query_budget(9) { load_deferred(admin_streaks_path, "Admin/Streaks/Index", "rows", "pagy", "weeks", "counts") }

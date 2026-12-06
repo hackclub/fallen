@@ -145,7 +145,7 @@
       },
       {
         id: 'lowered',
-        text: 'And since a review took a bit of time off your journals, your line came down to [wobble]{{line}} XP[/wobble]!',
+        text: 'Some of your project time got deflated in review for inflation, which is totally normal, so your line came down to [wobble]{{line}} XP[/wobble]!',
         next: 'standing',
       },
       { id: 'standing', text: STANDING, next: 'full' },

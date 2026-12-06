@@ -25,6 +25,15 @@ class TicketLineTest < ActiveSupport::TestCase
     assert_equal to_go, after.line - after.approved
   end
 
+  test "a later review in a submission sent back doesn't take the forgiveness away" do
+    submission = approve_station
+    cut(journals(:first), submission, 30, "More time than the journal shows")
+    forgiven = TicketLine.new(@user.reload).forgiven
+    returned = Submission.create!(project: projects(:station), user: @user, repo_url: "https://github.com/example/station", status: "returned")
+    JournalReview.create!(journal: journals(:first), submission: returned, approved_minutes: 30, reason: "Padded or repeated")
+    assert_equal forgiven, TicketLine.new(@user.reload).forgiven
+  end
+
   test "padding isn't forgiven" do
     submission = approve_station
     cut(journals(:first), submission, 30, "Padded or repeated")

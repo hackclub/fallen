@@ -1,0 +1,44 @@
+require "test_helper"
+
+class TicketClaimsTest < ActionDispatch::IntegrationTest
+  setup do
+    Flipper.enable(TicketLine::FLAG)
+    submit_design(projects(:station)).update!(status: "approved")
+    user = users(:member).reload
+    user.xp_entries.create!(kind: "transfer", amount: Evolution::ON_TRACK_XP - TicketLine.new(user).approved, day: Date.current)
+    sign_in_as users(:member)
+  end
+
+  test "claims with the signed promise" do
+    post ticket_claim_path, params: { signature: users(:member).email }
+    assert_redirected_to home_path
+    assert_equal "pending", users(:member).reload.ticket_claim.status
+  end
+
+  test "a wrong signature claims nothing" do
+    post ticket_claim_path, params: { signature: "nope@example.com" }
+    assert_redirected_to home_path
+    assert_nil users(:member).reload.ticket_claim
+  end
+
+  test "nothing without the flag" do
+    Flipper.disable(TicketLine::FLAG)
+    post ticket_claim_path, params: { signature: users(:member).email }
+    assert_nil users(:member).reload.ticket_claim
+  end
+
+  test "admins approve" do
+    post ticket_claim_path, params: { signature: users(:member).email }
+    claim = users(:member).reload.ticket_claim
+    sign_in_as users(:admin)
+    patch admin_ticket_claim_path(claim), params: { status: "approved" }
+    assert_equal [ "approved", users(:admin) ], [ claim.reload.status, claim.decided_by ]
+  end
+
+  test "members can't decide claims" do
+    post ticket_claim_path, params: { signature: users(:member).email }
+    claim = users(:member).reload.ticket_claim
+    patch admin_ticket_claim_path(claim), params: { status: "approved" }
+    assert_equal "pending", claim.reload.status
+  end
+end

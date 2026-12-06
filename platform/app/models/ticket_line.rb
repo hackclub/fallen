@@ -31,17 +31,17 @@ class TicketLine
 
   private
 
-  # The XP each journal lost to the last review of it, when that review's submission was approved and its reason is
-  # forgiven, at the multiplier the journal earned with.
+  # The XP each journal lost to the last review of it in an approved submission, which is what its XP follows, when
+  # that review's reason is forgiven, at the multiplier the journal earned with.
   def cut_xp
     @cut_xp ||= Journal.connection.select_rows(Journal.sanitize_sql_array([ <<~SQL.squish, user.id, FORGIVEN_REASONS ]))
       SELECT journals.duration_minutes, review.approved_minutes, COALESCE(xp_entries.multiplier, 1)
       FROM journals
       JOIN LATERAL (
-        SELECT approved_minutes, reason, submission_id FROM journal_reviews
-        WHERE journal_reviews.journal_id = journals.id ORDER BY created_at DESC, id DESC LIMIT 1
+        SELECT journal_reviews.approved_minutes, journal_reviews.reason FROM journal_reviews
+        JOIN submissions ON submissions.id = journal_reviews.submission_id AND submissions.status = 'approved'
+        WHERE journal_reviews.journal_id = journals.id ORDER BY journal_reviews.created_at DESC, journal_reviews.id DESC LIMIT 1
       ) review ON true
-      JOIN submissions ON submissions.id = review.submission_id AND submissions.status = 'approved'
       JOIN xp_entries ON xp_entries.source_type = 'Journal' AND xp_entries.source_id = journals.id AND xp_entries.kind = 'journal'
       WHERE journals.user_id = ? AND journals.discarded_at IS NULL AND review.reason IN (?)
         AND review.approved_minutes < journals.duration_minutes

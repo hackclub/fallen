@@ -17,6 +17,7 @@ import ShieldAlert from '@lucide/svelte/icons/shield-alert'
 import Banknote from '@lucide/svelte/icons/banknote'
 import CalendarCheck from '@lucide/svelte/icons/calendar-check'
 import Plane from '@lucide/svelte/icons/plane'
+import Ticket from '@lucide/svelte/icons/ticket'
 import Stamp from '@lucide/svelte/icons/stamp'
 import UserCheck from '@lucide/svelte/icons/user-check'
 import Store from '@lucide/svelte/icons/store'
@@ -24,12 +25,14 @@ import Package from '@lucide/svelte/icons/package'
 import {
   adminFlags,
   adminFlightChecks,
+  adminTicketClaims,
   adminGrants,
   adminInsights,
   adminJobs,
   adminMcp,
   adminProjects,
   adminQualifying,
+  adminTickets,
   adminReviewers,
   adminSignOffs,
   adminRoot,
@@ -74,6 +77,7 @@ export const adminNav: AdminNavSection[] = [
       { label: 'Stats', href: adminStats.show().url, icon: ChartLine },
       { label: 'Team stats', href: adminTeams.show().url, icon: Trophy },
       { label: 'Qualifying', href: adminQualifying.show().url, icon: Goal },
+      { label: 'Tickets', href: adminTickets.show().url, icon: Ticket },
       { label: 'Reviewers', href: adminReviewers.show().url, icon: UserCheck, role: 'design_reviewer' },
     ],
   },
@@ -103,6 +107,7 @@ export const adminNav: AdminNavSection[] = [
         role: ['design_reviewer', 'reviewer'],
       },
       { label: 'Flight checks', href: adminFlightChecks.index().url, icon: Plane },
+      { label: 'Ticket claims', href: adminTicketClaims.index().url, icon: Ticket },
       { label: 'Workshop RSVPs', href: adminWorkshopRsvps.index().url, icon: CalendarCheck },
     ],
   },

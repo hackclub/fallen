@@ -58,9 +58,14 @@ class HomeController < ApplicationController
 
   def days_left = DailyGoal.days(current_user).count
 
-  # Their way to qualifying for the trip (TicketLine), in place of the plain XP bar while the flag is on for them.
+  # Their way to qualifying for the trip (TicketLine), in place of the plain XP bar while the flag is on for them, with
+  # their ticket claim (TicketClaim) and when the rest of the final stage's XP is due if they claim short of it.
   def ticket
-    TicketLine.new(current_user).as_json if current_user.pet && Flipper.enabled?(TicketLine::FLAG, current_user)
+    return unless current_user.pet && Flipper.enabled?(TicketLine::FLAG, current_user)
+
+    TicketLine.new(current_user).as_json.merge(
+      claim: current_user.ticket_claim&.as_json, built: TicketClaim.built?(current_user), qualify_by: FlightCheck::QUALIFY_BY.iso8601, verify_url: (HCA.verification_url if current_user.needs_verification?)
+    )
   end
 
   # The "Ping me on Slack to lock in" box (DayEndReminder), once they're past the onboarding: the ping only goes to

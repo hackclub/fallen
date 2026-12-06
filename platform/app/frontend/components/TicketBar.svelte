@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  // TicketLine#as_json.
+  // TicketLine#as_json, with their claim (TicketClaim#as_json), when the rest of `finish` is due if they claim short
+  // of it, and where to verify their identity when Hack Club Auth hasn't yet (HomeController#ticket).
   export interface Ticket {
     approved: number
     waiting: number
@@ -8,12 +9,24 @@
     forgiven: number
     finish: number
     qualified: boolean
+    claim: {
+      status: 'pending' | 'approved' | 'rejected'
+      owed_xp: number
+      promised_build: boolean
+      claimed_at: string
+    } | null
+    // Whether a build of theirs has been approved; claiming without one, they promise to build and submit it.
+    built: boolean
+    qualify_by: string
+    verify_url: string | null
   }
 </script>
 
 <script lang="ts">
   // The top of the dashboard while the ticket_line flag is on: approved XP and XP waiting on review on the way to
   // `finish`, with a notch at the person's own line for qualifying, which a review that takes time off brings down.
+  // Once they reach it, the button to claim their ticket (ClaimTicketModal), then where their claim stands.
+  import ClaimTicketModal from '@/components/ClaimTicketModal.svelte'
   import { formatCount } from '@/lib/format'
 
   let {
@@ -37,13 +50,25 @@
   const linePosition = $derived(share(ticket.line))
   const toLine = $derived(Math.max(ticket.line - ticket.approved, 0))
   const toFinish = $derived(Math.max(ticket.finish - ticket.approved, 0))
+  const qualifyBy = $derived(
+    new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'America/New_York',
+    }).format(new Date(`${ticket.qualify_by}T12:00:00-05:00`)),
+  )
+  let claiming = $state(false)
 </script>
 
 <section class="glass setting-row font-outfit" aria-label="Your way to qualifying">
   <div class="w-full">
     <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
       <p class="font-montserrat text-lg font-semibold tracking-[-0.02em] text-white">
-        {#if ticket.qualified}
+        {#if ticket.claim?.status === 'approved'}
+          You're going to Shenzhen!
+        {:else if ticket.claim?.status === 'pending'}
+          Ticket claimed!
+        {:else if ticket.qualified}
           You've qualified for Shenzhen!
         {:else if toLine > 0}
           {formatCount(toLine)} XP to qualify
@@ -114,26 +139,62 @@
       <span class="tabular-nums">{formatCount(ticket.finish)}</span>
     </div>
 
-    <div class="mt-3 space-y-1 text-sm text-cream/70">
-      {#if ticket.waiting > 0 && !ticket.qualified}
-        <p>XP in review counts once a reviewer approves your project.</p>
-      {/if}
-      {#if ticket.forgiven > 0}
-        <p>
-          A review took some time off, so your line came down from {formatCount(ticket.start)} to {formatCount(
-            ticket.line,
-          )}.
-        </p>
-      {/if}
-      {#if ticket.qualified && toFinish > 0}
-        <p>
-          Keep going: {formatCount(toFinish)} more approved XP to {formatCount(ticket.finish)}. Past that,
-          every XP is $1 for your trip.
-        </p>
+    <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-1 text-sm text-cream/70">
+        {#if ticket.waiting > 0 && !ticket.qualified}
+          <p>XP in review counts once a reviewer approves your project.</p>
+        {/if}
+        {#if ticket.forgiven > 0}
+          <p>
+            Some of your project time was deflated in review to account for inflation, which is normal. Your
+            line came down from {formatCount(ticket.start)} to {formatCount(ticket.line)} to make up for it.
+          </p>
+        {/if}
+        {#if ticket.claim?.status === 'pending'}
+          <p>Staff will confirm your ticket soon.</p>
+        {:else if ticket.claim?.status === 'rejected'}
+          <p>
+            Your ticket claim wasn't approved. Reach out to the Fallen team on Slack if you think that's a
+            mistake.
+          </p>
+        {/if}
+        {#if ticket.claim && ticket.claim.status !== 'rejected' && toFinish > 0}
+          <p>
+            Keep going: {formatCount(toFinish)} more approved XP by {qualifyBy}, as you promised.
+          </p>
+        {:else if ticket.qualified && toFinish > 0}
+          <p>
+            Keep going: {formatCount(toFinish)} more approved XP to {formatCount(ticket.finish)}.
+          </p>
+        {/if}
+      </div>
+      {#if ticket.qualified && !ticket.claim}
+        {#if ticket.verify_url}
+          <a
+            href={ticket.verify_url}
+            target="_blank"
+            rel="noopener"
+            class="pill-cream h-11 shrink-0 text-base">Verify your identity to claim ↗</a
+          >
+        {:else}
+          <button type="button" class="pill-cream h-11 shrink-0 text-base" onclick={() => (claiming = true)}
+            >Claim your ticket</button
+          >
+        {/if}
       {/if}
     </div>
   </div>
 </section>
+
+{#if claiming}
+  <ClaimTicketModal
+    approved={ticket.approved}
+    finish={ticket.finish}
+    built={ticket.built}
+    qualifyBy={ticket.qualify_by}
+    onClose={() => (claiming = false)}
+  />
+{/if}
 
 <style>
   /* Striped, like a bar still filling in. */

@@ -1,0 +1,83 @@
+# frozen_string_literal: true
+
+# Someone's claim to a ticket to the trip, once they've reached their TicketLine. Claimed short of the final stage's
+# XP (ShopBalance::QUALIFYING_XP), they promise to make up the rest by FlightCheck::QUALIFY_BY (`owed_xp`); claimed
+# without an approved build, they promise to build and submit what they designed (`promised_build`). Either way they
+# sign by typing their email. Staff approve or reject it at /admin/ticket-claims.
+# == Schema Information
+#
+# Table name: ticket_claims
+#
+#  id             :bigint           not null, primary key
+#  approved_xp    :integer          not null
+#  decided_at     :datetime
+#  line           :integer          not null
+#  owed_xp        :integer          default(0), not null
+#  promised_build :boolean          default(FALSE), not null
+#  signed_at      :datetime
+#  signed_email   :string
+#  status         :string           default("pending"), not null
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  decided_by_id  :bigint
+#  user_id        :bigint           not null
+#
+# Indexes
+#
+#  index_ticket_claims_on_decided_by_id          (decided_by_id)
+#  index_ticket_claims_on_status_and_created_at  (status,created_at)
+#  index_ticket_claims_on_user_id                (user_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (decided_by_id => users.id)
+#  fk_rails_...  (user_id => users.id)
+#
+class TicketClaim < ApplicationRecord
+  include PublicIdentifiable
+  set_public_id_prefix :tkt
+  has_paper_trail
+
+  class Refused < StandardError; end
+
+  STATUSES = %w[pending approved rejected].freeze
+
+  belongs_to :user
+  belongs_to :decided_by, class_name: "User", optional: true
+
+  validates :status, inclusion: { in: STATUSES }
+  validates :signed_email, :signed_at, presence: true, if: :promised?
+
+  scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+
+  # Whether `user` has had a build approved, on any project they're on.
+  def self.built?(user) = Submission.approved.exists?(kind: "build", project: Project.kept.involving(user))
+
+  # Claims a ticket for `user`, or raises Refused saying why. `signature` is the email they typed to sign the promise,
+  # needed when they're short of the final stage's XP or have no approved build.
+  def self.claim!(user, signature: nil)
+    raise Refused, "You've already claimed your ticket" if exists?(user:)
+    raise Refused, "Verify your identity with Hack Club Auth first" if user.needs_verification?
+
+    ticket = TicketLine.new(user)
+    raise Refused, "You haven't reached your line yet" unless ticket.qualified?
+
+    owed = [ ShopBalance::QUALIFYING_XP - ticket.approved, 0 ].max
+    build = !built?(user)
+    promised = owed.positive? || build
+    signed = signature.to_s.strip
+    raise Refused, "Type your email exactly as it's shown to sign" if promised && !signed.casecmp?(user.email)
+
+    create!(user:, approved_xp: ticket.approved, line: ticket.line, owed_xp: owed, promised_build: build,
+      signed_email: (signed if promised), signed_at: (Time.current if promised))
+  rescue ActiveRecord::RecordNotUnique
+    raise Refused, "You've already claimed your ticket"
+  end
+
+  # Staff can change their mind, so a decided claim can be decided again.
+  def decide!(status, by:) = update!(status:, decided_by: by, decided_at: Time.current)
+
+  def promised? = owed_xp.positive? || promised_build
+
+  def as_json(*) = { status:, owed_xp:, promised_build:, claimed_at: created_at.iso8601 }
+end
