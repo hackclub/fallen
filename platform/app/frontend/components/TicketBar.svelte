@@ -51,6 +51,9 @@
   const linePosition = $derived(share(ticket.line))
   const toLine = $derived(Math.max(ticket.line - ticket.approved - ticket.waiting, 0))
   const toFinish = $derived(Math.max(ticket.finish - ticket.approved, 0))
+  // Past `finish` already, the line to qualify (and any lowering of it) isn't shown: it's beside the point for them and
+  // reads as unfair.
+  const past = $derived(ticket.approved + ticket.waiting >= ticket.finish)
   const qualifyBy = $derived(
     new Intl.DateTimeFormat(undefined, {
       month: 'short',
@@ -91,8 +94,9 @@
       </p>
     </div>
 
-    <div class="relative mt-9">
+    <div class={['relative', past ? 'mt-3' : 'mt-9']}>
       <div
+        class:hidden={past}
         class="absolute bottom-full mb-2 -translate-x-1/2 text-center font-montserrat text-xs font-semibold whitespace-nowrap"
         style:left="{linePosition}%"
       >
@@ -106,8 +110,9 @@
         aria-valuenow={Math.min(ticket.approved, ticket.finish)}
         aria-valuemin={0}
         aria-valuemax={ticket.finish}
-        aria-valuetext="{ticket.approved +
-          ticket.waiting} XP, {ticket.approved} of it approved, {ticket.line} to qualify"
+        aria-valuetext="{ticket.approved + ticket.waiting} XP, {ticket.approved} of it approved{past
+          ? ''
+          : `, ${ticket.line} to qualify`}"
       >
         <div
           class="h-full bg-saffron shadow-[0_0_12px_var(--color-saffron)] transition-[width] duration-700"
@@ -120,6 +125,7 @@
           'absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-cream',
           ticket.qualified && 'shadow-[0_0_8px_var(--color-cream)]',
         ]}
+        class:hidden={past}
         style:left="{linePosition}%"
         aria-hidden="true"
       ></div>
@@ -146,7 +152,7 @@
         {#if !ticket.qualified && !ticket.approved_project}
           <p>You also need an approved project to qualify.</p>
         {/if}
-        {#if ticket.forgiven > 0}
+        {#if ticket.forgiven > 0 && !past}
           <p>
             Some of your project time was deflated in review to account for inflation, which is normal. Your
             line came down from {formatCount(ticket.start)} to {formatCount(ticket.line)} to make up for it.

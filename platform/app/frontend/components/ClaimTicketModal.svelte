@@ -67,7 +67,7 @@
       <p class="text-[15px] leading-relaxed">
         You've reached your qualification with <strong>{formatCount(xp)} XP</strong>! You can now claim your
         Fallen ticket.
-        {#if owed > 0}
+        {#if owed > 0 && xp < finish}
           We're making an exception to let you come before the full {formatCount(finish)} XP, trusting that you'll
           finish it afterwards!
         {/if}
@@ -76,7 +76,12 @@
       <div class="mt-4 rounded-2xl border-2 border-ink/10 bg-white/60 px-4 py-3">
         <p class="text-sm font-semibold">By claiming now, you promise to:</p>
         <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
-          {#if owed > 0}
+          {#if owed > 0 && xp >= finish}
+            <li>
+              get the rest of your XP approved, up to <strong>{formatCount(finish)}</strong>, by
+              <strong>{by}</strong>
+            </li>
+          {:else if owed > 0}
             <li>
               earn the remaining <strong>{formatCount(owed)} approved XP</strong> by <strong>{by}</strong>, by
               journaling and getting your work approved like before

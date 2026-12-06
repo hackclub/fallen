@@ -99,8 +99,11 @@
     : !xp_left
       ? 'You already have [count]{{xp}}[/count] XP! Just get your [underline]design[/underline] approved by {{by}} ET!!'
       : 'You’re at [count]{{xp}}[/count] XP, only {{left}} to go by {{by}} ET, so you’re [wobble]on track[/wobble]!!'
+  // Past the final stage's XP already, the lower line is beside the point (and feels unfair to hear about), so the pet
+  // leaves it and the deflation out.
+  const past = xp >= qualifying_xp
   // A review that took time off for honest reasons brought their line down, so the pet says where it is now.
-  const lowered = line < start
+  const lowered = line < start && !past
   const answer: Answer = { answer: 'no' }
   const pick = (value: Answer['answer']) => () => (answer.answer = value)
 
@@ -113,6 +116,7 @@
     none: 'submit',
   }
   const booked = () => answer.answer === 'booked'
+  const afterFull = () => (booked() ? DESIGN_NEXT[design] : 'coming')
 
   const SCRIPT: DialogScript = {
     start: 'booked',
@@ -126,7 +130,11 @@
           { label: 'Not yet', next: 'okay' },
         ],
       },
-      { id: 'awesome', text: '[wobble]Awesome!![/wobble] See you in China!', next: 'heads-up' },
+      {
+        id: 'awesome',
+        text: '[wobble]Awesome!![/wobble] See you in China!',
+        next: past ? 'standing' : 'heads-up',
+      },
       {
         id: 'heads-up',
         text: 'Just so you know… [wobble]{{goal}} XP[/wobble] and an approved [underline]design[/underline] is the new qualification!',
@@ -134,8 +142,10 @@
       },
       {
         id: 'okay',
-        text: 'That’s okay! But… did you know [wobble]{{goal}} XP[/wobble] and an approved [underline]design[/underline] is the new qualification?',
-        next: 'bang',
+        text: past
+          ? 'That’s okay! There’s still time to book.'
+          : 'That’s okay! But… did you know [wobble]{{goal}} XP[/wobble] and an approved [underline]design[/underline] is the new qualification?',
+        next: past ? 'standing' : 'bang',
       },
       {
         id: 'bang',
@@ -148,12 +158,19 @@
         text: 'Some of your project time got deflated in review for inflation, which is totally normal, so your line came down to [wobble]{{line}} XP[/wobble]!',
         next: 'standing',
       },
-      { id: 'standing', text: STANDING, next: 'full' },
+      // Past the final stage's XP with all of it approved, there's nothing left to say about it.
+      {
+        id: 'standing',
+        text: STANDING,
+        next: () => (past && approved >= qualifying_xp ? afterFull() : 'full'),
+      },
       {
         id: 'full',
-        text: '{{line}} XP gets you to China, but you’ll still need [underline]{{qualifying_xp}} approved XP[/underline] by {{qualify_by}}!',
+        text: past
+          ? 'Just make sure [underline]{{qualifying_xp}} XP of it is approved[/underline] by {{qualify_by}}!'
+          : '{{line}} XP gets you to China, but you’ll still need [underline]{{qualifying_xp}} approved XP[/underline] by {{qualify_by}}!',
         // Booked already: straight on to their design.
-        next: () => (booked() ? DESIGN_NEXT[design] : 'coming'),
+        next: afterFull,
       },
       {
         id: 'coming',
