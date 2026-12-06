@@ -9,6 +9,7 @@
     forgiven: number
     finish: number
     qualified: boolean
+    approved_project: boolean
     claim: {
       status: 'pending' | 'approved' | 'rejected'
       owed_xp: number
@@ -48,7 +49,7 @@
   const approvedWidth = $derived(share(ticket.approved))
   const waitingWidth = $derived(share(ticket.approved + ticket.waiting) - approvedWidth)
   const linePosition = $derived(share(ticket.line))
-  const toLine = $derived(Math.max(ticket.line - ticket.approved, 0))
+  const toLine = $derived(Math.max(ticket.line - ticket.approved - ticket.waiting, 0))
   const toFinish = $derived(Math.max(ticket.finish - ticket.approved, 0))
   const qualifyBy = $derived(
     new Intl.DateTimeFormat(undefined, {
@@ -105,7 +106,8 @@
         aria-valuenow={Math.min(ticket.approved, ticket.finish)}
         aria-valuemin={0}
         aria-valuemax={ticket.finish}
-        aria-valuetext="{ticket.approved} approved XP, {ticket.line} to qualify"
+        aria-valuetext="{ticket.approved +
+          ticket.waiting} XP, {ticket.approved} of it approved, {ticket.line} to qualify"
       >
         <div
           class="h-full bg-saffron shadow-[0_0_12px_var(--color-saffron)] transition-[width] duration-700"
@@ -141,8 +143,8 @@
 
     <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div class="space-y-1 text-sm text-cream/70">
-        {#if ticket.waiting > 0 && !ticket.qualified}
-          <p>XP not yet approved counts once a reviewer approves your project.</p>
+        {#if !ticket.qualified && !ticket.approved_project}
+          <p>You also need an approved project to qualify.</p>
         {/if}
         {#if ticket.forgiven > 0}
           <p>
@@ -188,6 +190,7 @@
 
 {#if claiming}
   <ClaimTicketModal
+    xp={ticket.approved + ticket.waiting}
     approved={ticket.approved}
     finish={ticket.finish}
     built={ticket.built}

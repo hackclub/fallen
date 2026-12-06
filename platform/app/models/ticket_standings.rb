@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# Where everyone near their TicketLine stands, in SQL over users, for /admin/tickets: their approved XP, what's still
-# waiting on review, their own line, and from those whether they've qualified, would once a submission waiting for
-# review is approved, have the XP but nothing submitted to approve it, or are close; with their ticket claim, flight check answer and whether a submission of theirs is waiting for review.
+# Where everyone near their TicketLine stands, in SQL over users, for /admin/tickets: their XP and how much of it is
+# approved, their own line, and from those whether they've qualified (the line and an approved project), would once a
+# submission waiting for review is approved, have the XP but nothing submitted, or are close; with their ticket claim
+# and flight check answer.
 # The same sums as ShopBalance and TicketLine, for everyone in one query instead of a few per person.
 module TicketStandings
   TABS = %w[qualified waiting not_submitted close claimed owing].freeze
@@ -14,7 +15,7 @@ module TicketStandings
 
   module_function
 
-  # People on a team within reach of the lowest line, with `waiting_xp`, `cut_xp`, `approved_journal_xp`,
+  # People on a team within reach of the lowest line, with `waiting_xp`, `cut_xp`, `approved_project`,
   # `approved_xp`, `ticket_line`, `standing`, `claim_status`, `claim_owed_xp`, `claim_build`, `flight_answer` and
   # `pending_submission` and `built` to filter, order and show like columns. Each layer is spelled out as `users.*` because
   # User's ignored_columns otherwise make Rails list only its own columns, dropping them.
@@ -29,8 +30,8 @@ module TicketStandings
     case tab
     when "claimed" then people.where(claim_status: %w[pending approved]).order(approved_xp: :desc, id: :asc)
     when "owing" then people.where(OWING).order(approved_xp: :asc, id: :asc)
-    # Closest to their line once reviewed first: the reviews that qualify the most people soonest.
-    when "waiting" then people.where(standing: "waiting").order(Arel.sql("users.ticket_line - users.approved_xp, users.id"))
+    # Most XP first: approving any of their submissions qualifies them.
+    when "waiting" then people.where(standing: "waiting").order(xp: :desc, id: :asc)
     else people.where(standing: tab).order(approved_xp: :desc, id: :asc)
     end
   end
@@ -61,12 +62,13 @@ module TicketStandings
     SQL
   end
 
-  def journal_xp_sql(covered)
+  # Their journal XP no approved submission covers yet (ShopBalance#waiting_xp).
+  def waiting_sql
     <<~SQL.squish
       (SELECT COALESCE(SUM(xp_entries.amount), 0) FROM xp_entries
        LEFT JOIN journals ON journals.id = xp_entries.source_id AND xp_entries.source_type = 'Journal' AND journals.discarded_at IS NULL
        WHERE xp_entries.user_id = users.id AND xp_entries.kind = 'journal' AND xp_entries.discarded_at IS NULL
-         AND #{covered ? "" : "NOT "}#{covered_sql})
+         AND NOT #{covered_sql})
     SQL
   end
 
@@ -94,15 +96,16 @@ module TicketStandings
   def raw_columns
     claim = "FROM ticket_claims WHERE ticket_claims.user_id = users.id"
     [
-      "(#{journal_xp_sql(false)})::integer AS waiting_xp",
-      "(#{journal_xp_sql(true)})::integer AS approved_journal_xp",
+      "(#{waiting_sql})::integer AS waiting_xp",
       "(#{cut_sql})::integer AS cut_xp",
       "(SELECT status #{claim}) AS claim_status",
       "(SELECT owed_xp #{claim}) AS claim_owed_xp",
       "(SELECT promised_build #{claim}) AS claim_build",
       "(SELECT answer FROM flight_check_answers WHERE flight_check_answers.user_id = users.id ORDER BY created_at DESC, id DESC LIMIT 1) AS flight_answer",
       "EXISTS (SELECT 1 FROM submissions JOIN journals ON journals.project_id = submissions.project_id
-       WHERE journals.user_id = users.id AND submissions.status = 'pending') AS pending_submission",
+       WHERE journals.user_id = users.id AND journals.discarded_at IS NULL AND submissions.status = 'pending') AS pending_submission",
+      "EXISTS (SELECT 1 FROM submissions JOIN journals ON journals.project_id = submissions.project_id
+       WHERE journals.user_id = users.id AND journals.discarded_at IS NULL AND submissions.status = 'approved') AS approved_project",
       "EXISTS (SELECT 1 FROM submissions JOIN journals ON journals.project_id = submissions.project_id
        WHERE journals.user_id = users.id AND submissions.status = 'approved' AND submissions.kind = 'build') AS built"
     ].join(", ")
@@ -115,7 +118,7 @@ module TicketStandings
 
   def standing_sql
     <<~SQL.squish
-      CASE WHEN users.approved_xp >= users.ticket_line AND users.approved_journal_xp > 0 THEN 'qualified'
+      CASE WHEN users.xp >= users.ticket_line AND users.approved_project THEN 'qualified'
            WHEN users.xp >= users.ticket_line AND users.pending_submission THEN 'waiting'
            WHEN users.xp >= users.ticket_line THEN 'not_submitted'
            WHEN users.xp >= users.ticket_line - #{CLOSE_XP.to_i} THEN 'close'

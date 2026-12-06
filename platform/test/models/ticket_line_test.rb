@@ -40,6 +40,16 @@ class TicketLineTest < ActiveSupport::TestCase
     assert_equal 0, TicketLine.new(@user.reload).forgiven
   end
 
+  test "XP not yet approved counts toward the line once a project of theirs is approved" do
+    approve_station
+    line = TicketLine.new(@user.reload)
+    @user.xp_entries.create!(kind: "transfer", amount: line.line - @user.xp, day: Date.current)
+    line = TicketLine.new(@user.reload)
+    assert_operator line.waiting, :>, 0, "the other project's journals wait for review"
+    assert_operator line.approved, :<, line.line
+    assert line.qualified?
+  end
+
   test "the line comes down to FLOOR at most" do
     submission = approve_station
     line = TicketLine.new(@user)

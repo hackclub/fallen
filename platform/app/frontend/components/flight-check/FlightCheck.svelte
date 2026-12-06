@@ -34,7 +34,7 @@
   import { petCharacter } from '@/components/welcome-back/WelcomeBack.svelte'
 
   // Their pet asks whether their travel to Shenzhen is booked: their line (750 XP, less honest review cuts) and an
-  // approved design by Dec 9th is what it takes to come, and 1000 approved XP is still due by Jan 9th. Then where
+  // approved project by Dec 9th is what it takes to come, and 1000 approved XP is still due by Jan 16th. Then where
   // they stand and, unless they're booked already, whether they're coming. Anyone booked, coming or thinking about it
   // hears what's next for their design: a bump to the front of the queue while it waits, or when to send it in.
   let {
@@ -67,7 +67,7 @@
     qualifying_xp,
   } = standing
 
-  // "Dec 9th", "Jan 9th", read on New York's calendar like the deadline.
+  // "Dec 9th", "Jan 16th", read on New York's calendar like the deadline.
   function dayOf(iso: string) {
     const parts = new Intl.DateTimeFormat('en-US', {
       month: 'short',
@@ -95,7 +95,7 @@
   })
   // Everyone asked is close (FlightCheck::MIN_XP): qualified to come, the XP waiting on a design, or a little short.
   const STANDING = qualified
-    ? 'You have [count]{{approved}}[/count] approved XP and an approved [underline]design[/underline], so you’ve [wobble]already qualified[/wobble]!!'
+    ? 'You have [count]{{xp}}[/count] XP and an approved [underline]project[/underline], so you’ve [wobble]already qualified[/wobble]!!'
     : !xp_left
       ? 'You already have [count]{{xp}}[/count] XP! Just get your [underline]design[/underline] approved by {{by}} ET!!'
       : 'You’re at [count]{{xp}}[/count] XP, only {{left}} to go by {{by}} ET, so you’re [wobble]on track[/wobble]!!'

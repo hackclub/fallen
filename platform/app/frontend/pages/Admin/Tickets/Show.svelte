@@ -123,8 +123,8 @@
 <div class="mb-5">
   <h1 class="text-2xl font-semibold tracking-tight">Tickets</h1>
   <p class="text-sm text-muted-foreground">
-    Approved XP against each person's line ({start_xp}, down to {floor_xp} for honest review cuts) with an approved
-    design, by {deadlineDay}. {finish_xp} approved XP and a build come after.
+    XP, approved or not, against each person's line ({start_xp}, down to {floor_xp} for honest review cuts) with
+    an approved project, by {deadlineDay}. {finish_xp} approved XP and a build come after.
     <a class="underline underline-offset-4" href={adminTicketClaims.index().url}>Approve claims</a>
   </p>
 </div>

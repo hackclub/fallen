@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-# The approved XP someone needs to qualify for the trip: Evolution::ON_TRACK_XP, brought down by the XP reviewers took
-# off their journals for honest reasons (FORGIVEN_REASONS), to FLOOR at most. A review that cuts time then can't take
-# back a ticket they had reached. Qualifying early doesn't move the finish: the balance still only starts past ShopBalance::QUALIFYING_XP
-# approved XP, so what was forgiven here is earned back before any of it is spent. Approved XP is ShopBalance's: all
-# XP but journals no approved design or build covers yet, so unreviewed or rejected work never qualifies anyone.
+# What someone needs to qualify for the trip: an approved project (a design or build a reviewer approved) and their
+# line in XP, approved or not. The line is Evolution::ON_TRACK_XP, brought down by the XP reviewers took off their
+# journals for honest reasons (FORGIVEN_REASONS), to FLOOR at most, so a review that cuts time can't take back a ticket
+# they had reached. Qualifying doesn't move the finish: ShopBalance::QUALIFYING_XP approved XP is still due by
+# FlightCheck::QUALIFY_BY, and the balance only starts past it. `approved` and `waiting` are ShopBalance's split of
+# their XP into what an approved submission covers and what it doesn't yet.
 class TicketLine
   FLAG = :ticket_line
   FLOOR = 600
@@ -22,11 +23,17 @@ class TicketLine
   def waiting = @balance.waiting_xp
   def forgiven = [ cut_xp, Evolution::ON_TRACK_XP - FLOOR ].min
   def line = Evolution::ON_TRACK_XP - forgiven
-  # Needs some reviewed journal behind it, so bonuses alone never qualify anyone.
-  def qualified? = approved >= line && @balance.approved_xp.positive?
+  def qualified? = user.xp >= line && approved_project?
+
+  # A design or build of a project they've journaled on, approved by a reviewer (TicketStandings counts it the same way).
+  def approved_project?
+    return @approved_project if defined?(@approved_project)
+
+    @approved_project = Submission.approved.exists?(project_id: Journal.kept.where(user:).select(:project_id))
+  end
 
   def as_json(*)
-    { approved:, waiting:, line:, start: Evolution::ON_TRACK_XP, forgiven:, finish: ShopBalance::QUALIFYING_XP, qualified: qualified? }
+    { approved:, waiting:, line:, start: Evolution::ON_TRACK_XP, forgiven:, finish: ShopBalance::QUALIFYING_XP, qualified: qualified?, approved_project: approved_project? }
   end
 
   private

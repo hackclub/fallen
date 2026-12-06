@@ -9,12 +9,20 @@
   // `qualifyBy`, and without an approved build (`built`) to build and submit what they designed; either way they sign
   // by typing their email, which the server checks again (TicketClaim.claim!).
   let {
+    xp,
     approved,
     finish,
     built,
     qualifyBy,
     onClose,
-  }: { approved: number; finish: number; built: boolean; qualifyBy: string; onClose: () => void } = $props()
+  }: {
+    xp: number
+    approved: number
+    finish: number
+    built: boolean
+    qualifyBy: string
+    onClose: () => void
+  } = $props()
 
   const email = $derived(shared().auth.user?.email ?? '')
   const owed = $derived(Math.max(finish - approved, 0))
@@ -57,8 +65,8 @@
   <form class="px-5 pt-2 pb-6 font-outfit text-ink md:px-9 md:pb-8" onsubmit={claim}>
     {#if promising}
       <p class="text-[15px] leading-relaxed">
-        You've reached your qualification with <strong>{formatCount(approved)} approved XP</strong>! You can
-        now claim your Fallen ticket.
+        You've reached your qualification with <strong>{formatCount(xp)} XP</strong>! You can now claim your
+        Fallen ticket.
         {#if owed > 0}
           We're making an exception to let you come before the full {formatCount(finish)} XP, trusting that you'll
           finish it afterwards!
