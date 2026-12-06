@@ -88,7 +88,7 @@
     },
     {
       id: 'waiting',
-      header: 'In review',
+      header: 'Not yet approved',
       cell: ({ row }) => (row.original.waiting_xp ? formatCount(row.original.waiting_xp) : ''),
     },
     {
@@ -172,7 +172,7 @@
       headers={[
         'Person',
         'Approved / line',
-        'In review',
+        'Not yet approved',
         'Line lowered',
         'Submission waiting',
         'Flight check',

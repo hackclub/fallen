@@ -132,7 +132,7 @@
         {#if ticket.waiting > 0}
           <span class="inline-flex items-center gap-1.5">
             <span class="in-review size-2.5 rounded-full" aria-hidden="true"></span>
-            {formatCount(ticket.waiting)} in review
+            {formatCount(ticket.waiting)} not yet approved
           </span>
         {/if}
       </p>
@@ -142,7 +142,7 @@
     <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div class="space-y-1 text-sm text-cream/70">
         {#if ticket.waiting > 0 && !ticket.qualified}
-          <p>XP in review counts once a reviewer approves your project.</p>
+          <p>XP not yet approved counts once a reviewer approves your project.</p>
         {/if}
         {#if ticket.forgiven > 0}
           <p>
