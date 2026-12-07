@@ -15,7 +15,9 @@
 #  attend_added_at :datetime
 #  attend_error    :string
 #  decided_at      :datetime
+#  granted         :boolean          default(FALSE), not null
 #  line            :integer          not null
+#  memo            :text
 #  owed_xp         :integer          default(0), not null
 #  promised_build  :boolean          default(FALSE), not null
 #  signed_at       :datetime
@@ -81,6 +83,22 @@ class TicketClaim < ApplicationRecord
     raise Refused, "You've already claimed your ticket"
   end
 
+  # Gives `user` a ticket from staff (`by`), whatever their XP, with `memo` saying why. A claim they already made that
+  # wasn't approved becomes the grant.
+  def self.grant!(user, memo:, by:)
+    memo = memo.to_s.strip
+    raise Refused, "Say why in the memo" if memo.blank?
+    claim = find_or_initialize_by(user:)
+    raise Refused, "#{user.display_name} already has a ticket" if claim.approved?
+
+    ticket = TicketLine.new(user)
+    claim.assign_attributes(approved_xp: ticket.approved, line: ticket.line, owed_xp: 0, promised_build: false, granted: true, memo:)
+    claim.decide!("approved", by:)
+    claim
+  rescue ActiveRecord::RecordNotUnique
+    raise Refused, "#{user.display_name} already has a ticket"
+  end
+
   # Approves the waiting claims of people on `project` whose approved XP has now reached AUTO_APPROVE_XP, after one of
   # its submissions was approved (SubmissionReview).
   def self.approve_reached(project)
@@ -100,7 +118,7 @@ class TicketClaim < ApplicationRecord
   end
 
   def approved? = status == "approved"
-  def auto_approved? = approved? && decided_by_id.nil?
+  def auto_approved? = approved? && !granted? && decided_by_id.nil?
 
   def promised? = owed_xp.positive? || promised_build
 

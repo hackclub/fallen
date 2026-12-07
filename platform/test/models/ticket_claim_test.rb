@@ -9,7 +9,9 @@ require "test_helper"
 #  attend_added_at :datetime
 #  attend_error    :string
 #  decided_at      :datetime
+#  granted         :boolean          default(FALSE), not null
 #  line            :integer          not null
+#  memo            :text
 #  owed_xp         :integer          default(0), not null
 #  promised_build  :boolean          default(FALSE), not null
 #  signed_at       :datetime
@@ -93,6 +95,20 @@ class TicketClaimTest < ActiveSupport::TestCase
     @user.xp_entries.create!(kind: "grant", amount: 1, day: Date.current)
     TicketClaim.approve_reached(projects(:station))
     assert claim.reload.auto_approved?
+  end
+
+  test "staff grant a ticket with a memo, whatever the XP, owing nothing, and a waiting claim becomes it" do
+    assert_raises(TicketClaim::Refused) { TicketClaim.grant!(@user, memo: " ", by: users(:admin)) }
+    reach(TicketClaim::AUTO_APPROVE_XP - 1)
+    TicketClaim.claim!(@user, signature: @user.email)
+
+    claim = nil
+    assert_enqueued_with(job: AttendParticipantJob) { claim = TicketClaim.grant!(@user, memo: "Organizer", by: users(:admin)) }
+    assert_equal [ "approved", true, "Organizer", 0, false, users(:admin) ],
+                 [ claim.status, claim.granted, claim.memo, claim.owed_xp, claim.promised_build, claim.decided_by ]
+    assert_not claim.auto_approved?
+    assert_equal 1, TicketClaim.where(user: @user).count
+    assert_raises(TicketClaim::Refused) { TicketClaim.grant!(@user, memo: "Again", by: users(:admin)) }
   end
 
   test "staff decide, and can change their mind" do

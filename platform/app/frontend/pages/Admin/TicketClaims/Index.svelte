@@ -5,6 +5,9 @@
 <script lang="ts">
   import type { ColumnDef } from '@tanstack/table-core'
   import ClaimActions from '@/components/admin/tickets/ClaimActions.svelte'
+  import GrantTicketDialog, { type PersonMatch } from '@/components/admin/tickets/GrantTicketDialog.svelte'
+  import { Button } from '@/components/admin/ui/button'
+  import TicketPlus from '@lucide/svelte/icons/ticket-plus'
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
@@ -22,12 +25,16 @@
     counts,
     claims,
     pagy,
+    person_matches,
   }: {
     status: string
+    person_matches?: PersonMatch[]
     counts?: Record<string, number>
     claims?: AdminTicketClaim[]
     pagy?: Pagy
   } = $props()
+
+  let granting = $state(false)
 
   const TABS = [
     { value: 'pending', label: 'Waiting' },
@@ -69,7 +76,12 @@
           {
             id: 'by',
             header: 'Approved',
-            cell: ({ row }) => (row.original.auto_approved ? 'Automatically' : 'By staff'),
+            cell: ({ row }) =>
+              row.original.granted
+                ? `Granted: ${row.original.memo}`
+                : row.original.auto_approved
+                  ? 'Automatically'
+                  : 'By staff',
           } satisfies ColumnDef<AdminTicketClaim>,
           {
             id: 'attend',
@@ -87,14 +99,19 @@
 
 <svelte:head><title>Ticket claims · Fallen Admin</title></svelte:head>
 
-<div class="mb-5">
-  <h1 class="text-2xl font-semibold tracking-tight">Ticket claims</h1>
-  <p class="text-sm text-muted-foreground">
-    People who reached their line and claimed a ticket to Shenzhen. Anyone short of 1000 XP or without an
-    approved build signed a promise to finish. Claims with 750 approved XP behind them approve themselves.
-    Approving one adds them to the event on Attend.
-  </p>
+<div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+  <div class="max-w-3xl">
+    <h1 class="text-2xl font-semibold tracking-tight">Ticket claims</h1>
+    <p class="text-sm text-muted-foreground">
+      People who reached their line and claimed a ticket to Shenzhen. Anyone short of 1000 XP or without an
+      approved build signed a promise to finish. Claims with 750 approved XP behind them approve themselves.
+      Approving one adds them to the event on Attend.
+    </p>
+  </div>
+  <Button onclick={() => (granting = true)}><TicketPlus data-icon="inline-start" /> Grant a ticket</Button>
 </div>
+
+<GrantTicketDialog bind:open={granting} matches={person_matches} />
 
 <div class="mb-6 grid gap-4 sm:grid-cols-3">
   {#each TABS as t (t.value)}

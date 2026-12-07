@@ -7,8 +7,9 @@
 # The same sums as ShopBalance and TicketLine, for everyone in one query instead of a few per person.
 module TicketStandings
   TABS = %w[qualified waiting not_submitted close claimed owing].freeze
-  # Approved claims still short of the final stage's approved XP, or of the build they promised.
-  OWING = "users.claim_status = 'approved' AND (users.approved_xp < #{ShopBalance::QUALIFYING_XP.to_i} OR (users.claim_build AND NOT users.built))"
+  # Approved claims still short of the final stage's approved XP, or of the build they promised. Granted tickets owe
+  # nothing.
+  OWING = "users.claim_status = 'approved' AND NOT users.claim_granted AND (users.approved_xp < #{ShopBalance::QUALIFYING_XP.to_i} OR (users.claim_build AND NOT users.built))"
   # Close: within this of their line, counting XP waiting on review.
   CLOSE_XP = 100
   STANDINGS = %w[qualified waiting not_submitted close below].freeze
@@ -101,6 +102,7 @@ module TicketStandings
       "(SELECT status #{claim}) AS claim_status",
       "(SELECT owed_xp #{claim}) AS claim_owed_xp",
       "(SELECT promised_build #{claim}) AS claim_build",
+      "COALESCE((SELECT granted #{claim}), false) AS claim_granted",
       "(SELECT answer FROM flight_check_answers WHERE flight_check_answers.user_id = users.id ORDER BY created_at DESC, id DESC LIMIT 1) AS flight_answer",
       "EXISTS (SELECT 1 FROM submissions JOIN journals ON journals.project_id = submissions.project_id
        WHERE journals.user_id = users.id AND journals.discarded_at IS NULL AND submissions.status = 'pending') AS pending_submission",

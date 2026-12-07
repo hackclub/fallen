@@ -228,7 +228,7 @@ Rails.application.routes.draw do
       resources :projects, only: %i[index show update]
       resources :streaks, only: :index
       resources :flight_checks, only: :index, path: "flight-checks" # every answer to the flight check (FlightCheck)
-      resources :ticket_claims, only: %i[index update], path: "ticket-claims" # approving tickets (TicketClaim)
+      resources :ticket_claims, only: %i[index create update], path: "ticket-claims" # approving and granting tickets (TicketClaim)
       resources :workshop_rsvps, only: :index, path: "workshop-rsvps" do
         get :export, on: :collection # A CSV of the emails, for sending the link on the day
       end
