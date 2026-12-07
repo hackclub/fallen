@@ -16,6 +16,7 @@ module SlackBot
       commands
       files:read
       groups:history
+      groups:write
       reactions:write
       users:read
     ].freeze

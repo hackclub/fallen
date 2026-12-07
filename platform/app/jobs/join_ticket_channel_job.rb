@@ -1,5 +1,5 @@
 # Someone whose ticket claim is approved is added to the ticket holders' channel (SLACK_TICKET_CHANNEL_ID). The bot
-# has to be in that channel to invite anyone to it.
+# has to be in that channel, and inviting to a private one needs the groups:write scope.
 class JoinTicketChannelJob < ApplicationJob
   queue_as :slack
   retry_on Slack::Web::Api::Errors::TooManyRequestsError, wait: :polynomially_longer, attempts: 5
