@@ -5,7 +5,7 @@
 # without an approved build, they promise to build and submit what they designed (`promised_build`). Either way they
 # sign by typing their email. A claim with AUTO_APPROVE_XP approved XP behind it approves itself, at the claim or once
 # a review gets them there; staff approve or reject the rest at /admin/ticket-claims. Approved, they're added to the
-# event on Attend and to the ticket holders' Slack channel.
+# event on Attend and to the ticket holders' Slack channels.
 # == Schema Information
 #
 # Table name: ticket_claims
@@ -90,7 +90,7 @@ class TicketClaim < ApplicationRecord
   end
 
   # Staff can change their mind, so a decided claim can be decided again. Approving adds them to the event on Attend
-  # (AttendParticipantJob) and the ticket holders' channel (JoinTicketChannelJob); approving again sends them again.
+  # (AttendParticipantJob) and the ticket holders' channels (JoinTicketChannelJob); approving again sends them again.
   def decide!(status, by:)
     update!(status:, decided_by: by, decided_at: Time.current)
     return unless approved?
