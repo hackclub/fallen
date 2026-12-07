@@ -126,8 +126,7 @@
       {#if isEvent}
         <p class="mt-4 rounded-2xl bg-parchment/60 px-4 py-3 text-sm">
           For the trip. Only for people who have booked their flight or are confident they'll come, and have
-          more than {wallet?.event_min_approved_xp ?? 300} approved XP. If you don't qualify, it's dropped and costs
-          nothing.
+          more than {wallet?.event_min_approved_xp ?? 300} approved XP.
         </p>
       {/if}
 
