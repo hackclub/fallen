@@ -17,13 +17,14 @@
   import PersonChip from '@/components/review/PersonChip.svelte'
   import { formatDateTime } from '@/lib/format'
   import { adminTicketClaims, adminUser } from '@/routes'
-  import type { AdminTicketClaim, Pagy } from '@/types'
+  import type { AdminTicketClaim, AdminTicketGrant, Pagy } from '@/types'
 
   // Ticket claims (TicketClaim), oldest first, to approve or reject. Who still owes XP or a build is on /admin/tickets.
   let {
     status,
     counts,
     claims,
+    grants,
     pagy,
     person_matches,
   }: {
@@ -31,6 +32,7 @@
     person_matches?: PersonMatch[]
     counts?: Record<string, number>
     claims?: AdminTicketClaim[]
+    grants?: AdminTicketGrant[]
     pagy?: Pagy
   } = $props()
 
@@ -40,10 +42,36 @@
     { value: 'pending', label: 'Waiting' },
     { value: 'approved', label: 'Approved' },
     { value: 'rejected', label: 'Rejected' },
+    { value: 'granted', label: 'Granted' },
   ]
   const tabs = $derived(
     TABS.map((t) => ({ ...t, href: adminTicketClaims.index({ query: { status: t.value } }).url })),
   )
+
+  const CLAIMED: Record<string, string> = {
+    pending: 'Claimed, waiting',
+    approved: 'Claimed',
+    rejected: 'Claim rejected',
+  }
+
+  // Everyone let qualify without the XP. They only show on the other tabs once they claim from their home page.
+  const grantColumns: ColumnDef<AdminTicketGrant>[] = [
+    {
+      id: 'person',
+      header: 'Person',
+      cell: ({ row }) =>
+        renderComponent(PersonChip, { person: row.original.person, href: adminUser(row.original.person.id) }),
+    },
+    { id: 'memo', header: 'Memo', cell: ({ row }) => row.original.memo },
+    { id: 'by', header: 'Granted by', cell: ({ row }) => row.original.granted_by ?? '' },
+    { id: 'when', header: 'Granted', cell: ({ row }) => formatDateTime(row.original.created_at) },
+    { id: 'now', header: 'XP now', cell: ({ row }) => String(row.original.xp_now) },
+    {
+      id: 'claim',
+      header: 'Claim',
+      cell: ({ row }) => (row.original.claim ? CLAIMED[row.original.claim] : 'Not claimed yet'),
+    },
+  ]
 
   const columns: ColumnDef<AdminTicketClaim>[] = $derived([
     {
@@ -113,7 +141,7 @@
 
 <GrantTicketDialog bind:open={granting} matches={person_matches} />
 
-<div class="mb-6 grid gap-4 sm:grid-cols-3">
+<div class="mb-6 grid gap-4 sm:grid-cols-4">
   {#each TABS as t (t.value)}
     <Card.Root>
       <Card.Header>
@@ -126,11 +154,20 @@
 
 <LinkTabs {tabs} active={status} class="mb-4" />
 
-<Deferred data={['claims', 'pagy']}>
-  {#snippet fallback()}
-    <DataTableSkeleton
-      headers={['Person', 'Approved XP / line then', 'Promised', 'Signed as', 'XP now', 'Claimed', '']}
-    />
-  {/snippet}
-  <DataTable {columns} data={claims ?? []} {pagy} noun="claims" />
-</Deferred>
+{#if status === 'granted'}
+  <Deferred data={['grants', 'pagy']}>
+    {#snippet fallback()}
+      <DataTableSkeleton headers={['Person', 'Memo', 'Granted by', 'Granted', 'XP now', 'Claim']} />
+    {/snippet}
+    <DataTable columns={grantColumns} data={grants ?? []} {pagy} noun="grants" />
+  </Deferred>
+{:else}
+  <Deferred data={['claims', 'pagy']}>
+    {#snippet fallback()}
+      <DataTableSkeleton
+        headers={['Person', 'Approved XP / line then', 'Promised', 'Signed as', 'XP now', 'Claimed', '']}
+      />
+    {/snippet}
+    <DataTable {columns} data={claims ?? []} {pagy} noun="claims" />
+  </Deferred>
+{/if}

@@ -60,6 +60,10 @@ class TicketClaimsTest < ActionDispatch::IntegrationTest
     grant = users(:member).reload.ticket_grant
     assert_equal [ "Helped run the workshop", users(:admin) ], [ grant.memo, grant.granted_by ]
     assert_nil users(:member).ticket_claim, "they claim it themselves"
+
+    rows = load_deferred(admin_ticket_claims_path(status: "granted"), "Admin/TicketClaims/Index", "grants")["grants"]
+    assert_equal [ [ users(:member).public_id, "Helped run the workshop", users(:admin).display_name, nil ] ],
+      rows.map { it.values_at("memo", "granted_by", "claim").unshift(it["person"]["id"]) }
   end
 
   test "members can't grant tickets" do

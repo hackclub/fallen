@@ -10,7 +10,7 @@ class Admin::TicketClaimsController < Admin::ApplicationController
       status:,
       counts: -> { counts(claims) },
       person_matches: InertiaRails.optional { person_matches(params[:person_query]) },
-      **paged_table(scoped(claims).order(:created_at, :id).includes(:user), AdminTicketClaimSerializer, :claims)
+      **table(claims)
     }
   end
 
@@ -33,7 +33,17 @@ class Admin::TicketClaimsController < Admin::ApplicationController
 
   private
 
-  def status = TicketClaim::STATUSES.include?(params[:status]) ? params[:status] : "pending"
+  # The claims in one status, or on the "granted" tab everyone let qualify (TicketGrant), newest first, claimed or not.
+  def table(claims)
+    if status == "granted"
+      grants = TicketGrant.order(created_at: :desc, id: :desc).includes(:granted_by, user: :ticket_claim)
+      paged_table(grants, AdminTicketGrantSerializer, :grants)
+    else
+      paged_table(scoped(claims).order(:created_at, :id).includes(:user), AdminTicketClaimSerializer, :claims)
+    end
+  end
+
+  def status = [ *TicketClaim::STATUSES, "granted" ].include?(params[:status]) ? params[:status] : "pending"
 
   # People matching a name, email or Slack ID, with their XP and any claim they have, for granting a ticket.
   def person_matches(query)
@@ -46,7 +56,11 @@ class Admin::TicketClaimsController < Admin::ApplicationController
     end
   end
 
-  def counts(claims) = claims.group(:status).count
+  # Claims per status, and how many were granted, in one query.
+  def counts(claims)
+    per_status = claims.group(:status).select(:status, "COUNT(*)").to_sql
+    TicketClaim.connection.select_rows("#{per_status} UNION ALL SELECT 'granted', COUNT(*) FROM ticket_grants").to_h
+  end
 
   def scoped(claims) = claims.where(status:)
 end

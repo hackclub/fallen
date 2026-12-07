@@ -220,6 +220,7 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     assert_query_budget(5) { load_deferred(admin_flight_checks_path, "Admin/FlightChecks/Index", "answers", "pagy", "counts") }
     assert_query_budget(3) { get admin_ticket_claims_path }
     assert_query_budget(6) { load_deferred(admin_ticket_claims_path, "Admin/TicketClaims/Index", "claims", "pagy", "counts") }
+    assert_query_budget(7) { load_deferred(admin_ticket_claims_path(status: "granted"), "Admin/TicketClaims/Index", "grants", "pagy", "counts") }
     assert_query_budget(3) { get admin_workshop_rsvps_path }
     assert_query_budget(5) { load_deferred(admin_workshop_rsvps_path, "Admin/WorkshopRsvps/Index", "rsvps", "pagy", "counts") }
     assert_query_budget(9) { load_deferred(admin_streaks_path, "Admin/Streaks/Index", "rows", "pagy", "weeks", "counts") }
