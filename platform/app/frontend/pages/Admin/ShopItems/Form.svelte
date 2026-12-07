@@ -8,6 +8,7 @@
   import Archive from '@lucide/svelte/icons/archive'
   import ImagePlus from '@lucide/svelte/icons/image-plus'
   import Trash2 from '@lucide/svelte/icons/trash-2'
+  import X from '@lucide/svelte/icons/x'
   import Link from '@/components/Link.svelte'
   import ItemPreview from '@/components/admin/shop/ItemPreview.svelte'
   import { CATEGORY_LABELS } from '@/components/admin/shop/shop'
@@ -43,12 +44,20 @@
     per_person_limit: item?.per_person_limit == null ? '' : String(item.per_person_limit),
     featured: item?.featured ?? false,
     internal_note: item?.internal_note ?? '',
+    options: [...(item?.options ?? [])],
     image: null as File | null,
     remove_image: false,
     restore: false,
   })
 
   let picked = $state<string | null>(null)
+  let newOption = $state('')
+
+  function addOption() {
+    const option = newOption.trim().replace(/\s+/g, ' ')
+    if (option && !form.options.includes(option)) form.options = [...form.options, option]
+    newOption = ''
+  }
   let confirmArchive = $state(false)
   let fileInput = $state<HTMLInputElement>()
 
@@ -78,7 +87,11 @@
   function submit(restore = false) {
     form.restore = restore
     const request = form.transform(({ image, remove_image, restore, ...fields }) => ({
-      item: { ...fields, ships: fields.category === 'event' ? false : fields.ships },
+      item: {
+        ...fields,
+        ships: fields.category === 'event' ? false : fields.ships,
+        options: fields.options.length ? fields.options : [''],
+      },
       ...(image ? { image } : {}),
       remove_image: remove_image ? '1' : '0',
       restore: restore ? '1' : '0',
@@ -206,6 +219,52 @@
             <Switch checked={form.ships} onCheckedChange={(value) => (form.ships = value)} />
           </label>
         {/if}
+      </Card.Content>
+    </Card.Root>
+
+    <Card.Root>
+      <Card.Header>
+        <Card.Title>Options</Card.Title>
+        <Card.Description>
+          Like dates or sizes. Buyers tick the ones they want, each costs the price, and nobody gets the same
+          one twice. None means they pick how many.
+        </Card.Description>
+      </Card.Header>
+      <Card.Content class="space-y-3">
+        {#if form.options.length}
+          <div class="flex flex-wrap gap-2">
+            {#each form.options as option (option)}
+              <Badge variant="secondary" class="gap-1 py-1 pr-1 pl-2.5 text-sm">
+                {option}
+                <button
+                  type="button"
+                  class="rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                  aria-label="Remove {option}"
+                  onclick={() => (form.options = form.options.filter((o) => o !== option))}
+                >
+                  <X class="size-3.5" />
+                </button>
+              </Badge>
+            {/each}
+          </div>
+        {/if}
+        <div class="flex max-w-sm gap-2">
+          <Input
+            bind:value={newOption}
+            maxlength={40}
+            placeholder="10/12"
+            aria-label="New option"
+            onkeydown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                addOption()
+              }
+            }}
+          />
+          <Button type="button" variant="outline" disabled={!newOption.trim()} onclick={addOption}>Add</Button
+          >
+        </div>
+        {#if error('options')}<p class="text-sm text-destructive">{error('options')}</p>{/if}
       </Card.Content>
     </Card.Root>
 

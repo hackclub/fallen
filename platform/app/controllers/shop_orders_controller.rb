@@ -18,7 +18,8 @@ class ShopOrdersController < ApplicationController
       return redirect_to shop_item_path(item), alert: "Share your address with Hack Club Auth first."
     end
 
-    ShopOrder.place!(user: current_user, item:, quantity: params[:quantity], flights: params[:flights] == true || params[:flights] == "1")
+    ShopOrder.place!(user: current_user, item:, quantity: params[:quantity], flights: params[:flights] == true || params[:flights] == "1",
+      options: Array(params[:options]))
     redirect_to shop_orders_path(placed: 1)
   rescue ShopOrder::Refused => e
     redirect_to shop_item_path(item), alert: e.message

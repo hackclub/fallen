@@ -182,6 +182,9 @@
           <span class="font-mono text-4xl font-bold tabular-nums">{order.quantity}×</span>
           <span class="min-w-0">{order.item.name}</span>
         </h1>
+        {#if order.options.length}
+          <p class="mt-2 text-lg font-medium">{order.options.join(', ')}</p>
+        {/if}
         <p class="mt-2 text-sm opacity-80">
           {order.total} XP{order.quantity > 1 ? ` (${order.unit_price} each)` : ''} · ordered {formatDateTime(
             order.created_at,

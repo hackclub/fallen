@@ -23,6 +23,8 @@ class ShopController < ApplicationController
       open: open&.public_id,
       # How many of each item they already have, for the per-person limit, by public id.
       ordered: ordered(items),
+      # Options they already have of each item with options, so the popup can't offer them again.
+      booked: booked(items),
       # Posted items need their address from Hack Club Auth; signing in again with `address` asks for it.
       address_shared: current_user&.hca_address_shared? || false
     }
@@ -33,5 +35,14 @@ class ShopController < ApplicationController
 
     counts = current_user.shop_orders.counted.group(:shop_item_id).sum(:quantity)
     items.filter_map { |item| [ item.public_id, counts[item.id] ] if counts[item.id] }.to_h
+  end
+
+  def booked(items)
+    with_options = items.select(&:options?)
+    return {} unless current_user && with_options.any?
+
+    had = current_user.shop_orders.counted.where(shop_item: with_options).pluck(:shop_item_id, :options)
+      .group_by(&:first).transform_values { |rows| rows.flat_map(&:last).uniq }
+    with_options.filter_map { |item| [ item.public_id, had[item.id] ] if had[item.id] }.to_h
   end
 end

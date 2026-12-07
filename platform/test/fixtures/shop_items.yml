@@ -9,6 +9,7 @@
 #  featured         :boolean          default(FALSE), not null
 #  internal_note    :text
 #  name             :string           not null
+#  options          :string           default([]), not null, is an Array
 #  per_person_limit :integer
 #  price            :integer          not null
 #  ships            :boolean          default(FALSE), not null

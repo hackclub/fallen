@@ -12,6 +12,7 @@ require "test_helper"
 #  category             :string           not null
 #  closed_at            :datetime
 #  flights_confirmed_at :datetime
+#  options              :string           default([]), not null, is an Array
 #  quantity             :integer          default(1), not null
 #  sent_at              :datetime
 #  staff_note           :text
@@ -86,6 +87,23 @@ class ShopOrderTest < ActiveSupport::TestCase
       assert order.flights_confirmed_at
       assert_equal(-60, ShopBalance.new(@user).balance)
     end
+  end
+
+  test "an item with options is bought by picking them, one each, never the same one twice" do
+    nights = shop_items(:sticker)
+    nights.update!(options: [ "10/12", " 14/12 ", "", "10/12" ], per_person_limit: 3)
+    assert_equal [ "10/12", "14/12" ], nights.options
+
+    assert_raises(ShopOrder::Refused, match: /Pick one/) { ShopOrder.place!(user: @user, item: nights, quantity: 1) }
+    assert_raises(ShopOrder::Refused, match: /options listed/) { ShopOrder.place!(user: @user, item: nights, quantity: 1, options: [ "11/12" ]) }
+
+    order = ShopOrder.place!(user: @user, item: nights, quantity: 9, options: [ "14/12", "10/12" ])
+    assert_equal [ "10/12", "14/12" ], order.options
+    assert_equal [ 2, 20 ], [ order.quantity, order.total ]
+    assert_raises(ShopOrder::Refused, match: /already have 14\/12/) { ShopOrder.place!(user: @user, item: nights, quantity: 1, options: [ "14/12" ]) }
+
+    order.cancel!(by: users(:admin))
+    assert_equal [ "14/12" ], ShopOrder.place!(user: @user, item: nights, quantity: 1, options: [ "14/12" ]).options
   end
 
   test "cancelling or dropping gives the stock and the XP back and tells the buyer" do

@@ -1,6 +1,6 @@
 # What the shop sells (ShopItem): the list, and one form for making or changing an item.
 class Admin::ShopItemsController < Admin::ApplicationController
-  FIELDS = %i[name description price category ships stock per_person_limit featured internal_note].freeze
+  FIELDS = %i[name description price category ships stock per_person_limit featured internal_note].freeze + [ { options: [] } ]
 
   def index
     authorize [ :admin, ShopItem ]

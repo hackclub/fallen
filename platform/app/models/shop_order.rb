@@ -3,7 +3,7 @@
 # dropped orders cost nothing and give their stock back. The price is kept as it was when bought.
 #
 # The address is copied from Hack Club Auth when a posted item is bought (ShopOrderAddressJob), so staff can send it
-# without asking again.
+# without asking again. An order for an item with options (ShopItem#options?) keeps which ones, one per unit.
 # == Schema Information
 #
 # Table name: shop_orders
@@ -16,6 +16,7 @@
 #  category             :string           not null
 #  closed_at            :datetime
 #  flights_confirmed_at :datetime
+#  options              :string           default([]), not null, is an Array
 #  quantity             :integer          default(1), not null
 #  sent_at              :datetime
 #  staff_note           :text
@@ -80,12 +81,18 @@ class ShopOrder < ApplicationRecord
 
   # Buys `quantity` of `item` for `user`, or raises Refused saying why. The item's row lock serialises stock and the
   # user's serialises their balance, so two tabs can't spend the same XP.
-  def self.place!(user:, item:, quantity:, flights: false)
+  def self.place!(user:, item:, quantity:, flights: false, options: [])
     quantity = quantity.to_i
     order = transaction do
       item.lock!
       user.lock!
       raise Refused, "This isn't in the shop any more" if item.discarded?
+      if item.options?
+        options = pick_options(user:, item:, options:)
+        quantity = options.size
+      else
+        options = []
+      end
       raise Refused, "Pick how many" unless quantity.between?(1, MAX_QUANTITY)
       raise Refused, item.sold_out? ? "Sold out" : "Only #{item.stock} left" if item.stock && item.stock < quantity
       if item.per_person_limit
@@ -97,7 +104,7 @@ class ShopOrder < ApplicationRecord
       end
 
       item.update!(stock: item.stock - quantity) if item.stock
-      create!(user:, shop_item: item, quantity:, unit_price: item.price, total: item.price * quantity, category: item.category,
+      create!(user:, shop_item: item, quantity:, options:, unit_price: item.price, total: item.price * quantity, category: item.category,
         flights_confirmed_at: (Time.current if item.event?))
     end
     ShopOrderAddressJob.perform_later(order) if item.ships?
@@ -146,6 +153,21 @@ class ShopOrder < ApplicationRecord
       true
     end
   end
+
+  # The options asked for, in the item's order, checked against the ones the user already has.
+  def self.pick_options(user:, item:, options:)
+    options = Array(options).map(&:to_s)
+    raise Refused, "Pick from the options listed" unless (options - item.options).empty?
+
+    options = item.options & options
+    raise Refused, "Pick one" if options.empty?
+
+    had = user.shop_orders.counted.where(shop_item: item).pluck(:options).flatten & options
+    raise Refused, "You already have #{had.to_sentence}" if had.any?
+
+    options
+  end
+  private_class_method :pick_options
 
   private
 

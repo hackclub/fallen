@@ -12,6 +12,7 @@
 #  featured         :boolean          default(FALSE), not null
 #  internal_note    :text
 #  name             :string           not null
+#  options          :string           default([]), not null, is an Array
 #  per_person_limit :integer
 #  price            :integer          not null
 #  ships            :boolean          default(FALSE), not null
@@ -25,8 +26,9 @@
 #
 class ShopItemSerializer < ApplicationSerializer
   typelize_from ShopItem
-  typelize id: :string, image_url: [ :string, nullable: true ], category: "'general' | 'event' | 'travel'"
-  attributes :name, :description, :price, :category, :ships, :stock, :per_person_limit, :featured
+  typelize id: :string, image_url: [ :string, nullable: true ], category: "'general' | 'event' | 'travel'",
+           options: "string[]"
+  attributes :name, :description, :price, :category, :ships, :stock, :per_person_limit, :featured, :options
   attribute(:id) { |item| item.public_id }
   attribute(:image_url) { |item| (blob = item.image.attachment&.blob) && blob_path(blob) }
 

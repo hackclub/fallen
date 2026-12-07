@@ -43,6 +43,17 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_equal [ 20 ], orders.pluck("total")
   end
 
+  test "buying an item by picking options" do
+    Flipper.enable(ShopController::FLAG)
+    sticker = shop_items(:sticker)
+    sticker.update!(options: %w[Red Blue Green])
+
+    post shop_item_orders_path(sticker), params: { quantity: 1, options: %w[Red Green] }
+    assert_redirected_to shop_orders_path(placed: 1)
+    assert_equal({ sticker.public_id => %w[Red Green] }, inertia_props(shop_path, "Shop/Index")["booked"])
+    assert_equal [ %w[Red Green] ], inertia_props(shop_orders_path, "Shop/Orders")["orders"].pluck("options")
+  end
+
   test "a refused purchase goes back to the item saying why" do
     Flipper.enable(ShopController::FLAG)
     post shop_item_orders_path(shop_items(:stipend)), params: { quantity: 2 }

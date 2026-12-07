@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_500000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -656,6 +656,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_500000) do
     t.datetime "discarded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "options", default: [], null: false, array: true
     t.index ["discarded_at"], name: "index_shop_items_on_discarded_at"
   end
 
@@ -679,6 +680,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_500000) do
     t.bigint "closed_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "options", default: [], null: false, array: true
     t.index ["cancel_requested_at"], name: "index_shop_orders_on_cancel_requested_at"
     t.index ["closed_by_id"], name: "index_shop_orders_on_closed_by_id"
     t.index ["sent_by_id"], name: "index_shop_orders_on_sent_by_id"

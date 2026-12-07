@@ -110,7 +110,8 @@
                   </Link>
                   <div class="min-w-0 flex-1">
                     <p class="truncate font-montserrat font-semibold text-white">
-                      {order.quantity > 1 ? `${order.quantity}× ` : ''}{order.item.name}
+                      {order.quantity > 1 && !order.options.length ? `${order.quantity}× ` : ''}{order.item
+                        .name}{order.options.length ? ` (${order.options.join(', ')})` : ''}
                     </p>
                     <p class="text-sm text-sky-ice/60">
                       {order.total} XP · {formatDate(order.sent_at ?? order.closed_at ?? order.created_at)}

@@ -7,11 +7,13 @@
   import type { ShopItem } from '@/types'
 
   // One item as a till receipt, in the shop's popup: how many, what it costs against their balance, and a hold
-  // button to order once nothing is in the way. `ordered` is how many they already have.
+  // button to order once nothing is in the way. `ordered` is how many they already have. An item with options
+  // (which nights, which size) is bought by ticking them instead, one each; `booked` are the ones they already have.
   let {
     item,
     wallet,
     ordered,
+    booked,
     addressShared,
     titleId,
     onClose,
@@ -19,6 +21,7 @@
     item: ShopItem
     wallet: Wallet | null
     ordered: number
+    booked: string[]
     addressShared: boolean
     titleId: string
     onClose: () => void
@@ -40,15 +43,22 @@
     ),
   )
 
-  let quantity = $state(1)
+  const hasOptions = $derived(item.options.length > 0)
+  let picked = $state<string[]>([])
+  let counted = $state(1)
+  const quantity = $derived(hasOptions ? picked.length : counted)
   let flights = $state(false)
   let sending = $state(false)
   // Bumped after a refused order so the hold button can be held again.
   let attempt = $state(0)
 
   $effect(() => {
-    if (quantity > most) quantity = Math.max(1, most)
+    if (counted > most) counted = Math.max(1, most)
   })
+
+  function toggle(option: string) {
+    picked = picked.includes(option) ? picked.filter((o) => o !== option) : [...picked, option]
+  }
 
   const total = $derived(item.price * quantity)
   const left = $derived(wallet ? wallet.balance - total : 0)
@@ -58,6 +68,8 @@
     if (!wallet) return { label: 'Sign in to buy', href: signIn().url }
     if (item.stock === 0) return { label: 'Sold out' }
     if (most === 0) return { label: `You have the most you can get (${item.per_person_limit})` }
+    if (hasOptions && quantity === 0) return { label: 'Pick one' }
+    if (quantity > most) return { label: `You can pick ${most} more` }
     const why = refusal(item, wallet, quantity, flights)
     if (why) return { label: why }
     if (item.ships && !addressShared) return { label: 'Share your address', href: addressUrl }
@@ -68,7 +80,7 @@
     sending = true
     router.post(
       shopItemOrders(item.id),
-      { quantity, flights },
+      { quantity, flights, options: picked },
       {
         onFinish: () => {
           sending = false
@@ -94,12 +106,7 @@
         <ItemImage {item} eager class="h-full max-w-[75%]" />
       </div>
 
-      <p
-        class="mt-4 text-center font-montserrat text-[11px] font-semibold tracking-[0.3em] text-ink-soft uppercase"
-      >
-        Fallen shop
-      </p>
-      <h2 id={titleId} class="mt-1 text-center font-display text-3xl">{item.name}</h2>
+      <h2 id={titleId} class="mt-4 text-center font-display text-3xl">{item.name}</h2>
       {#if item.description}
         <p class="mt-2 text-center whitespace-pre-line text-ink-soft">{item.description}</p>
       {/if}
@@ -126,28 +133,55 @@
 
       <hr class="my-6 border-t-2 border-dashed border-paper-edge" />
 
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="game-btn game-btn-white size-10 min-h-0 rounded-full p-0 text-xl"
-            aria-label="One fewer"
-            disabled={quantity <= 1}
-            onclick={() => quantity--}>−</button
-          >
-          <span class="w-8 text-center font-display text-2xl tabular-nums" aria-live="polite">{quantity}</span
-          >
-          <button
-            type="button"
-            class="game-btn game-btn-white size-10 min-h-0 rounded-full p-0 text-xl"
-            aria-label="One more"
-            disabled={quantity >= most}
-            onclick={() => quantity++}>+</button
-          >
-          <span class="ml-2 text-sm text-ink-soft tabular-nums">× {item.price} XP</span>
+      {#if hasOptions}
+        <div class="flex flex-wrap justify-center gap-2" role="group" aria-label="Options">
+          {#each item.options as option (option)}
+            {@const have = booked.includes(option)}
+            <button
+              type="button"
+              aria-pressed={have || picked.includes(option)}
+              disabled={have}
+              class={[
+                'game-btn min-h-0 rounded-full px-4 py-2 text-base',
+                have || picked.includes(option) ? 'game-btn-blue' : 'game-btn-white',
+              ]}
+              onclick={() => toggle(option)}
+            >
+              {option}{have ? ' ✓' : ''}
+            </button>
+          {/each}
         </div>
-        <span class="font-display text-2xl tabular-nums">{total} XP</span>
-      </div>
+        <div class="mt-4 flex items-center justify-between gap-4">
+          <span class="text-sm text-ink-soft tabular-nums">
+            {quantity} × {item.price} XP
+          </span>
+          <span class="font-display text-2xl tabular-nums">{total} XP</span>
+        </div>
+      {:else}
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="game-btn game-btn-white size-10 min-h-0 rounded-full p-0 text-xl"
+              aria-label="One fewer"
+              disabled={counted <= 1}
+              onclick={() => counted--}>−</button
+            >
+            <span class="w-8 text-center font-display text-2xl tabular-nums" aria-live="polite"
+              >{counted}</span
+            >
+            <button
+              type="button"
+              class="game-btn game-btn-white size-10 min-h-0 rounded-full p-0 text-xl"
+              aria-label="One more"
+              disabled={counted >= most}
+              onclick={() => counted++}>+</button
+            >
+            <span class="ml-2 text-sm text-ink-soft tabular-nums">× {item.price} XP</span>
+          </div>
+          <span class="font-display text-2xl tabular-nums">{total} XP</span>
+        </div>
+      {/if}
 
       {#if wallet}
         <hr class="my-6 border-t-2 border-dashed border-paper-edge" />

@@ -224,6 +224,9 @@
               <span class="font-mono text-2xl font-bold tabular-nums">{order.quantity}×</span>
               <span class="truncate font-medium group-hover:underline">{order.item.name}</span>
             </p>
+            {#if order.options.length}
+              <p class="mt-1 truncate text-sm font-medium">{order.options.join(', ')}</p>
+            {/if}
             <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
               <span class="font-mono tabular-nums opacity-80">{order.total} XP</span>
               <span class="opacity-60">· {formatDate(order.created_at)}</span>

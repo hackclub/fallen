@@ -26,6 +26,11 @@ class AdminShopTest < ActionDispatch::IntegrationTest
     patch admin_shop_item_path(mug), params: { item: { price: 35, per_person_limit: "1" } }
     assert_equal [ 35, 1 ], mug.reload.values_at(:price, :per_person_limit)
 
+    patch admin_shop_item_path(mug), params: { item: { options: [ "S", "M" ] } }
+    assert_equal %w[S M], mug.reload.options
+    patch admin_shop_item_path(mug), params: { item: { options: [ "" ] } }
+    assert_equal [], mug.reload.options
+
     patch admin_shop_item_path(mug), params: { item: { price: 0 } }
     assert_redirected_to edit_admin_shop_item_path(mug)
     assert_equal 35, mug.reload.price

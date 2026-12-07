@@ -13,6 +13,7 @@
 #  category             :string           not null
 #  closed_at            :datetime
 #  flights_confirmed_at :datetime
+#  options              :string           default([]), not null, is an Array
 #  quantity             :integer          default(1), not null
 #  sent_at              :datetime
 #  staff_note           :text
@@ -45,8 +46,8 @@
 class ShopOrderSerializer < ApplicationSerializer
   typelize_from ShopOrder
   typelize id: :string, status: "'pending' | 'sent' | 'cancelled' | 'dropped'", item: "ShopItem", category: "'general' | 'event' | 'travel'",
-           cancel_requested: :boolean
-  attributes :quantity, :unit_price, :total, :category, :created_at, :sent_at, :closed_at, :staff_note
+           cancel_requested: :boolean, options: "string[]"
+  attributes :quantity, :unit_price, :total, :category, :created_at, :sent_at, :closed_at, :staff_note, :options
   attribute(:id) { |order| order.public_id }
   attribute(:status, &:status)
   attribute(:cancel_requested, &:cancel_requested?)

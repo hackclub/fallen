@@ -23,6 +23,7 @@
     wallet,
     open,
     ordered,
+    booked,
     address_shared,
   }: {
     items: ShopItem[]
@@ -30,6 +31,8 @@
     // The item whose popup is open (/shop/items/:id), and how many of each they already have, by id.
     open: string | null
     ordered: Record<string, number>
+    // Options they already have of each item with options, by id.
+    booked: Record<string, string[]>
     address_shared: boolean
   } = $props()
 
@@ -301,6 +304,7 @@
           item={opened}
           {wallet}
           ordered={ordered[opened.id] ?? 0}
+          booked={booked[opened.id] ?? []}
           addressShared={address_shared}
           titleId="shop-item-title"
           onClose={close}

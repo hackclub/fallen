@@ -1,6 +1,9 @@
 # Something in the shop (ShopOrder). Prices are in XP, which past ShopBalance::QUALIFYING_XP is the person's
 # balance. Event items (a hotel night) are for the trip: they can be bought before the balance exists, by people who
 # have bought flights (ShopBalance#refusal). Travel items are the travel stipend itself.
+#
+# An item with `options` (which nights, which size) is bought by ticking them: each one ticked is one of the item,
+# and nobody gets the same option twice.
 # == Schema Information
 #
 # Table name: shop_items
@@ -12,6 +15,7 @@
 #  featured         :boolean          default(FALSE), not null
 #  internal_note    :text
 #  name             :string           not null
+#  options          :string           default([]), not null, is an Array
 #  per_person_limit :integer
 #  price            :integer          not null
 #  ships            :boolean          default(FALSE), not null
@@ -32,6 +36,7 @@ class ShopItem < ApplicationRecord
 
   CATEGORIES = %w[general event travel].freeze
   IMAGE_TYPES = %w[image/png image/jpeg image/webp image/gif].freeze
+  MAX_OPTIONS = 20
 
   has_one_attached :image
   has_many :orders, class_name: "ShopOrder", dependent: :restrict_with_error
@@ -43,13 +48,22 @@ class ShopItem < ApplicationRecord
   validates :category, inclusion: { in: CATEGORIES }
   validates :stock, :per_person_limit, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   validate :image_is_an_image
+  validates :options, length: { maximum: MAX_OPTIONS, message: "can have at most #{MAX_OPTIONS}" }
+  validate :options_are_short
+
+  normalizes :options, with: ->(options) { Array(options).map { it.to_s.squish }.compact_blank.uniq }
 
   scope :cheapest_first, -> { order(:price, :id) }
 
   CATEGORIES.each { |category| define_method(:"#{category}?") { self.category == category } }
   def sold_out? = stock&.zero? || false
+  def options? = options.any?
 
   private
+
+  def options_are_short
+    errors.add(:options, "must each be under 40 characters") if options.any? { it.length > 40 }
+  end
 
   def image_is_an_image
     return unless image.attached?

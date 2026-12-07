@@ -15,7 +15,11 @@ class ShopOrderNotifyJob < ApplicationJob
   private
 
   def message(order, event)
-    item = "#{order.quantity > 1 ? "#{order.quantity}x " : ""}*#{order.shop_item.name}*"
+    item = if order.options.any?
+      "*#{order.shop_item.name}* (#{order.options.join(", ")})"
+    else
+      "#{order.quantity > 1 ? "#{order.quantity}x " : ""}*#{order.shop_item.name}*"
+    end
     link = Rails.application.routes.url_helpers.shop_orders_url(host: ENV.fetch("APP_URL", "http://localhost:3000"))
     case event
     when "sent" then "Your #{item} from the Fallen shop is on its way!#{"\n> #{order.staff_note}" if order.staff_note.present?}\n<#{link}|Your orders>"
