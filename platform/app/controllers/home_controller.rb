@@ -10,7 +10,7 @@ class HomeController < ApplicationController
   # Nothing deferred: these are a dozen indexed queries over one person's own rows, about 15ms together, and a
   # deferred prop costs the browser another round trip to the server, 100-300ms for most people.
   def index
-    render inertia: "Home/Index", props: { projects: projects, invites: pending_invites, stats: stats, xp: xp, goal: goal, activity: activity, reminder: reminder, huddle: huddle, boost: FlashBoost.props(current_user), ticket: ticket, flight_check: flight_check }
+    render inertia: "Home/Index", props: { projects: projects, invites: pending_invites, stats: stats, xp: xp, goal: goal, activity: activity, reminder: reminder, huddle: huddle, boost: FlashBoost.props(current_user), ticket: -> { ticket }, flight_check: flight_check }
   end
 
   private
@@ -63,6 +63,8 @@ class HomeController < ApplicationController
   def ticket
     return unless current_user.pet && Flipper.enabled?(TicketLine::FLAG, current_user)
 
+    # The bar reloads this when they come back from verifying, so their status is asked for again first.
+    RefreshVerificationJob.ask_for(current_user) if current_user.needs_verification? && current_user.ticket_claim.nil?
     TicketLine.new(current_user).as_json.merge(
       claim: current_user.ticket_claim&.as_json, built: TicketClaim.built?(current_user), qualify_by: FlightCheck::QUALIFY_BY.iso8601, verify_url: (HCA.verification_url if current_user.needs_verification?)
     )

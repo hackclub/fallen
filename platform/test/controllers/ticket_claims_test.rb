@@ -22,6 +22,20 @@ class TicketClaimsTest < ActionDispatch::IntegrationTest
     assert_nil users(:member).reload.ticket_claim
   end
 
+  test "an unverified identity claims nothing, and the dashboard asks Hack Club Auth again" do
+    users(:member).update!(verification_status: "needs_submission", hca_scopes: "openid address")
+    with_env("HCA_CLIENT_ID" => "id", "HCA_CLIENT_SECRET" => "secret") do
+      assert_enqueued_with(job: RefreshVerificationJob, args: [ users(:member) ]) do
+        post ticket_claim_path, params: { signature: users(:member).email }
+      end
+      assert_nil users(:member).reload.ticket_claim
+
+      assert_enqueued_with(job: RefreshVerificationJob, args: [ users(:member) ]) do
+        assert inertia_props(home_path, "Home/Index")["ticket"]["verify_url"]
+      end
+    end
+  end
+
   test "nothing without the flag" do
     Flipper.disable(TicketLine::FLAG)
     post ticket_claim_path, params: { signature: users(:member).email }

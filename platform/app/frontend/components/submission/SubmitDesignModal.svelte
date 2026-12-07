@@ -19,6 +19,7 @@
     type Check,
     type SubmitVerification,
   } from '@/lib/submission'
+  import { recheckVerification } from '@/lib/verification'
   import type { Project, RepoSnapshot } from '@/types'
 
   // Sending a project for review, one step at a time: how far along it is and whether it needs funding, its
@@ -45,7 +46,8 @@
     // comes back here with the popup open; the draft below waits in the browser.
     needsAddress: boolean
     // Who on the team hasn't verified with Hack Club Auth yet (Project#unverified_teammates). `you` is where to do it
-    // and whether what they sent is still being checked; coming back signs them in again, which picks up the status.
+    // and whether what they sent is still being checked; "Check again" signs them in again, which picks up their
+    // status there and then. Teammates are asked about in the background (RefreshVerificationJob).
     verification: SubmitVerification | null
     onClose: () => void
   } = $props()
@@ -56,6 +58,24 @@
   const shareAddressUrl = $derived(
     signIn({ query: { address: 1, return_to: `${projectRoute(project.id).url}#submit` } }).url,
   )
+
+  const checkAgainUrl = $derived(
+    signIn({ query: { return_to: `${projectRoute(project.id).url}#submit` } }).url,
+  )
+
+  let checking = $state(false)
+  async function checkTeam(reloadFirst = true) {
+    checking = true
+    try {
+      await recheckVerification(['submit_verification'], { reloadFirst })
+    } finally {
+      checking = false
+    }
+  }
+
+  // The page load that opened this asked Hack Club Auth again; pick up the answer once it's in.
+  // svelte-ignore state_referenced_locally
+  if (verification) checkTeam(false)
 
   const STEPS = [
     { key: 'ready', title: 'Ready to submit?' },
@@ -215,10 +235,13 @@
         </p>
       {/if}
       <div class="mt-6 flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
-        <ModalButton kind="cancel" onclick={onClose}>Not yet</ModalButton>
-        <ModalButton kind="confirm" href={you.url}
-          >{you.pending ? 'Check again' : 'Verify identity'}</ModalButton
-        >
+        {#if you.pending}
+          <ModalButton kind="cancel" onclick={onClose}>Not yet</ModalButton>
+          <ModalButton kind="confirm" href={checkAgainUrl}>Check again</ModalButton>
+        {:else}
+          <ModalButton kind="cancel" href={checkAgainUrl}>I've verified</ModalButton>
+          <ModalButton kind="confirm" href={you.url}>Verify identity</ModalButton>
+        {/if}
       </div>
     </div>
   </Modal>
@@ -240,8 +263,8 @@
       </ul>
       <div class="mt-6 flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
         <ModalButton kind="cancel" onclick={onClose}>Close</ModalButton>
-        <ModalButton kind="confirm" onclick={() => router.reload({ only: ['submit_verification'] })}
-          >Check again</ModalButton
+        <ModalButton kind="confirm" disabled={checking} onclick={() => checkTeam()}
+          >{checking ? 'Checking…' : 'Check again'}</ModalButton
         >
       </div>
     </div>

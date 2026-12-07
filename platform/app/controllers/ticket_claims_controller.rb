@@ -10,6 +10,7 @@ class TicketClaimsController < ApplicationController
     TicketClaim.claim!(current_user, signature: params[:signature])
     redirect_to home_path, notice: "Ticket claimed! Staff will confirm it soon."
   rescue TicketClaim::Refused => e
+    RefreshVerificationJob.ask_for(current_user) if current_user.needs_verification? # So the bar catches up once they have
     redirect_to home_path, inertia: { errors: { signature: e.message } }
   end
 end

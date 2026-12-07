@@ -29,6 +29,7 @@
   // Once they reach it, the button to claim their ticket (ClaimTicketModal), then where their claim stands.
   import ClaimTicketModal from '@/components/ClaimTicketModal.svelte'
   import { formatCount } from '@/lib/format'
+  import { recheckVerification } from '@/lib/verification'
 
   let {
     ticket,
@@ -36,6 +37,18 @@
     deadline,
     daysLeft,
   }: { ticket: Ticket; lastWeek: number; deadline: string; daysLeft: number } = $props()
+
+  // Verifying happens in another tab; coming back to this one asks Hack Club Auth again (HomeController#ticket).
+  let rechecking = false
+  async function backFromVerifying() {
+    if (document.visibilityState !== 'visible' || !ticket.verify_url || rechecking) return
+    rechecking = true
+    try {
+      await recheckVerification(['ticket'])
+    } finally {
+      rechecking = false
+    }
+  }
 
   const deadlineDay = $derived(
     new Intl.DateTimeFormat(undefined, {
@@ -193,6 +206,8 @@
     </div>
   </div>
 </section>
+
+<svelte:document onvisibilitychange={backFromVerifying} />
 
 {#if claiming}
   <ClaimTicketModal

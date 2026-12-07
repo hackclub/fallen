@@ -12,8 +12,8 @@ class SubmissionsController < ApplicationController
     authorize Submission.new(project:)
     raise Pundit::NotAuthorizedError unless Flipper.enabled?(FLAG, current_user)
     if (waiting = project.unverified_teammates).any?
-      alert = waiting.include?(current_user) ? "Verify your identity with Hack Club Auth first." : "#{waiting.map(&:display_name).to_sentence} still #{waiting.one? ? "needs" : "need"} to verify with Hack Club Auth."
-      return redirect_to project_path(project), alert:
+      waiting.each { RefreshVerificationJob.ask_for(it) } # What we have may be from before they verified
+      return redirect_to project_path(project), alert: unverified_alert(waiting)
     end
     return redirect_to project_path(project), alert: "Share your address with Hack Club Auth first." if current_user.needs_hca_address?
 
@@ -34,5 +34,15 @@ class SubmissionsController < ApplicationController
     authorize submission
     submission.withdraw!
     redirect_to project_path(submission.project), notice: "Unsubmitted. Submit it again when it's ready."
+  end
+
+  private
+
+  def unverified_alert(waiting)
+    if waiting.include?(current_user)
+      current_user.verification_pending? ? "Hack Club Auth is still checking your ID." : "Verify your identity with Hack Club Auth first."
+    else
+      "#{waiting.map(&:display_name).to_sentence} still #{waiting.one? ? "needs" : "need"} to verify with Hack Club Auth."
+    end
   end
 end

@@ -5,7 +5,6 @@ class ProjectsController < ApplicationController
   include TeamProps
 
   JOURNALS_PER_PAGE = 20
-  VERIFICATION_REFRESH_EVERY = 5.minutes
   JOURNAL_REVIEWS_SHOWN = 5
 
   before_action :set_project, only: %i[show edit update destroy]
@@ -111,14 +110,13 @@ class ProjectsController < ApplicationController
   private
 
   # Who on the team still has to verify, with the link to Hack Club Auth's verification page. Everyone's status,
-  # yours too, is asked for again in the background, at most every few minutes.
+  # yours too, is asked for again in the background (RefreshVerificationJob.ask_for); the popup reloads this prop
+  # once that has had time to finish.
   def verification_props(project)
     waiting = project.unverified_teammates
     return if waiting.empty?
 
-    waiting.each do |teammate|
-      RefreshVerificationJob.perform_later(teammate) if Rails.cache.write("verification_refresh:#{teammate.id}", true, expires_in: VERIFICATION_REFRESH_EVERY, unless_exist: true)
-    end
+    waiting.each { RefreshVerificationJob.ask_for(it) }
     {
       you: ({ pending: current_user.verification_pending?, url: HCA.verification_url } if waiting.include?(current_user)),
       teammates: (waiting - [ current_user ]).map { { name: it.display_name, pending: it.verification_pending? } }

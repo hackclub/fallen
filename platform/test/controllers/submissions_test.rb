@@ -75,12 +75,16 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
       refute verification["you"]["pending"]
       assert_equal "https://hca.dinosaurbbq.org/verifications/status", verification["you"]["url"]
       assert_no_difference("Submission.count") do
-        post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
+        assert_enqueued_with(job: RefreshVerificationJob, args: [ users(:member) ]) do
+          post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
+        end
       end
       assert_equal "Verify your identity with Hack Club Auth first.", flash[:alert]
 
       users(:member).update!(verification_status: "pending")
       assert inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]["you"]["pending"]
+      post project_submissions_path(projects(:station)), params: params_for(read_snapshot(projects(:station)), upload)
+      assert_equal "Hack Club Auth is still checking your ID.", flash[:alert]
 
       users(:member).update!(verification_status: "verified")
       assert_nil inertia_props(project_path(projects(:station)), "Projects/Show")["submit_verification"]
