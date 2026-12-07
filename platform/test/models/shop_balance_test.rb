@@ -88,6 +88,15 @@ class ShopBalanceTest < ActiveSupport::TestCase
     end
   end
 
+  test "qualifying for the trip unlocks event items without the approved XP" do
+    assert_not ShopBalance.new(@user).event_unlocked?
+
+    TicketGrant.create!(user: @user, granted_by: users(:admin), memo: "Organiser")
+    balance = ShopBalance.new(@user)
+    assert balance.event_unlocked?
+    assert_nil balance.refusal(shop_items(:hotel), flights: true)
+  end
+
   private
 
   def give(user, amount, at: Time.current)

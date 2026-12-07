@@ -8,7 +8,7 @@
 # at 1080.
 #
 # Only event items may take it below zero, and only for people with more than EVENT_MIN_APPROVED_XP approved XP (XP
-# from journals an approved design or build covered, after any cut) who say they've booked their flight or are confident they'll come.
+# from journals an approved design or build covered, after any cut) or who qualified (TicketLine), who say they've booked their flight or are confident they'll come.
 class ShopBalance
   QUALIFYING_XP = Evolution::STAGE_XP.last
   EVENT_MIN_APPROVED_XP = 300
@@ -22,7 +22,7 @@ class ShopBalance
   def xp = user.xp
   def to_go = [ QUALIFYING_XP - xp, 0 ].max
   def balance = xp - waiting_xp - QUALIFYING_XP - spent - funding
-  def waiting_xp = journal_xp.last
+  def waiting_xp = journal_xp.second
   def spent = @spent ||= user.shop_orders.counted.sum(:total)
 
   # Funding is in dollars and XP past qualifying is $1 each, so a part of a dollar counts as a whole one.
@@ -45,7 +45,8 @@ class ShopBalance
 
   def approved_xp = journal_xp.first
 
-  def event_unlocked? = approved_xp > EVENT_MIN_APPROVED_XP
+  # Past EVENT_MIN_APPROVED_XP, or qualified for the trip some other way (TicketLine, which a staff grant counts for).
+  def event_unlocked? = approved_xp > EVENT_MIN_APPROVED_XP || journal_xp.third == true
 
   # Why they can't buy `quantity` of `item` now, in words for the button, or nil if they can. Stock and the
   # per-person limit are ShopOrder.place!'s.
@@ -62,17 +63,20 @@ class ShopBalance
 
   private
 
-  # Their journal XP as [approved, waiting]: approved is what an approved design or build covered (after any cut),
-  # waiting is the rest.
+  # Their journal XP as [approved, waiting, qualified]: approved is what an approved design or build covered (after any
+  # cut), waiting is the rest, and qualified is TicketLine#qualified? (TicketStandings' copy), in the same query.
   def journal_xp
-    @journal_xp ||= XpEntry.kept.where(user:, kind: "journal")
+    return @journal_xp if @journal_xp
+
+    standing = TicketStandings.people(User.where(id: user.id)).reselect("users.standing").to_sql
+    @journal_xp = XpEntry.kept.where(user:, kind: "journal")
       .joins("LEFT JOIN journals ON journals.id = xp_entries.source_id AND xp_entries.source_type = 'Journal' AND journals.discarded_at IS NULL")
-      .pick(Arel.sql(<<~SQL.squish), Arel.sql("COALESCE(SUM(xp_entries.amount), 0)"))
+      .pick(Arel.sql(<<~SQL.squish), Arel.sql("COALESCE(SUM(xp_entries.amount), 0)"), Arel.sql("COALESCE((#{standing}) = 'qualified', false)"))
         COALESCE(SUM(xp_entries.amount) FILTER (WHERE journals.created_at <= (
           SELECT MAX(COALESCE(submissions.journals_until, submissions.created_at)) FROM submissions
           WHERE submissions.project_id = journals.project_id AND submissions.status = 'approved'
         )), 0)
       SQL
-      .then { |approved, all| [ approved, all - approved ] }
+      .then { |approved, all, qualified| [ approved, all - approved, qualified ] }
   end
 end
