@@ -98,9 +98,9 @@ class TicketClaimTest < ActiveSupport::TestCase
   test "staff decide, and can change their mind" do
     reach(ShopBalance::QUALIFYING_XP)
     claim = TicketClaim.claim!(@user, signature: @user.email)
-    claim.decide!("approved", by: users(:admin))
+    assert_enqueued_with(job: JoinTicketChannelJob, args: [ @user ]) { claim.decide!("approved", by: users(:admin)) }
     assert_equal [ "approved", users(:admin) ], [ claim.status, claim.decided_by ]
-    claim.decide!("rejected", by: users(:admin))
+    assert_no_enqueued_jobs(only: JoinTicketChannelJob) { claim.decide!("rejected", by: users(:admin)) }
     assert_equal "rejected", claim.reload.status
   end
 
