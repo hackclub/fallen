@@ -31,6 +31,10 @@ module CopyCheck
       # Another team sending the same repository is a match too, with no other repository to compare.
       result = result.merge("status" => "match", "reason" => "same_repo") if others.any? && result["status"] != "match"
     end
+    # The check can take minutes, and the submission may have been saved meanwhile.
+    submission.reload
+    return unless submission.copy_check.blank? || submission.copy_check["status"] == "pending"
+
     submission.update!(copy_check: result)
   end
 

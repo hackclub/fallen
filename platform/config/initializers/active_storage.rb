@@ -17,3 +17,9 @@ end
 Rails.application.config.to_prepare do
   ActiveStorage::Attachment.prepend(AnalyzeJournalImagesTogether) unless ActiveStorage::Attachment < AnalyzeJournalImagesTogether
 end
+
+# Analyzing a blob touches the record it's attached to. A Submission's screenshots are analyzed side by side, and
+# Submission has a lock_version, so all but the first touch fail and that blob's metadata is rolled back.
+Rails.application.config.to_prepare do
+  ActiveStorage::AnalyzeJob.retry_on ActiveRecord::StaleObjectError, wait: :polynomially_longer, attempts: 5
+end

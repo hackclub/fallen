@@ -93,4 +93,15 @@ class CopyCheckTest < ActiveSupport::TestCase
       assert_enqueued_jobs(1, only: CopyCheckJob) { CopyCheckSweepJob.perform_now }
     end
   end
+
+  test "a submission saved while the check runs still gets the result" do
+    checker = fake_copy_checker(CLEAR)
+    stale = Submission.find(@submission.id)
+    checker.define_singleton_method(:check) do |_url, attempts:|
+      Submission.find(stale.id).touch
+      CLEAR.merge("attempts" => attempts + 1)
+    end
+    with_copy_checker(checker) { CopyCheck.run(stale) }
+    assert_equal "clear", @submission.reload.copy_check["status"]
+  end
 end

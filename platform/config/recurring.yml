@@ -10,7 +10,8 @@ production:
     schedule: every hour at minute 42
 
   clear_active_insights:
-    command: "[ActiveInsights::Request, ActiveInsights::Job].each { it.where(started_at: ...30.days.ago).delete_all }"
+    class: ClearOldInsightsJob
+    queue: background
     schedule: every day at 4:17am
 
   # Hourly for the rest of Monday, so a worker restarting at noon doesn't skip the week; settling is once per week.
