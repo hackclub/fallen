@@ -86,6 +86,14 @@ class FlightCheckTest < ActiveSupport::TestCase
     assert_equal [ newer, older ], Submission.queue_for(users(:admin)).to_a
   end
 
+  test "designs from someone whose travel is booked come before bumped ones" do
+    bumped = Submission.create!(project: projects(:admins), user: users(:admin), repo_url: "https://github.com/example/older", created_at: 1.day.ago, bumped_at: Time.current)
+    booked = waiting_design
+    assert_equal [ bumped, booked ], Submission.queue_for(users(:admin)).to_a
+    FlightCheckAnswer.create!(user: @member, answer: "booked", design: "waiting", xp: 650)
+    assert_equal [ booked, bumped ], Submission.queue_for(users(:admin)).to_a
+  end
+
   private
 
   def design = FlightCheck.new(@member).design

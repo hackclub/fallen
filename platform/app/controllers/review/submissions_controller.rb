@@ -3,6 +3,8 @@ class Review::SubmissionsController < Review::ApplicationController
   include PagedTable
 
   TABS = %w[queue sign_off mine decided flagged].freeze
+  # A row whose project was sent back before.
+  RESUBMITTED_SQL = Arel.sql("EXISTS (SELECT 1 FROM submissions returned WHERE returned.project_id = submissions.project_id AND returned.status = 'returned')")
 
   def index
     tab = TABS.include?(params[:tab]) ? params[:tab] : "queue"
@@ -18,7 +20,7 @@ class Review::SubmissionsController < Review::ApplicationController
       matches: (-> { search_matches(scope, tab, query) } if query.present?),
       counts: -> { queue_counts(scope) },
       **paged_table(rows.includes(:project, :user, :reviewer, :claimed_by, :proposed_by, :sent_back_by, :sent_back_to), ReviewQueueRowSerializer, :submissions) do |records|
-        { resubmitted: Submission.where(project_id: records.map(&:project_id), status: "returned").distinct.pluck(:project_id).to_set }
+        row_flags(records)
       end
     }
   end
@@ -143,6 +145,13 @@ class Review::SubmissionsController < Review::ApplicationController
   # The Queue tab: what the reviewer can be given next (Submission.queue_for). Admins see the whole queue, decisions sent
   # back to someone else included, with theirs still first.
   def queue_list(scope) = true_user.admin? ? scope.queued.in_queue_order_for(true_user) : scope.queue_for(true_user)
+
+  # Which rows on the page are resubmissions (RESUBMITTED_SQL) and which are from someone whose
+  # travel is booked (FlightCheck::BOOKED_SQL), in one query.
+  def row_flags(records)
+    flags = Submission.where(id: records.map(&:id)).pluck(:id, RESUBMITTED_SQL, Arel.sql(FlightCheck::BOOKED_SQL))
+    { resubmitted: flags.select { it[1] }.to_set { it[0] }, booked: flags.select { it[2] }.to_set { it[0] } }
+  end
 
   def tab_rows(scope, tab)
     case tab

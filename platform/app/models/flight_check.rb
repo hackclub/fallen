@@ -13,6 +13,12 @@ class FlightCheck
   DESIGNS = %w[approved waiting bumped returned rejected none].freeze
   # What the pet promises for a design sent in now.
   REVIEW_HOURS = 30
+  # A submission whose project someone said their travel is booked for: they journaled on it or sent it. Reviewed first
+  # (Submission.in_queue_order_for), so the people already flying get their answer before the deadline.
+  BOOKED_SQL = <<~SQL.squish
+    EXISTS (SELECT 1 FROM flight_check_answers WHERE flight_check_answers.answer = 'booked' AND (flight_check_answers.user_id = submissions.user_id
+      OR flight_check_answers.user_id IN (SELECT journals.user_id FROM journals WHERE journals.project_id = submissions.project_id AND journals.discarded_at IS NULL)))
+  SQL
   # Close enough to Evolution::ON_TRACK_XP to be asked.
   MIN_XP = 650
   # Coming takes their TicketLine and an approved design by the deadline (DailyGoal::DEADLINE); the final stage's XP,

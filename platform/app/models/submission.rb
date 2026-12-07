@@ -164,15 +164,16 @@ class Submission < ApplicationRecord
   scope :awaiting_sign_off, -> { pending.where.not(proposed_at: nil) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   scope :matching, ->(query) { SubmissionSearch.apply(self, query) }
-  # The queue as one reviewer sees it: what was sent back to them first, then bumped ones (FlightCheck), then the one
-  # waiting longest. What was sent back to someone else stays theirs and isn't in it, unless they can no longer review
+  # The queue as one reviewer sees it: what was sent back to them first, then ones from someone who told the flight check
+  # their travel is booked (FlightCheck::BOOKED_SQL), then bumped ones, then the one waiting longest. What was sent back to someone else stays theirs and isn't in it, unless they can no longer review
   # it (SENT_BACK_REVIEWER_CAN_TAKE), so it never sits out of everyone's reach.
   scope :queue_for, ->(reviewer) {
     queued.where("submissions.sent_back_to_id IS NULL OR submissions.sent_back_to_id = ? OR NOT EXISTS (#{SENT_BACK_REVIEWER_CAN_TAKE})", reviewer.id)
       .in_queue_order_for(reviewer)
   }
   scope :in_queue_order_for, ->(reviewer) {
-    order(Arel.sql(sanitize_sql_array([ "submissions.sent_back_to_id = ? DESC NULLS LAST", reviewer.id ]))).order(Arel.sql("submissions.bumped_at IS NULL")).order(:created_at, :id)
+    order(Arel.sql(sanitize_sql_array([ "submissions.sent_back_to_id = ? DESC NULLS LAST", reviewer.id ])))
+      .order(Arel.sql("#{FlightCheck::BOOKED_SQL} DESC")).order(Arel.sql("submissions.bumped_at IS NULL")).order(:created_at, :id)
   }
 
   STATUSES.each { |status| define_method(:"#{status}?") { self.status == status } }

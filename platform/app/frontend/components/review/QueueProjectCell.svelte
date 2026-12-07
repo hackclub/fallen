@@ -15,6 +15,13 @@
       <BellRing class="size-3.5" aria-label="Bumped" />
     </span>
   {/if}
+  {#if row.booked}
+    <span
+      title="Someone on this project told the flight check their travel to China is booked"
+      class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+      >Booked</span
+    >
+  {/if}
   {#if row.resubmission}
     <span
       class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-300"
