@@ -135,7 +135,7 @@
           For the trip
         </h2>
         <p class="mt-2 text-pale-blue">
-          {#if wallet && !wallet.to_go}
+          {#if wallet && !wallet.to_go && wallet.balance > 0}
             Extra nights and rides at the event, and money toward getting there.
           {:else}
             THESE CAN BE BOOKED EVEN IF YOU HAVE 0 BALANCE! You'll just need to earn them back after the event
