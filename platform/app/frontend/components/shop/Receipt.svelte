@@ -273,9 +273,6 @@
             </div>
           {/key}
         {/if}
-        <p class="text-xs text-ink-soft">
-          Orders are final. Staff can cancel one if you ask before it's sent.
-        </p>
       </div>
     </div>
     <div class="torn h-4" aria-hidden="true"></div>
