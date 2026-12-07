@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# What someone needs to qualify for the trip: an approved project (a design or build a reviewer approved) and their
+# What someone needs to qualify for the trip, unless staff granted it (TicketGrant, which brings the line to 0): an approved project (a design or build a reviewer approved) and their
 # line in XP, approved or not. The line is Evolution::ON_TRACK_XP, brought down by the XP reviewers took off their
 # journals for honest reasons (FORGIVEN_REASONS), to FLOOR at most, so a review that cuts time can't take back a ticket
 # they had reached. Qualifying doesn't move the finish: ShopBalance::QUALIFYING_XP approved XP is still due by
@@ -22,8 +22,15 @@ class TicketLine
   def approved = approved_project? ? user.xp - @balance.waiting_xp : 0
   def waiting = user.xp - approved
   def forgiven = [ cut_xp, Evolution::ON_TRACK_XP - FLOOR ].min
-  def line = Evolution::ON_TRACK_XP - forgiven
-  def qualified? = user.xp >= line && approved_project?
+  def line = grant ? 0 : Evolution::ON_TRACK_XP - forgiven
+  def qualified? = grant.present? || (user.xp >= line && approved_project?)
+
+  # Staff letting them qualify without the XP or an approved project (TicketGrant).
+  def grant
+    return @grant if defined?(@grant)
+
+    @grant = TicketGrant.find_by(user:)
+  end
 
   # A design or build of a project they've journaled on, approved by a reviewer (TicketStandings counts it the same way).
   def approved_project?
@@ -33,7 +40,7 @@ class TicketLine
   end
 
   def as_json(*)
-    { approved:, waiting:, line:, start: Evolution::ON_TRACK_XP, forgiven:, finish: ShopBalance::QUALIFYING_XP, qualified: qualified?, approved_project: approved_project? }
+    { approved:, waiting:, line:, start: Evolution::ON_TRACK_XP, forgiven:, finish: ShopBalance::QUALIFYING_XP, qualified: qualified?, approved_project: approved_project?, granted: grant.present? }
   end
 
   private

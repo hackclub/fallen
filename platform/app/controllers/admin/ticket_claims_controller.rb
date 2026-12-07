@@ -1,5 +1,6 @@
 # Every ticket claim (TicketClaim), oldest waiting first, to approve or reject, with what each person promised, and
-# tickets staff grant outright. Who still owes XP or a build is at /admin/tickets (TicketStandings).
+# letting people qualify without the XP (TicketGrant), who then claim from their home page. Who still owes XP or a
+# build is at /admin/tickets (TicketStandings).
 class Admin::TicketClaimsController < Admin::ApplicationController
   def index
     authorize [ :admin, TicketClaim ]
@@ -13,12 +14,12 @@ class Admin::TicketClaimsController < Admin::ApplicationController
     }
   end
 
-  # Grants a ticket to someone picked in the page's search, with a memo saying why.
+  # Lets someone picked in the page's search qualify (TicketGrant), with a memo saying why.
   def create
     authorize [ :admin, TicketClaim ]
     user = User.kept.find_by_public_id!(params.expect(grant: %i[user memo])[:user])
-    TicketClaim.grant!(user, memo: params[:grant][:memo], by: true_user)
-    redirect_to admin_ticket_claims_path(status: "approved"), notice: "#{user.display_name} has a ticket"
+    TicketGrant.grant!(user, memo: params[:grant][:memo], by: true_user)
+    redirect_back fallback_location: admin_ticket_claims_path, notice: "#{user.display_name} can claim a ticket from their home page now"
   rescue TicketClaim::Refused => e
     redirect_back fallback_location: admin_ticket_claims_path, inertia: { errors: { memo: e.message } }
   end
@@ -38,9 +39,10 @@ class Admin::TicketClaimsController < Admin::ApplicationController
   def person_matches(query)
     return [] if query.blank?
 
-    users = User.kept.search(query).limit(8).includes(:ticket_claim).to_a
+    users = User.kept.search(query).limit(8).includes(:ticket_claim, :ticket_grant).to_a
     users.map do |user|
-      { id: user.public_id, name: user.display_name, avatar: user.avatar_url, email: user.email, xp: user.xp, claim: user.ticket_claim&.status }
+      { id: user.public_id, name: user.display_name, avatar: user.avatar_url, email: user.email, xp: user.xp,
+        claim: user.ticket_claim&.status, granted: user.ticket_grant.present? }
     end
   end
 

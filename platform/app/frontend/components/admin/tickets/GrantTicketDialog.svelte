@@ -19,9 +19,11 @@
     email: string
     xp: number
     claim: 'pending' | 'approved' | 'rejected' | null
+    granted: boolean
   }
 
-  // Grants someone a ticket outright (TicketClaim.grant!), whatever their XP, with a memo saying why. People are
+  // Lets someone qualify whatever their XP or projects (TicketGrant.grant!), with a memo saying why; they claim from
+  // their home page and owe the rest like anyone else. People are
   // found by name, email or Slack ID through the page's optional `person_matches` prop.
   let { open = $bindable(), matches }: { open: boolean; matches: PersonMatch[] | undefined } = $props()
 
@@ -93,6 +95,10 @@
     )
   }
 
+  const blocked = (match: PersonMatch) => match.granted || match.claim === 'approved'
+  const status = (match: PersonMatch) =>
+    match.claim ? CLAIM_LABEL[match.claim] : match.granted ? 'Already granted' : null
+
   const CLAIM_LABEL = { pending: 'Claim waiting', approved: 'Has a ticket', rejected: 'Claim rejected' }
 </script>
 
@@ -102,7 +108,8 @@
       <Dialog.Header>
         <Dialog.Title>Grant a ticket</Dialog.Title>
         <Dialog.Description>
-          Approved straight away and sent to Attend. They owe no XP or build for it.
+          Their qualifying line drops to 0 and they don't need an approved project. They claim it from their
+          home page themselves and still owe 1000 approved XP and a build, like anyone else.
         </Dialog.Description>
       </Dialog.Header>
 
@@ -119,10 +126,8 @@
             <p class="truncate text-sm font-medium">{person.name}</p>
             <p class="truncate text-xs text-muted-foreground">{person.email} · {formatCount(person.xp)} XP</p>
           </div>
-          {#if person.claim}
-            <Badge variant={person.claim === 'approved' ? 'default' : 'secondary'}
-              >{CLAIM_LABEL[person.claim]}</Badge
-            >
+          {#if status(person)}
+            <Badge variant={blocked(person) ? 'default' : 'secondary'}>{status(person)}</Badge>
           {/if}
           <Button type="button" variant="ghost" size="icon" class="size-7 shrink-0" onclick={change}>
             <X />
@@ -137,7 +142,7 @@
             bind:ref={memoField}
             bind:value={memo}
             rows={3}
-            placeholder="Why they get a ticket. Staff only."
+            placeholder="Why they can come. Staff only."
           />
         </div>
       {:else}
@@ -178,7 +183,7 @@
                 </span>
                 <span class="shrink-0 text-right text-xs text-muted-foreground">
                   {formatCount(match.xp)} XP
-                  {#if match.claim}<span class="block">{CLAIM_LABEL[match.claim]}</span>{/if}
+                  {#if status(match)}<span class="block">{status(match)}</span>{/if}
                 </span>
               </Command.Item>
             {/each}
@@ -190,7 +195,7 @@
 
       <Dialog.Footer>
         <Button type="button" variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={!person || !memo.trim() || saving || person.claim === 'approved'}>
+        <Button type="submit" disabled={!person || !memo.trim() || saving || blocked(person)}>
           {saving ? 'Granting...' : 'Grant ticket'}
         </Button>
       </Dialog.Footer>

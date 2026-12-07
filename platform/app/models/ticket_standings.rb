@@ -7,21 +7,20 @@
 # The same sums as ShopBalance and TicketLine, for everyone in one query instead of a few per person.
 module TicketStandings
   TABS = %w[qualified waiting not_submitted close claimed owing].freeze
-  # Approved claims still short of the final stage's approved XP, or of the build they promised. Granted tickets owe
-  # nothing.
-  OWING = "users.claim_status = 'approved' AND NOT users.claim_granted AND (users.approved_xp < #{ShopBalance::QUALIFYING_XP.to_i} OR (users.claim_build AND NOT users.built))"
+  # Approved claims still short of the final stage's approved XP, or of the build they promised.
+  OWING = "users.claim_status = 'approved' AND (users.approved_xp < #{ShopBalance::QUALIFYING_XP.to_i} OR (users.claim_build AND NOT users.built))"
   # Close: within this of their line, counting XP waiting on review.
   CLOSE_XP = 100
   STANDINGS = %w[qualified waiting not_submitted close below].freeze
 
   module_function
 
-  # People on a team within reach of the lowest line, with `waiting_xp`, `cut_xp`, `approved_project`,
+  # People on a team within reach of the lowest line or granted a ticket (TicketGrant, `grant_memo`), with `waiting_xp`, `cut_xp`, `approved_project`,
   # `approved_xp`, `ticket_line`, `standing`, `claim_status`, `claim_owed_xp`, `claim_build`, `flight_answer` and
   # `pending_submission` and `built` to filter, order and show like columns. Each layer is spelled out as `users.*` because
   # User's ignored_columns otherwise make Rails list only its own columns, dropping them.
   def people(scope = User.on_a_team)
-    raw = scope.where("users.xp >= ?", TicketLine::FLOOR - CLOSE_XP).select("users.*", Arel.sql(raw_columns))
+    raw = scope.where("users.xp >= ? OR EXISTS (SELECT 1 FROM ticket_grants WHERE ticket_grants.user_id = users.id)", TicketLine::FLOOR - CLOSE_XP).select("users.*", Arel.sql(raw_columns))
     lined = User.from(raw, :users).select("users.*", Arel.sql(lined_columns))
     stood = User.from(lined, :users).select("users.*", Arel.sql(standing_sql).as("standing"))
     User.from(stood, :users).select("users.*")
@@ -49,7 +48,7 @@ module TicketStandings
       claims_pending: "claim_status = 'pending'",
       claims_approved: "claim_status = 'approved'",
       owing: OWING,
-      lowered: "standing = 'qualified' AND ticket_line < #{Evolution::ON_TRACK_XP.to_i}"
+      lowered: "standing = 'qualified' AND grant_memo IS NULL AND ticket_line < #{Evolution::ON_TRACK_XP.to_i}"
     }
     counts.keys.zip(people.unscope(:order).pick(*counts.values.map { Arel.sql("COUNT(*) FILTER (WHERE #{it})") })).to_h
   end
@@ -102,7 +101,7 @@ module TicketStandings
       "(SELECT status #{claim}) AS claim_status",
       "(SELECT owed_xp #{claim}) AS claim_owed_xp",
       "(SELECT promised_build #{claim}) AS claim_build",
-      "COALESCE((SELECT granted #{claim}), false) AS claim_granted",
+      "(SELECT memo FROM ticket_grants WHERE ticket_grants.user_id = users.id) AS grant_memo",
       "(SELECT answer FROM flight_check_answers WHERE flight_check_answers.user_id = users.id ORDER BY created_at DESC, id DESC LIMIT 1) AS flight_answer",
       "EXISTS (SELECT 1 FROM submissions JOIN journals ON journals.project_id = submissions.project_id
        WHERE journals.user_id = users.id AND journals.discarded_at IS NULL AND submissions.status = 'pending') AS pending_submission",
@@ -115,12 +114,12 @@ module TicketStandings
 
   def lined_columns
     start = Evolution::ON_TRACK_XP.to_i
-    "(CASE WHEN users.approved_project THEN users.xp - users.waiting_xp ELSE 0 END) AS approved_xp, (#{start} - LEAST(users.cut_xp, #{start - TicketLine::FLOOR.to_i})) AS ticket_line"
+    "(CASE WHEN users.approved_project THEN users.xp - users.waiting_xp ELSE 0 END) AS approved_xp, (CASE WHEN users.grant_memo IS NOT NULL THEN 0 ELSE #{start} - LEAST(users.cut_xp, #{start - TicketLine::FLOOR.to_i}) END) AS ticket_line"
   end
 
   def standing_sql
     <<~SQL.squish
-      CASE WHEN users.xp >= users.ticket_line AND users.approved_project THEN 'qualified'
+      CASE WHEN users.grant_memo IS NOT NULL OR (users.xp >= users.ticket_line AND users.approved_project) THEN 'qualified'
            WHEN users.xp >= users.ticket_line AND users.pending_submission THEN 'waiting'
            WHEN users.xp >= users.ticket_line THEN 'not_submitted'
            WHEN users.xp >= users.ticket_line - #{CLOSE_XP.to_i} THEN 'close'

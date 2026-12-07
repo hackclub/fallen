@@ -50,20 +50,21 @@ class TicketClaimsTest < ActionDispatch::IntegrationTest
     assert_equal [ "approved", users(:admin) ], [ claim.reload.status, claim.decided_by ]
   end
 
-  test "admins find someone and grant them a ticket with a memo" do
+  test "admins find someone and let them qualify with a memo" do
     sign_in_as users(:admin)
     matches = load_deferred(admin_ticket_claims_path(person_query: users(:member).display_name), "Admin/TicketClaims/Index", "person_matches")["person_matches"]
     match = matches.find { it["id"] == users(:member).public_id }
-    assert_equal [ users(:member).reload.xp, nil ], match.values_at("xp", "claim")
+    assert_equal [ users(:member).reload.xp, nil, false ], match.values_at("xp", "claim", "granted")
 
     post admin_ticket_claims_path, params: { grant: { user: users(:member).public_id, memo: "Helped run the workshop" } }
-    claim = users(:member).reload.ticket_claim
-    assert_equal [ "approved", true, "Helped run the workshop", users(:admin) ], [ claim.status, claim.granted, claim.memo, claim.decided_by ]
+    grant = users(:member).reload.ticket_grant
+    assert_equal [ "Helped run the workshop", users(:admin) ], [ grant.memo, grant.granted_by ]
+    assert_nil users(:member).ticket_claim, "they claim it themselves"
   end
 
   test "members can't grant tickets" do
     post admin_ticket_claims_path, params: { grant: { user: users(:member).public_id, memo: "Me" } }
-    assert_nil users(:member).reload.ticket_claim
+    assert_nil users(:member).reload.ticket_grant
   end
 
   test "members can't decide claims" do

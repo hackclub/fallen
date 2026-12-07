@@ -87,6 +87,8 @@ class PrivacyRequest
     deleted["flight_check_answers"] = forget(FlightCheckAnswer.where(user_id: ids))
     TicketClaim.where(decided_by_id: ids).update_all(decided_by_id: nil)
     deleted["ticket_claims"] = forget(TicketClaim.where(user_id: ids))
+    TicketGrant.where(granted_by_id: ids).update_all(granted_by_id: nil)
+    deleted["ticket_grants"] = forget(TicketGrant.where(user_id: ids))
     deleted["active_days"] = ActiveDay.where(user_id: ids).delete_all
     deleted["feature_flags"] = FeatureFlag.forget(users)
     deleted["lapse_timelapses"] = forget(LapseTimelapse.where(user_id: ids).or(LapseTimelapse.where(journal_id: journal_ids)))

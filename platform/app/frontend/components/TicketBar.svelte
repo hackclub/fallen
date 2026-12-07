@@ -10,6 +10,8 @@
     finish: number
     qualified: boolean
     approved_project: boolean
+    // Staff let them qualify without the XP or a project (TicketGrant); the line is 0 and isn't drawn.
+    granted: boolean
     claim: {
       status: 'pending' | 'approved' | 'rejected'
       owed_xp: number
@@ -66,7 +68,7 @@
   const toFinish = $derived(Math.max(ticket.finish - ticket.approved, 0))
   // Past `finish` already, the line to qualify (and any lowering of it) isn't shown: it's beside the point for them and
   // reads as unfair.
-  const past = $derived(ticket.approved + ticket.waiting >= ticket.finish)
+  const past = $derived(ticket.granted || ticket.approved + ticket.waiting >= ticket.finish)
   const qualifyBy = $derived(
     new Intl.DateTimeFormat(undefined, {
       month: 'short',
@@ -85,6 +87,8 @@
           You're going to Shenzhen!
         {:else if ticket.claim?.status === 'pending'}
           Ticket claimed!
+        {:else if ticket.granted}
+          You can come to Shenzhen!
         {:else if ticket.qualified}
           You've qualified for Shenzhen!
         {:else if toLine > 0}
@@ -215,6 +219,7 @@
     approved={ticket.approved}
     finish={ticket.finish}
     built={ticket.built}
+    granted={ticket.granted}
     qualifyBy={ticket.qualify_by}
     onClose={() => (claiming = false)}
   />

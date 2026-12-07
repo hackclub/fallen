@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_400000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_500000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -985,6 +985,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_400000) do
     t.index ["user_id"], name: "index_ticket_claims_on_user_id", unique: true
   end
 
+  create_table "ticket_grants", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "granted_by_id"
+    t.text "memo", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["granted_by_id"], name: "index_ticket_grants_on_granted_by_id"
+    t.index ["user_id"], name: "index_ticket_grants_on_user_id", unique: true
+  end
+
   create_table "time_milestones", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.datetime "since", null: false
@@ -1224,6 +1234,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_400000) do
   add_foreign_key "submissions", "users", column: "signed_off_by_id"
   add_foreign_key "ticket_claims", "users"
   add_foreign_key "ticket_claims", "users", column: "decided_by_id"
+  add_foreign_key "ticket_grants", "users"
+  add_foreign_key "ticket_grants", "users", column: "granted_by_id"
   add_foreign_key "time_milestones", "users"
   add_foreign_key "timer_sessions", "users"
   add_foreign_key "timezone_changes", "users"

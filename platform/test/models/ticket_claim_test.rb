@@ -97,18 +97,21 @@ class TicketClaimTest < ActiveSupport::TestCase
     assert claim.reload.auto_approved?
   end
 
-  test "staff grant a ticket with a memo, whatever the XP, owing nothing, and a waiting claim becomes it" do
-    assert_raises(TicketClaim::Refused) { TicketClaim.grant!(@user, memo: " ", by: users(:admin)) }
-    reach(TicketClaim::AUTO_APPROVE_XP - 1)
-    TicketClaim.claim!(@user, signature: @user.email)
+  test "granted, they qualify with no XP or approved project, claim themselves owing the rest, and it approves itself" do
+    Submission.approved.update_all(status: "returned")
+    assert_not TicketLine.new(@user.reload).qualified?
+    assert_raises(TicketClaim::Refused) { TicketGrant.grant!(@user, memo: " ", by: users(:admin)) }
+    TicketGrant.grant!(@user, memo: "Organizer", by: users(:admin))
+    assert_raises(TicketClaim::Refused) { TicketGrant.grant!(@user, memo: "Again", by: users(:admin)) }
+
+    line = TicketLine.new(@user.reload)
+    assert_equal [ 0, true, true ], [ line.line, line.qualified?, line.as_json[:granted] ]
+    assert_raises(TicketClaim::Refused, "they still sign the promise") { TicketClaim.claim!(@user) }
 
     claim = nil
-    assert_enqueued_with(job: AttendParticipantJob) { claim = TicketClaim.grant!(@user, memo: "Organizer", by: users(:admin)) }
-    assert_equal [ "approved", true, "Organizer", 0, false, users(:admin) ],
-                 [ claim.status, claim.granted, claim.memo, claim.owed_xp, claim.promised_build, claim.decided_by ]
-    assert_not claim.auto_approved?
-    assert_equal 1, TicketClaim.where(user: @user).count
-    assert_raises(TicketClaim::Refused) { TicketClaim.grant!(@user, memo: "Again", by: users(:admin)) }
+    assert_enqueued_with(job: AttendParticipantJob) { claim = TicketClaim.claim!(@user, signature: @user.email) }
+    assert_equal [ "approved", true, "Organizer", users(:admin), ShopBalance::QUALIFYING_XP, true ],
+                 [ claim.status, claim.granted, claim.memo, claim.decided_by, claim.owed_xp, claim.promised_build ]
   end
 
   test "staff decide, and can change their mind" do

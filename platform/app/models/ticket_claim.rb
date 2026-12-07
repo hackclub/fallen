@@ -75,28 +75,15 @@ class TicketClaim < ApplicationRecord
     signed = signature.to_s.strip
     raise Refused, "Type your email exactly as it's shown to sign" if promised && !signed.casecmp?(user.email)
 
+    grant = ticket.grant
     claim = create!(user:, approved_xp: ticket.approved, line: ticket.line, owed_xp: owed, promised_build: build,
-      signed_email: (signed if promised), signed_at: (Time.current if promised))
-    claim.decide!("approved", by: nil) if ticket.approved >= AUTO_APPROVE_XP
+      signed_email: (signed if promised), signed_at: (Time.current if promised), granted: grant.present?, memo: grant&.memo)
+    if grant then claim.decide!("approved", by: grant.granted_by)
+    elsif ticket.approved >= AUTO_APPROVE_XP then claim.decide!("approved", by: nil)
+    end
     claim
   rescue ActiveRecord::RecordNotUnique
     raise Refused, "You've already claimed your ticket"
-  end
-
-  # Gives `user` a ticket from staff (`by`), whatever their XP, with `memo` saying why. A claim they already made that
-  # wasn't approved becomes the grant.
-  def self.grant!(user, memo:, by:)
-    memo = memo.to_s.strip
-    raise Refused, "Say why in the memo" if memo.blank?
-    claim = find_or_initialize_by(user:)
-    raise Refused, "#{user.display_name} already has a ticket" if claim.approved?
-
-    ticket = TicketLine.new(user)
-    claim.assign_attributes(approved_xp: ticket.approved, line: ticket.line, owed_xp: 0, promised_build: false, granted: true, memo:)
-    claim.decide!("approved", by:)
-    claim
-  rescue ActiveRecord::RecordNotUnique
-    raise Refused, "#{user.display_name} already has a ticket"
   end
 
   # Approves the waiting claims of people on `project` whose approved XP has now reached AUTO_APPROVE_XP, after one of

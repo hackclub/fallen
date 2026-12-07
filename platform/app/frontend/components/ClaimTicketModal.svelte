@@ -13,6 +13,7 @@
     approved,
     finish,
     built,
+    granted = false,
     qualifyBy,
     onClose,
   }: {
@@ -20,6 +21,7 @@
     approved: number
     finish: number
     built: boolean
+    granted?: boolean
     qualifyBy: string
     onClose: () => void
   } = $props()
@@ -65,9 +67,13 @@
   <form class="px-5 pt-2 pb-6 font-outfit text-ink md:px-9 md:pb-8" onsubmit={claim}>
     {#if promising}
       <p class="text-[15px] leading-relaxed">
-        You've reached your qualification with <strong>{formatCount(xp)} XP</strong>! You can now claim your
-        Fallen ticket.
-        {#if owed > 0 && xp < finish}
+        {#if granted}
+          The Fallen team has made an exception for you: you can claim your Fallen ticket now!
+        {:else}
+          You've reached your qualification with <strong>{formatCount(xp)} XP</strong>! You can now claim your
+          Fallen ticket.
+        {/if}
+        {#if owed > 0 && xp < finish && !granted}
           We're making an exception to let you come before the full {formatCount(finish)} XP, trusting that you'll
           finish it afterwards!
         {/if}

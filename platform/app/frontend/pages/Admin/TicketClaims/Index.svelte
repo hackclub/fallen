@@ -104,8 +104,8 @@
     <h1 class="text-2xl font-semibold tracking-tight">Ticket claims</h1>
     <p class="text-sm text-muted-foreground">
       People who reached their line and claimed a ticket to Shenzhen. Anyone short of 1000 XP or without an
-      approved build signed a promise to finish. Claims with 750 approved XP behind them approve themselves.
-      Approving one adds them to the event on Attend.
+      approved build signed a promise to finish. Claims with 750 approved XP behind them, or from someone
+      granted a ticket, approve themselves. Approving one adds them to the event on Attend.
     </p>
   </div>
   <Button onclick={() => (granting = true)}><TicketPlus data-icon="inline-start" /> Grant a ticket</Button>

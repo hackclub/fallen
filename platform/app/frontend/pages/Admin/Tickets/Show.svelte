@@ -95,7 +95,11 @@
       id: 'lowered',
       header: 'Line lowered',
       cell: ({ row }) =>
-        row.original.ticket_line < start_xp ? `−${formatCount(start_xp - row.original.ticket_line)}` : '',
+        row.original.grant_memo
+          ? `Granted: ${row.original.grant_memo}`
+          : row.original.ticket_line < start_xp
+            ? `−${formatCount(start_xp - row.original.ticket_line)}`
+            : '',
     },
     {
       id: 'submission',
