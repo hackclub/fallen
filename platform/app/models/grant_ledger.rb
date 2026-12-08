@@ -1,4 +1,5 @@
-# Compares what HCB says each person has been given with what Fallen has sent them. HCB has no idempotency keys, so a
+# Compares what HCB says each person has been given with what Fallen has sent them: design funding (GrantPayout) and
+# shop grants (ShopGrant) together. HCB has no idempotency keys, so a
 # repeated request is a second payment; this is what catches it. Every send checks first (GrantPayout#send!), a failed
 # send is settled from HCB's numbers rather than someone's reading of HCB (GrantPayout#check_hcb!), and
 # GrantLedgerSyncJob re-checks everyone every few minutes for /admin/grants.
@@ -18,7 +19,8 @@ module GrantLedger
     grants = Hcb.org_card_grants
     now = Time.current
     ids = grants.pluck(:id)
-    owners = GrantPayout.where(hcb_reference: ids).pluck(:hcb_reference, :user_id).to_h.merge(HcbGrantCard.where(hcb_id: ids).pluck(:hcb_id, :user_id).to_h)
+    owners = GrantPayout.where(hcb_reference: ids).pluck(:hcb_reference, :user_id).to_h
+      .merge(HcbGrantCard.where(hcb_id: ids).pluck(:hcb_id, :user_id).to_h, ShopGrant.where(hcb_id: ids).pluck(:hcb_id, :user_id).to_h)
     emails = grants.map { normalize(it[:email]) }.uniq
     people = User.where("LOWER(email) IN (?)", emails).pluck(:email, :id).to_h { |email, id| [ normalize(email), id ] }
 
@@ -48,7 +50,7 @@ module GrantLedger
   end
 
   def paid_cents(user) = HcbOrgGrant.counted.where(user:).sum(:amount_cents)
-  def sent_cents(user) = GrantPayout.where(user:, status: "sent").sum(:amount_cents)
+  def sent_cents(user) = GrantPayout.where(user:, status: "sent").sum(:amount_cents) + ShopGrant.where(user:, status: "sent").sum(:amount_cents)
 
   # Everyone whose HCB total differs from what Fallen sent up to the last sync, as { user_id => [hcb, fallen] }.
   # Someone with a send in flight is left out until the next sync: HCB has the grant as soon as it answers, but Fallen
@@ -59,10 +61,16 @@ module GrantLedger
     return {} unless checked_at
 
     paid = HcbOrgGrant.counted.where.not(user_id: nil).group(:user_id).sum(:amount_cents)
-    sent = GrantPayout.where(status: "sent", sent_at: ..checked_at).group(:user_id).sum(:amount_cents)
-    in_flight = GrantPayout.where(status: "sent", sent_at: checked_at..)
-      .or(GrantPayout.where(status: "sending", updated_at: SENDING_GRACE.ago..)).distinct.pluck(:user_id)
+    sent = both { it.where(status: "sent", sent_at: ..checked_at) }.group("grants.user_id").sum("grants.amount_cents")
+    in_flight = both { it.where(status: "sent", sent_at: checked_at..).or(it.where(status: "sending", updated_at: SENDING_GRACE.ago..)) }
+      .distinct.pluck("grants.user_id")
     ((paid.keys | sent.keys) - in_flight).filter_map { |id| [ id, [ paid[id].to_i, sent[id].to_i ] ] if paid[id].to_i != sent[id].to_i }.to_h
+  end
+
+  # Design funding and shop grants as one relation named `grants`, so each sum is still one query.
+  def both(&)
+    payouts, shop = [ GrantPayout, ShopGrant ].map { yield(it.all).select(:user_id, :amount_cents).arel }
+    GrantPayout.unscoped.from(Arel::Nodes::TableAlias.new(Arel::Nodes::Grouping.new(Arel::Nodes::UnionAll.new(payouts, shop)), "grants"))
   end
 
   def normalize(email) = email.to_s.strip.downcase

@@ -10,6 +10,7 @@
 #  description      :text             default(""), not null
 #  discarded_at     :datetime
 #  featured         :boolean          default(FALSE), not null
+#  grant_cents      :integer
 #  internal_note    :text
 #  name             :string           not null
 #  options          :string           default([]), not null, is an Array

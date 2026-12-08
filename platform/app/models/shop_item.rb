@@ -4,6 +4,8 @@
 #
 # An item with `options` (which nights, which size) is bought by ticking them: each one ticked is one of the item,
 # and nobody gets the same option twice.
+#
+# An item with grant_cents (an eSIM grant) is paid out as an HCB card grant of that much per one bought (ShopGrant).
 # == Schema Information
 #
 # Table name: shop_items
@@ -13,6 +15,7 @@
 #  description      :text             default(""), not null
 #  discarded_at     :datetime
 #  featured         :boolean          default(FALSE), not null
+#  grant_cents      :integer
 #  internal_note    :text
 #  name             :string           not null
 #  options          :string           default([]), not null, is an Array
@@ -37,6 +40,7 @@ class ShopItem < ApplicationRecord
   CATEGORIES = %w[general event travel].freeze
   IMAGE_TYPES = %w[image/png image/jpeg image/webp image/gif].freeze
   MAX_OPTIONS = 20
+  MAX_GRANT_CENTS = 500_00
 
   has_one_attached :image
   has_many :orders, class_name: "ShopOrder", dependent: :restrict_with_error
@@ -46,6 +50,8 @@ class ShopItem < ApplicationRecord
   validates :internal_note, length: { maximum: 2000 }
   validates :price, numericality: { only_integer: true, greater_than: 0, less_than: 100_000 }
   validates :category, inclusion: { in: CATEGORIES }
+  validates :grant_cents, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_GRANT_CENTS }, allow_nil: true
+  validate :grant_is_not_posted
   validates :stock, :per_person_limit, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   validate :image_is_an_image
   validates :options, length: { maximum: MAX_OPTIONS, message: "can have at most #{MAX_OPTIONS}" }
@@ -58,8 +64,13 @@ class ShopItem < ApplicationRecord
   CATEGORIES.each { |category| define_method(:"#{category}?") { self.category == category } }
   def sold_out? = stock&.zero? || false
   def options? = options.any?
+  def grant? = grant_cents.present?
 
   private
+
+  def grant_is_not_posted
+    errors.add(:grant_cents, "can't be on an item that's posted") if grant? && ships?
+  end
 
   def options_are_short
     errors.add(:options, "must each be under 40 characters") if options.any? { it.length > 40 }

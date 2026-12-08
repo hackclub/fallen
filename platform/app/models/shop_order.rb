@@ -4,6 +4,8 @@
 #
 # The address is copied from Hack Club Auth when a posted item is bought (ShopOrderAddressJob), so staff can send it
 # without asking again. An order for an item with options (ShopItem#options?) keeps which ones, one per unit.
+# An item with a grant amount (ShopItem#grant_cents) is paid out as an HCB card grant (ShopGrant); once that money
+# may have left HCB the order can't be cancelled or reopened.
 # == Schema Information
 #
 # Table name: shop_orders
@@ -64,6 +66,7 @@ class ShopOrder < ApplicationRecord
   belongs_to :shop_item
   belongs_to :sent_by, class_name: "User", optional: true
   belongs_to :closed_by, class_name: "User", optional: true
+  has_one :shop_grant, dependent: :restrict_with_error
 
   validates :status, inclusion: { in: STATUSES }
   validates :category, inclusion: { in: ShopItem::CATEGORIES }
@@ -104,10 +107,13 @@ class ShopOrder < ApplicationRecord
       end
 
       item.update!(stock: item.stock - quantity) if item.stock
-      create!(user:, shop_item: item, quantity:, options:, unit_price: item.price, total: item.price * quantity, category: item.category,
+      order = create!(user:, shop_item: item, quantity:, options:, unit_price: item.price, total: item.price * quantity, category: item.category,
         flights_confirmed_at: (Time.current if item.event?))
+      order.create_shop_grant!(user:, amount_cents: item.grant_cents * quantity) if item.grant_cents
+      order
     end
     ShopOrderAddressJob.perform_later(order) if item.ships?
+    ShopGrantJob.perform_later(order.shop_grant) if order.shop_grant
     order
   end
 
@@ -124,11 +130,13 @@ class ShopOrder < ApplicationRecord
   end
 
   def mark_sent!(by:, note: nil)
+    shop_grant&.skip!
     change_status!("sent", sent_at: Time.current, sent_by: by, cancel_requested_at: nil, staff_note: note.presence || staff_note)
     notify(:sent)
   end
 
   def reopen!(by:)
+    refuse_if_granted!
     change_status!("pending", sent_at: nil, sent_by: nil)
   end
 
@@ -151,6 +159,8 @@ class ShopOrder < ApplicationRecord
 
       order.drop!(by:)
       true
+    rescue Refused
+      false
     end
   end
 
@@ -182,12 +192,19 @@ class ShopOrder < ApplicationRecord
   def close!(status, by:)
     transaction do
       shop_item.lock!
+      lock! # ShopGrant#send! claims its grant under this lock, so the check below can't race a send.
+      refuse_if_granted!
+      shop_grant&.skip!
       change_status!(status, closed_at: Time.current, closed_by: by, cancel_requested_at: nil)
       shop_item.update!(stock: shop_item.stock + quantity) if shop_item.stock
     end
   end
 
   def closed? = cancelled? || dropped?
+
+  def refuse_if_granted!
+    raise Refused, "Its HCB grant has been sent (or may have been), so it stays" if shop_grant&.reload&.holds_order?
+  end
 
   def notify(event) = ShopOrderNotifyJob.perform_later(self, event.to_s)
 end

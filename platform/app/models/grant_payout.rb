@@ -152,7 +152,8 @@ class GrantPayout < ApplicationRecord
 
   # A create that reached HCB but never got back to Fallen: the newest grant to this person that no card points at.
   def adopt_card
-    grant = HcbOrgGrant.counted.where(user:).where.not(hcb_id: HcbGrantCard.select(:hcb_id)).order(:id).last
+    grant = HcbOrgGrant.counted.where(user:).where.not(hcb_id: HcbGrantCard.select(:hcb_id))
+      .where.not(hcb_id: ShopGrant.where.not(hcb_id: nil).select(:hcb_id)).order(:id).last
     grant && HcbGrantCard.create!(user:, hcb_id: grant.hcb_id, email: grant.email, amount_cents:, last_synced_at: Time.current)
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -643,6 +643,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.index ["user_id"], name: "index_reviewer_notes_on_user_id"
   end
 
+  create_table "shop_grants", force: :cascade do |t|
+    t.bigint "shop_order_id", null: false
+    t.bigint "user_id", null: false
+    t.integer "amount_cents", null: false
+    t.string "status", default: "pending", null: false
+    t.string "hcb_id"
+    t.text "error"
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hcb_id"], name: "index_shop_grants_on_hcb_id", unique: true
+    t.index ["shop_order_id"], name: "index_shop_grants_on_shop_order_id", unique: true
+    t.index ["status"], name: "index_shop_grants_on_status"
+    t.index ["user_id"], name: "index_shop_grants_on_user_id"
+  end
+
   create_table "shop_items", force: :cascade do |t|
     t.string "name", null: false
     t.text "description", default: "", null: false
@@ -657,6 +673,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "options", default: [], null: false, array: true
+    t.integer "grant_cents"
     t.index ["discarded_at"], name: "index_shop_items_on_discarded_at"
   end
 
@@ -941,13 +958,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.datetime "copy_check_cleared_at"
     t.bigint "copy_check_cleared_by_id"
     t.bigint "signed_off_by_id"
-    t.datetime "bumped_at"
     t.datetime "sent_back_at"
     t.bigint "sent_back_by_id"
     t.bigint "sent_back_to_id"
     t.boolean "already_built", default: false, null: false
     t.jsonb "ysws_airtable_ids", default: {}, null: false
     t.datetime "journals_until"
+    t.datetime "bumped_at"
     t.index ["bumped_at"], name: "index_submissions_on_bumped_at"
     t.index ["claimed_by_id"], name: "index_submissions_on_claimed_by_id"
     t.index ["copy_check_cleared_by_id"], name: "index_submissions_on_copy_check_cleared_by_id"
@@ -1207,6 +1224,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   add_foreign_key "reviewer_notes", "projects"
   add_foreign_key "reviewer_notes", "submissions"
   add_foreign_key "reviewer_notes", "users"
+  add_foreign_key "shop_grants", "shop_orders"
+  add_foreign_key "shop_grants", "users"
   add_foreign_key "shop_orders", "shop_items"
   add_foreign_key "shop_orders", "users"
   add_foreign_key "shop_orders", "users", column: "closed_by_id"

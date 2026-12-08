@@ -1,6 +1,6 @@
 # What the shop sells (ShopItem): the list, and one form for making or changing an item.
 class Admin::ShopItemsController < Admin::ApplicationController
-  FIELDS = %i[name description price category ships stock per_person_limit featured internal_note].freeze + [ { options: [] } ]
+  FIELDS = %i[name description price category ships stock per_person_limit featured internal_note grant_cents].freeze + [ { options: [] } ]
 
   def index
     authorize [ :admin, ShopItem ]
@@ -56,10 +56,10 @@ class Admin::ShopItemsController < Admin::ApplicationController
     item
   end
 
-  # Blank numbers mean no limit.
+  # Blank numbers mean no limit (or no grant).
   def item_params
     fields = params.expect(item: FIELDS)
-    %i[stock per_person_limit].each { |key| fields[key] = nil if fields.key?(key) && fields[key].blank? }
+    %i[stock per_person_limit grant_cents].each { |key| fields[key] = nil if fields.key?(key) && fields[key].blank? }
     fields
   end
 end

@@ -7,6 +7,7 @@
 #  description      :text             default(""), not null
 #  discarded_at     :datetime
 #  featured         :boolean          default(FALSE), not null
+#  grant_cents      :integer
 #  internal_note    :text
 #  name             :string           not null
 #  options          :string           default([]), not null, is an Array
@@ -47,3 +48,10 @@ shirt:
   ships: true
   stock: 3
   per_person_limit: 2
+
+esim:
+  name: $10 eSIM grant
+  description: For any eSIM provider
+  price: 15
+  category: general
+  grant_cents: 1000

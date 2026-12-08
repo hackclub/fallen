@@ -212,6 +212,7 @@ Rails.application.routes.draw do
           post :drop
           post :decline_cancel
           post :address
+          post :send_grant
         end
         post :drop_unqualified, on: :collection
       end

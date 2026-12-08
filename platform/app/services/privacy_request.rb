@@ -99,6 +99,7 @@ class PrivacyRequest
     ProjectTransfer.where(reached_out_by_id: ids).update_all(reached_out_by_id: nil)
     deleted.merge!(forget_submissions(ids, project_ids, journal_ids))
     deleted.merge!(forget_progress_reviews(ids, project_ids))
+    deleted["shop_grants"] = forget(ShopGrant.where(user_id: ids))
     deleted["shop_orders"] = forget(ShopOrder.where(user_id: ids))
     ShopOrder.where(sent_by_id: ids).update_all(sent_by_id: nil)
     ShopOrder.where(closed_by_id: ids).update_all(closed_by_id: nil)

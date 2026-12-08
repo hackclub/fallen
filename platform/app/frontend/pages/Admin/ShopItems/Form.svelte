@@ -44,6 +44,7 @@
     per_person_limit: item?.per_person_limit == null ? '' : String(item.per_person_limit),
     featured: item?.featured ?? false,
     internal_note: item?.internal_note ?? '',
+    grant: item?.grant_cents == null ? '' : String(item.grant_cents / 100),
     options: [...(item?.options ?? [])],
     image: null as File | null,
     remove_image: false,
@@ -86,10 +87,11 @@
 
   function submit(restore = false) {
     form.restore = restore
-    const request = form.transform(({ image, remove_image, restore, ...fields }) => ({
+    const request = form.transform(({ image, remove_image, restore, grant, ...fields }) => ({
       item: {
         ...fields,
-        ships: fields.category === 'event' ? false : fields.ships,
+        grant_cents: grant.trim() === '' ? '' : String(Math.round(Number(grant) * 100)),
+        ships: fields.category === 'event' || grant.trim() !== '' ? false : fields.ships,
         options: fields.options.length ? fields.options : [''],
       },
       ...(image ? { image } : {}),
@@ -208,7 +210,7 @@
           {/each}
         </div>
         {#if error('category')}<p class="text-sm text-destructive">{error('category')}</p>{/if}
-        {#if form.category !== 'event'}
+        {#if form.category !== 'event' && form.grant.trim() === ''}
           <label class="flex items-start justify-between gap-4 rounded-lg border border-border p-3">
             <span>
               <span class="block text-sm font-medium">Posted to them</span>
@@ -219,6 +221,27 @@
             <Switch checked={form.ships} onCheckedChange={(value) => (form.ships = value)} />
           </label>
         {/if}
+      </Card.Content>
+    </Card.Root>
+
+    <Card.Root>
+      <Card.Header>
+        <Card.Title>HCB card grant</Card.Title>
+        <Card.Description>
+          For things like eSIM grants. Each one bought is sent as an HCB card grant of this much, its own
+          card, once automatic shop grants are on. Blank means staff fulfil it by hand.
+        </Card.Description>
+      </Card.Header>
+      <Card.Content class="space-y-1.5">
+        <Label for="grant">Per one ($)</Label>
+        <Input
+          id="grant"
+          inputmode="decimal"
+          placeholder="None"
+          bind:value={form.grant}
+          class="max-w-40 font-mono"
+        />
+        {#if error('grant_cents')}<p class="text-sm text-destructive">{error('grant_cents')}</p>{/if}
       </Card.Content>
     </Card.Root>
 

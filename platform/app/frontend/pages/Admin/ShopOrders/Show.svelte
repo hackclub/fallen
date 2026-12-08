@@ -33,6 +33,7 @@
     dropAdminShopOrder,
     markSentAdminShopOrder,
     reopenAdminShopOrder,
+    sendGrantAdminShopOrder,
   } from '@/routes'
   import type { AdminShopOrderDetail } from '@/types'
 
@@ -44,6 +45,7 @@
     drop: boolean
     decline_cancel: boolean
     address: boolean
+    send_grant: boolean
   }
 
   let { order, queue, can }: { order: AdminShopOrderDetail; queue: Queue | null; can: Can } = $props()
@@ -58,6 +60,14 @@
     { key: 'country', label: 'Country' },
     { key: 'phone', label: 'Phone' },
   ]
+
+  const GRANT_LABELS: Record<string, string> = {
+    pending: 'Not sent yet',
+    sending: 'Sending',
+    sent: 'Sent',
+    failed: 'Failed',
+    skipped: 'Not sent, fulfilled by hand',
+  }
 
   const STATUS_TONES: Record<string, string> = {
     pending: 'bg-amber-400 text-amber-950',
@@ -284,6 +294,32 @@
               <RefreshCw data-icon="inline-start" /> Fetch address again
             </Button>
           {/if}
+        </Card.Content>
+      </Card.Root>
+    {:else if order.grant}
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>HCB card grant</Card.Title>
+          <Card.Description>
+            ${(order.grant.amount_cents / 100).toFixed(2)} · {GRANT_LABELS[order.grant.status] ??
+              order.grant.status}
+          </Card.Description>
+        </Card.Header>
+        <Card.Content class="space-y-3">
+          {#if order.grant.error}<p class="text-sm text-destructive">{order.grant.error}</p>{/if}
+          <div class="flex flex-wrap gap-2">
+            {#if order.grant.hcb_url}
+              <Button size="sm" variant="outline" href={order.grant.hcb_url} target="_blank" rel="noopener">
+                <ExternalLink data-icon="inline-start" /> On HCB
+              </Button>
+            {/if}
+            {#if can.send_grant}
+              <Button size="sm" disabled={busy} onclick={() => post(sendGrantAdminShopOrder(order.id).url)}>
+                <Send data-icon="inline-start" />
+                {order.grant.status === 'failed' ? 'Check HCB and try again' : 'Send grant'}
+              </Button>
+            {/if}
+          </div>
         </Card.Content>
       </Card.Root>
     {:else}

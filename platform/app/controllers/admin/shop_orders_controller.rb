@@ -1,6 +1,6 @@
 # Shop orders for staff (ShopOrder): the queue by tab, and one order's page with what can be done to it.
 class Admin::ShopOrdersController < Admin::ApplicationController
-  ACTIONS = %i[index show update mark_sent reopen cancel drop decline_cancel address drop_unqualified].freeze
+  ACTIONS = %i[index show update mark_sent reopen cancel drop decline_cancel address drop_unqualified send_grant].freeze
   TABS = {
     "pending" => ->(s) { s.where(status: "pending").oldest_first },
     "cancel" => ->(s) { s.where(status: "pending").where.not(cancel_requested_at: nil).oldest_first },
@@ -30,7 +30,7 @@ class Admin::ShopOrdersController < Admin::ApplicationController
     render inertia: "Admin/ShopOrders/Show", props: {
       order: AdminShopOrderDetailSerializer.render(order),
       queue: queue_position(queue, order),
-      can: %i[mark_sent reopen cancel drop decline_cancel address].index_with { policy([ :admin, order ]).public_send(:"#{it}?") }
+      can: %i[mark_sent reopen cancel drop decline_cancel address send_grant].index_with { policy([ :admin, order ]).public_send(:"#{it}?") }
     }
   end
 
@@ -52,6 +52,10 @@ class Admin::ShopOrdersController < Admin::ApplicationController
       order.update!(address_error: nil)
       ShopOrderAddressJob.perform_later(order)
     end
+  end
+
+  def send_grant
+    act(:send_grant?, "Sending the HCB grant. Reload in a moment.") { ShopGrantJob.perform_later(it.shop_grant, by_hand: true) }
   end
 
   def drop_unqualified
