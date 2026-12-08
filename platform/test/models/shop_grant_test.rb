@@ -121,4 +121,15 @@ class ShopGrantTest < ActiveSupport::TestCase
       assert_empty hcb[:grants]
     end
   end
+
+  test "the sweep sends waiting grants only when automatic sending is on" do
+    order = ShopOrder.place!(user: @user, item: shop_items(:esim), quantity: 1)
+    assert_no_enqueued_jobs(only: ShopGrantJob) { ShopGrantSweepJob.perform_now }
+
+    original = ShopGrant.method(:automatic?)
+    ShopGrant.define_singleton_method(:automatic?) { true }
+    assert_enqueued_with(job: ShopGrantJob, args: [ order.shop_grant ]) { ShopGrantSweepJob.perform_now }
+  ensure
+    ShopGrant.define_singleton_method(:automatic?, original)
+  end
 end
