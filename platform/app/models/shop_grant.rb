@@ -1,7 +1,8 @@
 # The HCB card grant a shop order is paid out as, for items with a grant amount (ShopItem#grant_cents, like an eSIM
 # grant). Made when the order is placed; with the shop_auto_grants flag on, ShopGrantJob sends it at once and marks the
-# order sent, otherwise the order waits in the staff queue and is fulfilled by hand. Each order gets its own card grant,
-# kept apart from the person's design funding card.
+# order sent, otherwise the order waits in the staff queue and is fulfilled by hand. A person's first order of an item
+# makes a card grant and later orders of that item top it up (a new card once HCB has closed it or it is about to
+# expire), kept apart from their design funding card.
 #
 # Sending works like GrantPayout#send!: at most once, checked against GrantLedger first (which counts these alongside
 # design funding), and a failed send is settled from HCB's numbers by check_hcb!.
@@ -22,7 +23,7 @@
 #
 # Indexes
 #
-#  index_shop_grants_on_hcb_id         (hcb_id) UNIQUE
+#  index_shop_grants_on_hcb_id         (hcb_id)
 #  index_shop_grants_on_shop_order_id  (shop_order_id) UNIQUE
 #  index_shop_grants_on_status         (status)
 #  index_shop_grants_on_user_id        (user_id)
@@ -45,6 +46,7 @@ class ShopGrant < ApplicationRecord
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
 
   STATUSES.each { |status| define_method(:"#{status}?") { self.status == status } }
+  scope :sent, -> { where(status: "sent") }
 
   def self.automatic? = Flipper.enabled?(FLAG) && Hcb.configured? && HcbConnection.current&.connected?
 
@@ -62,15 +64,23 @@ class ShopGrant < ApplicationRecord
     reload
     GrantLedger.check!(user)
     item = shop_order.shop_item
-    instructions = instructions_for(item)
-    data = Hcb.create_card_grant(amount_cents:, email: user.email, purpose: "Fallen: #{item.name}".truncate(HcbGrantCard::PURPOSE_MAX_LENGTH),
-      instructions:, invite_message: instructions)
-    landed!(data[:id])
+    purpose = "Fallen: #{item.name}".truncate(HcbGrantCard::PURPOSE_MAX_LENGTH)
+    # Recorded before HCB is called, so a lost reply is settled against this card (check_hcb!).
+    update_columns(hcb_id: top_up_card_id)
+    if hcb_id
+      Hcb.topup_card_grant(hcb_id, amount_cents:)
+      relabel_card(item, purpose)
+      landed!(hcb_id)
+    else
+      instructions = instructions_for(item, amount_cents)
+      data = Hcb.create_card_grant(amount_cents:, email: user.email, purpose:, instructions:, invite_message: instructions)
+      landed!(data[:id])
+    end
   rescue GrantLedger::Mismatch => e
     update!(status: "failed", error: e.message)
     Sentry.capture_message("HCB and Fallen disagree on a person's grants", level: :warning, extra: { order: shop_order.public_id, error: e.message })
   rescue Hcb::Error, KeyError => e
-    update!(status: "pending", error: e.message)
+    update!(status: "pending", hcb_id: nil, error: e.message)
   rescue StandardError => e
     update!(status: "failed", error: "#{e.class}: #{e.message.truncate(500)}. It may have reached HCB; trying again checks first.")
     Sentry.capture_exception(e)
@@ -83,9 +93,9 @@ class ShopGrant < ApplicationRecord
     GrantLedger.sync!
     extra = GrantLedger.paid_cents(user) - GrantLedger.sent_cents(user)
     if extra == amount_cents
-      landed!(unclaimed_grant_id)
+      landed!(hcb_id || unclaimed_grant_id)
     elsif extra.zero?
-      update!(status: "pending", error: nil)
+      update!(status: "pending", hcb_id: nil, error: nil)
     else
       update!(status: "failed", error: "HCB shows #{Money.format(extra)} more than Fallen has sent #{user.email}, which doesn't match " \
         "this #{Money.format(amount_cents)}. Sort it out on HCB, then mark the order sent or try again.")
@@ -105,13 +115,39 @@ class ShopGrant < ApplicationRecord
   private
 
   def landed!(hcb_id)
+    topped_up = ShopGrant.sent.where(hcb_id:).where.not(id:).exists?
     update!(status: "sent", hcb_id:, sent_at: Time.current, error: nil)
-    shop_order.mark_sent!(by: nil, note: "Sent as an HCB card grant of #{Money.format(amount_cents)} to #{user.email}. Check that inbox for HCB's invite.")
+    note = if topped_up
+      "Added #{Money.format(amount_cents)} to the HCB card grant #{user.email} already has for this (now #{Money.format(card_total(hcb_id))})."
+    else
+      "Sent as an HCB card grant of #{Money.format(amount_cents)} to #{user.email}. Check that inbox for HCB's invite."
+    end
+    shop_order.mark_sent!(by: nil, note:)
     GrantLedgerSyncJob.perform_later
   end
 
-  def instructions_for(item)
-    "#{HcbGrantCard.markdown_text(item.name)} from the Fallen shop, #{Money.format(amount_cents)}.\n\n#{HcbGrantCard.markdown_text(item.description)}".strip
+  def instructions_for(item, total_cents)
+    "#{HcbGrantCard.markdown_text(item.name)} from the Fallen shop, #{Money.format(total_cents)}.\n\n#{HcbGrantCard.markdown_text(item.description)}".strip
+  end
+
+  def card_total(hcb_id) = ShopGrant.sent.where(hcb_id:).sum(:amount_cents)
+
+  # The card the person's last order of this item went to, unless HCB has closed it or it is about to expire; then a
+  # new one is made. Read after GrantLedger.check! has synced HCB's copy.
+  def top_up_card_id
+    id = ShopGrant.sent.where(user:).where.not(hcb_id: nil).joins(:shop_order)
+      .where(shop_orders: { shop_item_id: shop_order.shop_item_id }).order(sent_at: :desc).pick(:hcb_id)
+    return id if id.nil? || !Hcb.writes_allowed?
+
+    copy = HcbOrgGrant.find_by(hcb_id: id)
+    id if copy&.status == "active" && !copy.expires_soon?
+  end
+
+  # The card's instructions say what's on it. The money has already moved, so a failure here is only reported.
+  def relabel_card(item, purpose)
+    Hcb.update_card_grant(hcb_id, purpose:, instructions: instructions_for(item, card_total(hcb_id) + amount_cents))
+  rescue StandardError => e
+    Sentry.capture_exception(e, extra: { card: hcb_id })
   end
 
   # A create that reached HCB but never got back to Fallen: the newest grant to this person nothing in Fallen points at.

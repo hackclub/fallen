@@ -17,7 +17,7 @@ require "test_helper"
 #
 # Indexes
 #
-#  index_shop_grants_on_hcb_id         (hcb_id) UNIQUE
+#  index_shop_grants_on_hcb_id         (hcb_id)
 #  index_shop_grants_on_shop_order_id  (shop_order_id) UNIQUE
 #  index_shop_grants_on_status         (status)
 #  index_shop_grants_on_user_id        (user_id)
@@ -58,6 +58,51 @@ class ShopGrantTest < ActiveSupport::TestCase
       assert_equal @user.id, HcbOrgGrant.find_by(hcb_id: "cdg_1").user_id
       assert_equal GrantLedger.paid_cents(@user), GrantLedger.sent_cents(@user), "the ledger counts it, so design funding still sends"
       assert_empty GrantLedger.mismatches(Time.current)
+    end
+  end
+
+  test "later orders of the item top up the same card instead of making another" do
+    first, second, third = Array.new(3) { ShopOrder.place!(user: @user, item: shop_items(:esim), quantity: it + 1) }
+    with_fake_hcb do |hcb|
+      [ first, second, third ].each { it.shop_grant.send! }
+      assert_equal [ [ "cdg_1", 6000 ] ], hcb[:grants].map { [ it[:id], it[:amount_cents] ] }
+      assert_equal [ "cdg_1" ] * 3, [ first, second, third ].map { it.shop_grant.reload.hcb_id }
+      assert third.reload.sent?
+      assert_match "now $60", third.staff_note
+      assert_match "$60", hcb[:grants].first[:instructions]
+
+      GrantLedger.sync!
+      assert_equal 6000, GrantLedger.paid_cents(@user)
+      assert_equal GrantLedger.paid_cents(@user), GrantLedger.sent_cents(@user)
+    end
+  end
+
+  test "a card HCB has closed or that is about to expire gets a new one" do
+    first, second, third = Array.new(3) { ShopOrder.place!(user: @user, item: shop_items(:esim), quantity: 1) }
+    with_fake_hcb do |hcb|
+      first.shop_grant.send!
+      hcb[:grants].first[:expires_on] = Date.tomorrow.iso8601
+      second.shop_grant.send!
+      hcb[:grants].last[:status] = "canceled"
+      third.shop_grant.send!
+      assert_equal %w[cdg_1 cdg_2 cdg_3], [ first, second, third ].map { it.shop_grant.reload.hcb_id }
+      assert_equal [ 1000 ] * 3, hcb[:grants].pluck(:amount_cents)
+    end
+  end
+
+  test "a top-up whose reply is lost is settled against that card, not sent again" do
+    first, second = Array.new(2) { ShopOrder.place!(user: @user, item: shop_items(:esim), quantity: 1) }
+    with_fake_hcb do |hcb|
+      first.shop_grant.send!
+      hcb[:lose_reply] = true
+      second.shop_grant.send!
+      grant = second.shop_grant.reload
+      assert_equal [ "failed", "cdg_1" ], [ grant.status, grant.hcb_id ]
+
+      ShopGrantJob.perform_now(grant, by_hand: true)
+      assert_equal [ "sent", "cdg_1" ], [ grant.reload.status, grant.hcb_id ]
+      assert_equal [ 2000 ], hcb[:grants].pluck(:amount_cents)
+      assert second.reload.sent?
     end
   end
 
