@@ -5,52 +5,52 @@
 
 <div class="lang" role="group" aria-label="Language / 语言">
   <button type="button" data-set-lang="zh" lang="zh-Hans" aria-label="切换到中文">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h9M8 2l3 3-3 3M14 11H5M8 8l-3 3 3 3" /></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h10M8 3v2m2.5 0c-.8 4.6-3.6 8-7.5 9.5m2.5-6c1 2.3 3 4.3 5.5 5.5" /><path d="M12 21l4.5-10 4.5 10m-7.4-3.5h5.8" /></svg>
     中文
   </button>
   <button type="button" data-set-lang="en" lang="en" aria-label="Switch to English">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h9M8 2l3 3-3 3M14 11H5M8 8l-3 3 3 3" /></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h10M8 3v2m2.5 0c-.8 4.6-3.6 8-7.5 9.5m2.5-6c1 2.3 3 4.3 5.5 5.5" /><path d="M12 21l4.5-10 4.5 10m-7.4-3.5h5.8" /></svg>
     English
   </button>
 </div>
 
 <style>
+  /* a small version of the hero's cream pill, so it reads as a button and not as decoration */
   button {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    height: 36px;
-    padding: 0 14px 0 11px;
-    border: 1px solid var(--hairline);
-    border-radius: 4px;
-    background: color-mix(in oklab, var(--night) 72%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    font: italic 500 15px/1 var(--serif);
-    color: var(--parchment);
+    gap: 7px;
+    height: 34px;
+    padding: 0 15px 0 12px;
+    border: 0;
+    border-radius: 999px;
+    outline: 1.5px solid var(--cream);
+    outline-offset: 3px;
+    background: var(--cream);
+    font: 800 14px/1 var(--sans);
+    color: #40455b;
     cursor: pointer;
+    box-shadow: 0 6px 18px -6px rgb(7 11 42 / 0.7);
     transition:
-      border-color 150ms ease,
       background-color 150ms ease,
       scale 160ms var(--ease-out);
   }
   button[lang='zh-Hans'] {
-    font: 600 15px/1 var(--serif);
+    font: 700 14px/1 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', var(--sans);
     letter-spacing: 0.06em;
   }
   svg {
-    width: 14px;
-    height: 14px;
+    width: 17px;
+    height: 17px;
     fill: none;
-    stroke: var(--saffron);
-    stroke-width: 1.4;
+    stroke: currentColor;
+    stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
   @media (hover: hover) and (pointer: fine) {
     button:hover {
-      border-color: var(--line-gold);
-      background: color-mix(in oklab, var(--ink) 85%, transparent);
+      background-color: #fff;
     }
   }
   button:active {
