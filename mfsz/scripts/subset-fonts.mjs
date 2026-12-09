@@ -28,6 +28,11 @@ let last = ''
 export async function subset() {
   const chars = new Set()
   for (const file of files('src')) for (const [c] of readFileSync(file, 'utf8').matchAll(CJK)) chars.add(c)
+  // Country names are made from each maker's country code at build time, so they're not in the source as text.
+  const regions = new Intl.DisplayNames(['zh-Hans'], { type: 'region' })
+  for (const file of files('src/content'))
+    for (const [, code] of readFileSync(file, 'utf8').matchAll(/country:\s*['"]?([A-Za-z]{2})\b/g))
+      for (const [c] of (regions.of(code.toUpperCase()) ?? '').matchAll(CJK)) chars.add(c)
   const text = [...chars].sort().join('')
   if (text === last && existsSync(MANIFEST)) return false
   last = text
