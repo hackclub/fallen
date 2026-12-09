@@ -166,29 +166,6 @@ html[data-lang='en'] .title .t-zh {
   align-items: center;
 }
 
-/* The small gold line over a heading */
-.kicker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 0 0 18px;
-  font: 600 12px/1 var(--sans);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-.kicker::before,
-.kicker::after {
-  content: '';
-  width: 28px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold));
-}
-.kicker::after {
-  transform: scaleX(-1);
-}
-
 /* Things that rise into place as they scroll into view, once. The script adds .in; without it they're just there. */
 @media (prefers-reduced-motion: no-preference) {
   html.js .rise {
