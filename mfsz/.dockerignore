@@ -3,3 +3,4 @@ dist
 .astro
 .cache
 src/content/pulled
+public/videos

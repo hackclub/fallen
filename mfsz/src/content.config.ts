@@ -30,6 +30,8 @@ const projects = defineCollection({
       fit: z.enum(['cover', 'contain']).default('cover'),
       built_with: z.array(z.string()).default([]),
       link: z.url().optional(),
+      // A demo clip in public/videos (scripts/pull-entries.mjs), served from the site itself: YouTube is blocked in China.
+      video: z.string().startsWith('/videos/').optional(),
     }),
 })
 

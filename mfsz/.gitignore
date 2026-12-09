@@ -4,3 +4,4 @@ dist/
 .cache/
 public/fonts/noto-serif-sc-*.woff2
 src/content/pulled/
+public/videos/

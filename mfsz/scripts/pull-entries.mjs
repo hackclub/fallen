@@ -9,6 +9,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path'
 
 const DIR = 'src/content/pulled'
+// Demo videos are served as they are, not built, so they go straight into public/.
+const VIDEOS = 'public/videos'
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
 const base = process.env.FALLEN_URL ?? 'https://fallen.hackclub.com'
 
@@ -19,6 +21,8 @@ const { entries } = source
 
 rmSync(DIR, { recursive: true, force: true })
 mkdirSync(DIR, { recursive: true })
+rmSync(VIDEOS, { recursive: true, force: true })
+mkdirSync(VIDEOS, { recursive: true })
 
 // Hand-written projects keep their URLs.
 const taken = new Set(existsSync('src/content/projects') ? readdirSync('src/content/projects') : [])
@@ -53,6 +57,16 @@ for (const entry of entries) {
     photos.push(`./${i + 1}.${ext}`)
   }
 
+  // Named by its checksum, so a phone that has it cached keeps it, and a new upload gets a new name.
+  let video
+  if (entry.video) {
+    const response = await fetch(entry.video.url)
+    if (!response.ok) throw new Error(`${entry.id}: video failed (${response.status})`)
+    const name = `${slug}-${entry.video.checksum.replace(/[^a-z0-9]/gi, '').slice(0, 10)}.mp4`
+    writeFileSync(join(VIDEOS, name), Buffer.from(await response.arrayBuffer()))
+    video = `/videos/${name}`
+  }
+
   const lines = [
     `# Pulled from Fallen (${entry.id}); edit it there, not here.`,
     ...(entry.booth ? [`booth: ${q(entry.booth)}`] : []),
@@ -63,6 +77,7 @@ for (const entry of entries) {
     `photos: [${photos.map(q).join(', ')}]`,
     `built_with: [${entry.built_with.map(q).join(', ')}]`,
     ...(entry.link ? [`link: ${q(entry.link)}`] : []),
+    ...(video ? [`video: ${q(video)}`] : []),
   ]
   writeFileSync(join(dir, 'project.yaml'), lines.join('\n') + '\n')
 }

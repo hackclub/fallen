@@ -25,6 +25,8 @@ const d = project.data
 const makers = d.makers.map((m) => ({ ...m, ...country(m.country) }))
 const paragraphs = (text: string) => text.trim().split(/\n\s*\n/)
 const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'cover', format: 'jpg' })
+// The demo video's still before it plays: the cover photo, so the page doesn't download any of the video until asked.
+const poster = d.video ? await getImage({ src: d.photos[0], width: 1100, format: 'webp' }) : null
 ---
 
 <Base
@@ -102,6 +104,17 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
           By {makers.map((m) => `${m.name} from ${m.en} ${m.flag}`).join(' and ')}
         </span>
       </p>
+
+      {
+        d.video && (
+          <section class="block" aria-labelledby="demo-title">
+            <h2 id="demo-title" class="h">
+              <T zh="看它动起来" en="See it working" />
+            </h2>
+            <video class="demo" src={d.video} poster={poster?.src} controls playsinline preload="none" />
+          </section>
+        )
+      }
 
       <section class="block" aria-labelledby="story-title">
         <h2 id="story-title" class="h"><T zh="它是怎么做出来的" en="How it was made" /></h2>
@@ -374,6 +387,15 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     margin: 0;
     font: 700 19px/1.3 var(--serif);
     color: var(--parchment);
+  }
+  .demo {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    border-radius: 16px;
+    background: #000;
+    aspect-ratio: 16 / 10;
+    object-fit: contain;
   }
   .story {
     margin-top: 16px;
