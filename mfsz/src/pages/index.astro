@@ -70,9 +70,6 @@ const steps = [
     </div>
 
     <div class="hero-copy">
-      <p class="kicker hero-kicker">
-        <T zh="大湾区国际创客峰会 · 2026" en="Maker Faire Shenzhen · 2026" />
-      </p>
       <p class="from">
         <T zh={`来自 ${countries.length} 个国家的高中生`} en={`Teenagers from ${countries.length} countries`} />
       </p>
@@ -393,10 +390,6 @@ const steps = [
     padding-bottom: clamp(64px, 11svh, 120px);
     text-align: center;
   }
-  .hero-kicker {
-    margin-bottom: 14px;
-    color: var(--parchment);
-  }
   .from {
     margin: 0 0 10px;
     font: italic 500 15px/1.4 var(--serif);
@@ -593,12 +586,6 @@ const steps = [
       margin: 0 0 0 clamp(72px, 8vw, 140px);
       padding: 40px 0 60px;
       text-align: left;
-    }
-    .hero-kicker {
-      justify-content: flex-start;
-    }
-    .hero-kicker::before {
-      display: none;
     }
     .stats {
       margin-left: 0;
