@@ -1,5 +1,6 @@
-# What mfsz.hackclub.com (Mfsz) builds from: every published FaireEntry with its photos, and how many people who
-# qualified come from each country, for its map (FaireCountriesJob). All of it is on the public site anyway.
+# What mfsz.hackclub.com (Mfsz) builds from: every published FaireEntry with its photos, and which countries the
+# people who qualified come from, for its map (FaireCountriesJob): only which, not how many, so a country with one
+# person in it doesn't say more than the map does. All of it is on the public site anyway.
 class Api::FaireController < ApplicationController
   allow_unauthenticated_access only: :entries # Public: it's what the public site shows
   allow_trial_access only: :entries # A trial account still gets a plain answer, never a redirect
@@ -11,9 +12,10 @@ class Api::FaireController < ApplicationController
 
   def entries
     # One per qualified maker, so a few dozen at most; LIMIT keeps a mistake from becoming a huge answer.
-    entries = FaireEntry.shown.includes(:photos_attachments).order(:booth, :id).limit(LIMIT).select(&:complete?)
+    # Nobody banned or removed from Fallen stays on the public site.
+    entries = FaireEntry.shown.where(user: User.kept.where(is_banned: false)).includes(:photos_attachments).order(:booth, :id).limit(LIMIT).select(&:complete?)
     ActiveRecord::Associations::Preloader.new(records: entries, associations: [ { photos_attachments: :blob }, { video_attachment: :blob } ]).call
-    render json: { entries: entries.map { public_entry(it) }, countries: FaireCountriesJob.counts }
+    render json: { entries: entries.map { public_entry(it) }, countries: FaireCountriesJob.counts.keys }
   end
 
   private
@@ -23,7 +25,7 @@ class Api::FaireController < ApplicationController
       id: entry.public_id, booth: entry.booth, category: entry.category, makers: entry.makers, built_with: entry.built_with, link: entry.link,
       title: { en: entry.title_en, zh: entry.title_zh }, tagline: { en: entry.tagline_en, zh: entry.tagline_zh },
       story: { en: entry.story_en, zh: entry.story_zh }, updated_at: entry.updated_at.iso8601,
-      photos: entry.ordered_photos.map { { url: rails_blob_url(it), filename: it.filename.to_s } },
+      photos: entry.ordered_photos.map { { url: rails_blob_url(it), checksum: it.checksum } },
       video: entry.video.attached? ? { url: rails_blob_url(entry.video), checksum: entry.video.checksum } : nil
     }
   end

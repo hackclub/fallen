@@ -60,7 +60,8 @@ class FaireEntry < ApplicationRecord
   validates :title_en, :title_zh, length: { maximum: 80 }
   validates :tagline_en, :tagline_zh, length: { maximum: 200 }
   validates :story_en, :story_zh, length: { maximum: 3000 }
-  validates :link, length: { maximum: 300 }, format: { with: %r{\Ahttps?://\S+\z}, message: "must start with https://" }, allow_blank: true
+  validates :link, length: { maximum: 300 }, allow_blank: true
+  validate :link_is_a_web_address, if: -> { link.present? }
   validates :booth, length: { maximum: 4 }, format: { with: /\A[A-Z0-9]*\z/ }, allow_nil: true
   validates :translation_state, inclusion: { in: %w[pending failed] }, allow_nil: true
   validate :makers_are_names_and_countries
@@ -74,7 +75,10 @@ class FaireEntry < ApplicationRecord
   scope :shown, -> { where(hidden_at: nil) }
 
   # A new, empty one, with them already down as its maker.
-  def self.start(user) = create!(user:, makers: [ { "name" => user.display_name.to_s.split.first.to_s, "country" => "" } ])
+  # Locks the person, so parallel requests can't each see room under MAX_PER_PERSON.
+  def self.start(user)
+    user.with_lock { create!(user:, makers: [ { "name" => user.display_name.to_s.split.first.to_s, "country" => "" } ]) }
+  end
 
   # Everything the public page shows, in both languages, with at least one photo and a link to the source. The demo
   # video is optional.
@@ -93,7 +97,8 @@ class FaireEntry < ApplicationRecord
     to = (LANGUAGES - [ from ]).first
     source = TEXT_FIELDS.index_with { public_send("#{it}_#{from}") }
     answer = OpenRouter.json(model: TRANSLATION_MODEL, system: translation_prompt(from, to), user: source.to_json, schema: TRANSLATION_SCHEMA, max_tokens: 4000)
-    update!(TEXT_FIELDS.to_h { [ "#{it}_#{to}", answer.fetch(it).to_s.strip ] }.merge(translation_state: nil))
+    limits = { "title" => 80, "tagline" => 200, "story" => 3000 }
+    update!(TEXT_FIELDS.to_h { [ "#{it}_#{to}", answer.fetch(it).to_s.strip.first(limits[it]) ] }.merge(translation_state: nil))
   end
 
   TRANSLATION_MODEL = "google/gemini-4-carbon"
@@ -112,6 +117,16 @@ class FaireEntry < ApplicationRecord
       first person, a little casual. Keep part names, chip names, brands and units as they are. Keep paragraph breaks
       (blank lines) in the story. Don't add anything they didn't say. Answer with the same three keys.
     PROMPT
+  end
+
+  # http(s) with a real host, so the public site's build (which checks links again) never meets one it can't read.
+  def link_is_a_web_address
+    uri = URI.parse(link)
+    return if uri.is_a?(URI::HTTP) && uri.host.present? && uri.host.include?(".") && uri.userinfo.nil?
+
+    errors.add(:link, "must be a web address, like https://github.com/you/project")
+  rescue URI::InvalidURIError
+    errors.add(:link, "must be a web address, like https://github.com/you/project")
   end
 
   def within_limit

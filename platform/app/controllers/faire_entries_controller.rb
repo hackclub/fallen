@@ -6,6 +6,7 @@ class FaireEntriesController < ApplicationController
   skip_after_action :verify_authorized # Every action authorizes explicitly
   after_action :verify_policy_scoped, only: :index
   rate_limit to: 10, within: 1.minute, only: :translate, by: -> { current_user.id }, with: -> { head :too_many_requests }
+  rate_limit to: 60, within: 1.day, only: :translate, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "daily_translations"
 
   def index
     unless user_signed_in?

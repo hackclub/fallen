@@ -44,7 +44,8 @@ class UploadsController < ApplicationController
 
     # Only the bytes: Active Storage's own identify falls back to the declared type when nothing matches.
     content_type = Marcel::MimeType.for(StringIO.new(blob.service.download_chunk(blob.key, 0...4.kilobytes)))
-    unless LIMITS.key?(content_type) && blob.byte_size <= LIMITS[content_type]
+    # A video is judged by its bytes too, so declaring an MP4 as a PNG doesn't get round who may upload one.
+    unless LIMITS.key?(content_type) && blob.byte_size <= LIMITS[content_type] && (!content_type.in?(FaireEntry::VIDEO_TYPES) || policy(FaireEntry).write?)
       blob.purge
       return render_error("#{blob.filename} is not a PNG, JPEG, GIF, WebP or MP4")
     end

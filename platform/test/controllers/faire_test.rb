@@ -53,6 +53,7 @@ class FaireTest < ActionDispatch::IntegrationTest
     assert_equal [ "Glowpad 2", video, [ photo ] ], [ entry.reload.title_en, entry.video.blob, entry.photos.blobs.to_a ]
     assert ActiveStorage::Blob.exists?(video.id)
     assert_equal video.checksum, feed.first.dig("video", "checksum")
+    assert_equal [ photo.checksum ], feed.first["photos"].map { it["checksum"] }
 
     patch faire_entry_path(entry.public_id), params: { entry: { video: upload(users(:member)).signed_id } }
     assert_equal video, entry.reload.video.blob, "a picture isn't a video"
@@ -115,7 +116,16 @@ class FaireTest < ActionDispatch::IntegrationTest
     get translation_faire_entry_path(entry.public_id)
     assert_equal [ "done", "发光小键盘" ], response.parsed_body.values_at("state", "title_zh")
 
+    entry.update!(translation_state: "pending")
     with_model(OpenRouter::Error.new("down")) { FaireTranslationJob.perform_now(entry, "zh") }
+    assert_equal "failed", entry.reload.translation_state
+
+    entry.update!(translation_state: "pending")
+    with_model({ "title" => "x" * 500, "tagline" => "y", "story" => "z" }) { FaireTranslationJob.perform_now(entry, "zh") }
+    assert_equal [ nil, 80 ], [ entry.reload.translation_state, entry.title_en.length ], "a long answer is cut to fit, never stuck"
+
+    entry.update!(translation_state: "pending")
+    with_model({ "title" => "only a title" }) { FaireTranslationJob.perform_now(entry, "zh") }
     assert_equal "failed", entry.reload.translation_state
   end
 
@@ -139,6 +149,39 @@ class FaireTest < ActionDispatch::IntegrationTest
     delete faire_entry_path(theirs.public_id)
     assert_equal "Glowpad", theirs.reload.title_en
     assert_empty inertia_props(faire_entries_path, "FaireEntries/Index")["entries"]
+  end
+
+  test "a link has to be a real web address" do
+    sign_in_as users(:member)
+    entry = add_entry
+    [ "https://a:b", "https://%zz", "javascript:alert(1)", "https://user:pw@example.com", "https://localhost" ].each do |link|
+      patch faire_entry_path(entry.public_id), params: { entry: { link: } }
+      assert_nil entry.reload.link, link
+    end
+    patch faire_entry_path(entry.public_id), params: { entry: { link: "https://github.com/a/b" } }
+    assert_equal "https://github.com/a/b", entry.reload.link
+  end
+
+  test "a banned maker's project leaves the public site, and someone who stopped qualifying can still delete theirs" do
+    entry = complete_entry(users(:member))
+    assert_equal [ entry.public_id ], feed.map { it["id"] }
+    users(:member).update_columns(is_banned: true)
+    assert_empty feed
+
+    users(:member).update_columns(is_banned: false)
+    TicketGrant.where(user: users(:member)).delete_all
+    sign_in_as users(:member)
+    delete faire_entry_path(entry.public_id)
+    assert_not FaireEntry.exists?(entry.id)
+  end
+
+  test "an MP4 called a PNG is still a video, so only makers get it through" do
+    sign_in_as users(:newcomer)
+    post uploads_path, params: { blob: { filename: "x.png", byte_size: 12, checksum: Digest::MD5.base64digest("x"), content_type: "image/png" } }, as: :json
+    blob = ActiveStorage::Blob.find_signed(response.parsed_body["finish_url"][%r{/uploads/([^/?]+)}, 1], purpose: UploadsController::TOKEN_PURPOSE)
+    blob.service.upload(blob.key, StringIO.new("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom"))
+    patch response.parsed_body["finish_url"], as: :json
+    assert_response :unprocessable_content
   end
 
   test "staff set booths and hide entries; members can't" do

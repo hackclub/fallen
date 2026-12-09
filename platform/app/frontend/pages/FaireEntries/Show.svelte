@@ -142,15 +142,20 @@
       problem = "Couldn't start the translation. Try again in a moment."
       return
     }
+    // Gives up after two minutes, or after a few answers in a row that aren't answers, rather than asking forever.
+    const giveUpAt = Date.now() + 120_000
+    let misses = 0
     const check = async () => {
       const answer = await fetch(faireEntries.translation(entry.id!).url, {
         headers: { Accept: 'application/json' },
       })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null)
-      if (answer?.state === 'pending' || !answer) return void (poll = setTimeout(check, 1500))
+      misses = answer ? 0 : misses + 1
+      const waiting = answer?.state === 'pending' || !answer
+      if (waiting && misses < 5 && Date.now() < giveUpAt) return void (poll = setTimeout(check, 1500))
       translating = false
-      if (answer.state === 'failed')
+      if (waiting || answer.state === 'failed')
         return void (problem = "The translation didn't work. Try again in a moment.")
       for (const key of TEXT) form[`${key}_${to}`] = answer[`${key}_${to}`]
       form.defaults()

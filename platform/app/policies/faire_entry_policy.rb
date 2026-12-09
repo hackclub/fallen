@@ -8,7 +8,8 @@ class FaireEntryPolicy < ApplicationPolicy
   def create? = maker? && FaireEntry.where(user:).count < FaireEntry::MAX_PER_PERSON
   def show? = maker? && owner?
   def update? = show?
-  def destroy? = show?
+  # Their own page is theirs to take down, even if they no longer qualify.
+  def destroy? = user.present? && owner?
   def translate? = show?
 
   class Scope < Scope
