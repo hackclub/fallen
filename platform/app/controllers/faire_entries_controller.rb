@@ -13,7 +13,7 @@ class FaireEntriesController < ApplicationController
     end
     authorize FaireEntry, :visit?
     maker = policy(FaireEntry).show?
-    entry = FaireEntry.includes(photos_attachments: :blob).for(current_user) if maker
+    entry = FaireEntry.includes(photos_attachments: :blob, video_attachment: :blob).for(current_user) if maker
     render inertia: "FaireEntries/Show", props: {
       maker:,
       entry: entry && FaireEntrySerializer.render(entry),
@@ -26,7 +26,7 @@ class FaireEntriesController < ApplicationController
   def update
     entry = FaireEntry.for(current_user)
     authorize entry
-    return inertia_errors(entry, fallback_location: faire_path) unless entry.update(entry_params)
+    return inertia_errors(entry, fallback_location: faire_path) unless entry.update(entry_params(entry))
 
     redirect_to faire_path, notice: entry.published? ? "Saved. It'll be on #{URI(Mfsz::ORIGIN).host} in a couple of minutes." : "Saved."
   end
@@ -38,7 +38,7 @@ class FaireEntriesController < ApplicationController
     authorize entry, :translate?
     from = params.expect(:from).to_s
     return head(:unprocessable_content) unless from.in?(FaireEntry::LANGUAGES)
-    return render(json: { errors: entry.errors.to_hash }, status: :unprocessable_content) unless entry.update(entry_params.merge(translation_state: "pending"))
+    return render(json: { errors: entry.errors.to_hash }, status: :unprocessable_content) unless entry.update(entry_params(entry).merge(translation_state: "pending"))
 
     FaireTranslationJob.perform_later(entry, from)
     render json: { state: "pending" }, status: :accepted
@@ -55,11 +55,16 @@ class FaireEntriesController < ApplicationController
 
   private
 
-  def entry_params
-    fields = params.expect(entry: [ :category, :title_en, :title_zh, :tagline_en, :tagline_zh, :story_en, :story_zh, :link,
+  def entry_params(entry)
+    fields = params.expect(entry: [ :category, :title_en, :title_zh, :tagline_en, :tagline_zh, :story_en, :story_zh, :link, :video,
       { built_with: [], photos: [], makers: [ %i[name country] ] } ])
     fields[:makers] = Array(fields[:makers]).map { { "name" => it[:name].to_s.strip, "country" => it[:country].to_s.upcase } } if fields.key?(:makers)
     fields[:photos] = Array(fields[:photos]).compact_blank if fields.key?(:photos)
+    # The same video again is left alone, so saving never replaces (and deletes) it; "" takes it off.
+    if fields.key?(:video)
+      same = entry.video.attached? && ActiveStorage::Blob.find_signed(fields[:video].to_s)&.id == entry.video.blob.id
+      same ? fields.delete(:video) : fields[:video] = fields[:video].presence
+    end
     fields
   end
 end

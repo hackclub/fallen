@@ -51,7 +51,28 @@ export async function uploadImage(
 ): Promise<UploadedImage> {
   if (!IMAGE_TYPES.includes(file.type)) throw new Error(`${file.name} is not a PNG, JPEG, GIF or WebP`)
   if (file.size > MAX_IMAGE_BYTES) throw new Error(`${file.name} is over 10 MB`)
+  return uploadFile(file, uploadUrl, onProgress)
+}
 
+// A Maker Faire demo video (FaireEntry::VIDEO_TYPES): MP4 only, since it has to play on every phone at the fair.
+export const VIDEO_TYPES = ['video/mp4']
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024
+
+export async function uploadVideo(
+  file: File,
+  uploadUrl: string,
+  onProgress?: (fraction: number) => void,
+): Promise<UploadedImage> {
+  if (!VIDEO_TYPES.includes(file.type)) throw new Error(`${file.name} isn't an MP4`)
+  if (file.size > MAX_VIDEO_BYTES) throw new Error(`${file.name} is over 50 MB`)
+  return uploadFile(file, uploadUrl, onProgress)
+}
+
+async function uploadFile(
+  file: File,
+  uploadUrl: string,
+  onProgress?: (fraction: number) => void,
+): Promise<UploadedImage> {
   refreshCsrfMeta()
   const { finish_url } = await directUpload(file, uploadUrl, onProgress).catch(() => {
     throw new Error(`Couldn't upload ${file.name}`)

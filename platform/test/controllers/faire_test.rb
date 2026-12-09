@@ -41,6 +41,33 @@ class FaireTest < ActionDispatch::IntegrationTest
     assert_equal [ entry.public_id ], feed.map { it["id"] }
   end
 
+  test "a demo video is an MP4 they uploaded, kept across saves and taken off with a blank" do
+    sign_in_as users(:member)
+    photo = upload(users(:member))
+    video = upload(users(:member), "video/mp4")
+    patch faire_path, params: { entry: FILLED.merge(photos: [ photo.signed_id ], video: video.signed_id) }
+    entry = users(:member).reload.faire_entry
+    assert_equal video, entry.video.blob
+
+    patch faire_path, params: { entry: FILLED.merge(photos: [ photo.signed_id ], video: video.signed_id, title_en: "Glowpad 2") }
+    assert_equal [ "Glowpad 2", video, [ photo ] ], [ entry.reload.title_en, entry.video.blob, entry.photos.blobs.to_a ]
+    assert ActiveStorage::Blob.exists?(video.id)
+    assert_equal video.checksum, feed.first.dig("video", "checksum")
+
+    patch faire_path, params: { entry: { video: upload(users(:member)).signed_id } }
+    assert_equal video, entry.reload.video.blob, "a picture isn't a video"
+
+    patch faire_path, params: { entry: { video: "" } }
+    assert_not entry.reload.video.attached?
+  end
+
+  test "it isn't on the site without a link to the source" do
+    sign_in_as users(:member)
+    patch faire_path, params: { entry: FILLED.merge(link: "", photos: [ upload(users(:member)).signed_id ]) }
+    assert_not users(:member).reload.faire_entry.published?
+    assert_empty feed
+  end
+
   test "a photo someone else uploaded is refused" do
     sign_in_as users(:member)
     patch faire_path, params: { entry: FILLED.merge(photos: [ upload(users(:admin)).signed_id ]) }
@@ -86,8 +113,8 @@ class FaireTest < ActionDispatch::IntegrationTest
 
   private
 
-  def upload(user)
-    ActiveStorage::Blob.create_and_upload!(io: StringIO.new("png"), filename: "glowpad.png", content_type: "image/png", metadata: { Journal::UPLOADER_KEY => user.id })
+  def upload(user, content_type = "image/png")
+    ActiveStorage::Blob.create_and_upload!(io: StringIO.new("bytes"), filename: "glowpad", content_type:, metadata: { Journal::UPLOADER_KEY => user.id })
   end
 
   def complete_entry(user)

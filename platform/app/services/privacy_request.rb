@@ -203,7 +203,12 @@ class PrivacyRequest
     entry_ids = entries.pluck(:id)
     return 0 if entry_ids.empty?
 
-    entries.includes(:photos_attachments).find_each { |entry| entry.photos.purge_later } if commit?
+    if commit?
+      entries.includes(:photos_attachments, :video_attachment).find_each do |entry|
+        entry.photos.purge_later
+        entry.video.purge_later
+      end
+    end
     ActiveStorage::Attachment.where(record_type: "FaireEntry", record_id: entry_ids).delete_all
     forget(entries)
   end

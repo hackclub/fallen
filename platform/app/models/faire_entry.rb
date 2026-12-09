@@ -44,11 +44,15 @@ class FaireEntry < ApplicationRecord
   LANGUAGES = %w[en zh].freeze
   TEXT_FIELDS = %w[title tagline story].freeze
   MAX_PHOTOS = 6
+  # MP4 plays on every phone at the fair, and the public site hosts it itself: YouTube is blocked in China.
+  VIDEO_TYPES = %w[video/mp4].freeze
+  MAX_VIDEO_BYTES = 50.megabytes
   MAX_MAKERS = 6
   MAX_PARTS = 12
 
   belongs_to :user
   has_many_attached :photos
+  has_one_attached :video
 
   validates :category, inclusion: { in: CATEGORIES }
   validates :title_en, :title_zh, length: { maximum: 80 }
@@ -59,6 +63,7 @@ class FaireEntry < ApplicationRecord
   validates :translation_state, inclusion: { in: %w[pending failed] }, allow_nil: true
   validate :makers_are_names_and_countries
   validate :photos_are_theirs, if: -> { attachment_changes.key?("photos") }
+  validate :video_is_theirs, if: -> { attachment_changes.key?("video") && video.attached? }
 
   normalizes :built_with, with: ->(parts) { parts.map { it.to_s.strip.truncate(40) }.compact_blank.uniq.first(MAX_PARTS) }
   normalizes :link, :booth, with: -> { it.strip.presence }
@@ -67,10 +72,11 @@ class FaireEntry < ApplicationRecord
 
   def self.for(user) = find_or_initialize_by(user:) { it.makers = [ { "name" => user.display_name.to_s.split.first.to_s, "country" => "" } ] }
 
-  # Everything the public page shows, in both languages, with at least one photo.
+  # Everything the public page shows, in both languages, with at least one photo and a link to the source. The demo
+  # video is optional.
   def complete?
-    LANGUAGES.all? { |lang| TEXT_FIELDS.all? { public_send("#{it}_#{lang}").present? } } &&
-      makers.any? && makers.all? { it["name"].present? && it["country"].present? } && photos.attached?
+    photos.attached? && link.present? && LANGUAGES.all? { |lang| TEXT_FIELDS.all? { public_send("#{it}_#{lang}").present? } } &&
+      makers.any? && makers.all? { it["name"].present? && it["country"].present? }
   end
 
   def published? = complete? && hidden_at.nil?
@@ -116,5 +122,11 @@ class FaireEntry < ApplicationRecord
     added = photos.attachments.select(&:new_record?).map(&:blob)
     errors.add(:photos, "must be PNG, JPEG, GIF or WebP images under 10 MB") unless added.all? { it.content_type.in?(Journal::IMAGE_TYPES) && it.byte_size <= Journal::MAX_IMAGE_BYTES }
     errors.add(:photos, "must be photos you uploaded here") if Journal.reused_uploads?(added, uploaders: [ user_id ], record: self)
+  end
+
+  def video_is_theirs
+    blob = video.blob
+    errors.add(:video, "must be an MP4 under #{MAX_VIDEO_BYTES / 1.megabyte} MB") unless blob.content_type.in?(VIDEO_TYPES) && blob.byte_size <= MAX_VIDEO_BYTES
+    errors.add(:video, "must be a video you uploaded here") if Journal.reused_uploads?([ blob ], uploaders: [ user_id ], record: self)
   end
 end

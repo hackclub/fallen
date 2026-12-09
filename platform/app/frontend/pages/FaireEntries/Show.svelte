@@ -10,7 +10,7 @@
   import { faire, faireEntries, home } from '@/routes'
   import { csrfToken } from '@/lib/csrf'
   import { CATEGORY_NAMES } from '@/lib/faire'
-  import { IMAGE_TYPES, uploadImage } from '@/lib/uploads'
+  import { IMAGE_TYPES, VIDEO_TYPES, uploadImage, uploadVideo } from '@/lib/uploads'
   import type { FaireEntry } from '@/types'
 
   // A maker's page on mfsz.hackclub.com (FaireEntriesController), edited in place: it's laid out and lettered like
@@ -50,6 +50,7 @@
     makers: start?.makers.length ? start.makers : [{ name: '', country: '' }],
     parts: start?.built_with.join(', ') ?? '',
     photos: start?.photos ?? [],
+    video: start?.video ?? null,
   })
 
   let lang = $state<Lang>('en')
@@ -58,6 +59,8 @@
   let translated = $state<Lang | null>(null)
   let problem = $state<string | null>(null)
   let uploading = $state(false)
+  let videoProgress = $state<number | null>(null)
+  let videoPicker = $state<HTMLInputElement>()
   let picker = $state<HTMLInputElement>()
 
   const builtWith = $derived(
@@ -74,6 +77,7 @@
       ),
     ),
     ...(form.photos.length ? [] : ['a photo']),
+    ...(form.link.trim() ? [] : ['a source link']),
     ...(form.makers.every((m) => m.name.trim() && m.country) ? [] : ['who made it']),
   ])
 
@@ -91,6 +95,7 @@
         makers: form.makers,
         built_with: builtWith,
         photos: form.photos.map((p) => p.id),
+        video: form.video?.id ?? '',
       },
     }
   }
@@ -148,6 +153,21 @@
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     poll = setTimeout(check, 1500)
+  }
+
+  // A short clip of it working, played on the public page from the site itself (YouTube is blocked in China).
+  async function addVideo(file: File | undefined) {
+    if (!file) return
+    videoProgress = 0
+    problem = null
+    try {
+      const video = await uploadVideo(file, direct_upload_url, (f) => (videoProgress = f))
+      form.video = { id: video.id, url: video.url }
+    } catch (e) {
+      problem = e instanceof Error ? e.message : "That video didn't upload"
+    } finally {
+      videoProgress = null
+    }
   }
 
   async function addPhotos(files: File[]) {
@@ -237,6 +257,36 @@
           hidden
           onchange={(e) => void addPhotos([...(e.currentTarget.files ?? [])])}
         />
+
+        <div class="demo">
+          {#if form.video}
+            <!-- svelte-ignore a11y_media_has_caption -->
+            <video src={form.video.url} controls playsinline preload="metadata"></video>
+            <button type="button" class="demo-remove" onclick={() => (form.video = null)}>Remove video</button
+            >
+          {:else}
+            <button
+              type="button"
+              class="demo-add"
+              disabled={videoProgress !== null}
+              onclick={() => videoPicker?.click()}
+            >
+              {#if videoProgress !== null}
+                Uploading video… {Math.round(videoProgress * 100)}%
+              {:else}
+                <span>Add a demo video</span>
+                <small>MP4, up to 50 MB. A short clip of it working is plenty.</small>
+              {/if}
+            </button>
+          {/if}
+          <input
+            bind:this={videoPicker}
+            type="file"
+            accept={VIDEO_TYPES.join(',')}
+            hidden
+            onchange={(e) => void addVideo(e.currentTarget.files?.[0])}
+          />
+        </div>
       </section>
 
       <article class="sheet">
@@ -333,7 +383,7 @@
           </label>
           <label>
             <span>Source</span>
-            <input type="url" placeholder="https://github.com/… (optional)" bind:value={form.link} />
+            <input type="url" placeholder="https://github.com/…" bind:value={form.link} />
           </label>
           {#if entry.booth}<p><span>Booth</span> {entry.booth}</p>{/if}
         </div>
@@ -534,6 +584,42 @@
     color: var(--cream);
     font-size: 13px;
     line-height: 1;
+  }
+  .demo {
+    margin-top: 16px;
+  }
+  .demo video {
+    width: 100%;
+    border-radius: 14px;
+    background: #000;
+  }
+  .demo-add {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    padding: 16px;
+    border: 1px dashed var(--hairline);
+    border-radius: 14px;
+    text-align: left;
+    color: var(--parchment);
+  }
+  .demo-add span {
+    font: italic 500 16px/1.3 var(--serif);
+  }
+  .demo-add small {
+    font-size: 13px;
+    color: var(--mist);
+  }
+  .demo-add:hover {
+    background: rgb(255 255 255 / 0.03);
+  }
+  .demo-remove {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--mist);
+  }
+  .demo-remove:hover {
+    color: var(--parchment);
   }
   .thumbs li button.add {
     position: static;
