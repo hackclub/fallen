@@ -1,0 +1,13 @@
+---
+import type { HTMLTag } from 'astro/types'
+// Text in both languages; the page shows the one being read (data-lang on <html>).
+interface Props {
+  en: string
+  zh: string
+  tag?: HTMLTag
+}
+const { en, zh, tag = 'span' } = Astro.props
+const Tag = tag
+---
+
+<Tag class="zh" lang="zh-Hans">{zh}</Tag><Tag class="en" lang="en">{en}</Tag>

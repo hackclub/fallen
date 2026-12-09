@@ -1,0 +1,25 @@
+---
+// A section heading in both languages at once: whichever is being read leads, the other sits under it. A | in the
+// Chinese marks where its line may break; each part between stays on one line, since Chinese wraps anywhere.
+interface Props {
+  en: string
+  zh: string
+  id?: string
+  level?: 1 | 2 | 3
+  class?: string
+}
+const { en, zh, id, level = 2, class: className } = Astro.props
+const Tag = `h${level}` as 'h1' | 'h2' | 'h3'
+---
+
+<Tag class:list={['title', className]} id={id}>
+  <span class="t-zh" lang="zh-Hans">{zh.split('|').map((part) => <span class="line">{part}</span>)}</span>
+  <span class="t-en" lang="en">{en}</span>
+</Tag>
+
+<style>
+  .line {
+    display: inline-block;
+    white-space: nowrap;
+  }
+</style>

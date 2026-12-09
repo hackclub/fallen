@@ -1,0 +1,22 @@
+sample: true
+table: "03"
+category: audio
+title: { en: Meko, zh: 口袋音乐盒 }
+tagline:
+  en: One big red button. Press it and it plays a song it picked for your mood.
+  zh: 只有一个大红按钮。按下去，它会挑一首适合你心情的歌。
+makers: [{ name: Leo, country: BR }]
+photos: [./1.webp]
+built_with: [ESP32, I2S DAC, MicroSD, Fusion 360]
+ask:
+  - { en: How does it choose the song?, zh: 它是怎么选歌的？ }
+  - { en: Can I press the button?, zh: 我可以按一下吗？ }
+story:
+  en: |
+    I kept spending more time choosing music than listening to it, so I built a player that decides for me.
+
+    It reads the time of day and how hard you press the button, then picks from songs I tagged by hand.
+  zh: |
+    我选歌花的时间比听歌还多，所以做了一个替我做决定的播放器。
+
+    它会根据当前时间和你按按钮的力度，从我手动分类好的歌单里挑一首。

@@ -12,6 +12,7 @@
 <hr>
 
 - [`platform/`](platform/) is the main app & setup instructions are in [`platform/README.md`](platform/README.md).
+- [`mfsz/`](mfsz/) is the project gallery for Maker Faire Shenzhen, at [mfsz.hackclub.com](https://mfsz.hackclub.com).
 - [`program/`](program/) breaks down how we're organizing this event!
 
 ## Who can join?

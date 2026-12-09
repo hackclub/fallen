@@ -1,0 +1,21 @@
+sample: true
+table: "08"
+category: keyboard
+title: { en: KoiPad, zh: 锦鲤键盘 }
+tagline:
+  en: A koi-shaped macropad with a knob for volume and a pond of keys.
+  zh: 锦鲤形状的快捷键盘，带一个音量旋钮和一池子按键。
+makers: [{ name: Wen, country: MY }]
+photos: [./1.webp]
+built_with: [RP2040, Rotary encoder, KiCad, Onshape]
+ask:
+  - { en: Why a koi?, zh: 为什么是锦鲤？ }
+story:
+  en: |
+    Koi mean good luck where I'm from, and I needed all the luck I could get for my first PCB.
+
+    The board outline was drawn by hand, scanned, and imported into KiCad as the edge cut.
+  zh: |
+    在我老家，锦鲤代表好运，而第一次做电路板的我很需要好运。
+
+    板子的轮廓是我手绘后扫描，再导入 KiCad 作为板框的。

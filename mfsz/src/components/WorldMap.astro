@@ -1,0 +1,203 @@
+---
+// Where the makers flew in from: the world as a field of dots, centred on the Pacific the way maps are drawn in
+// China, with a gold line from each country to Shenzhen. All of it is worked out here at build time, so the page
+// gets one plain SVG and no mapping library.
+import { geoContains, geoNaturalEarth1 } from 'd3-geo'
+import { feature } from 'topojson-client'
+import land110 from 'world-atlas/land-110m.json'
+import { CENTROIDS, SHENZHEN } from '../lib/countries'
+
+interface Props {
+  countries: { code: string; en: string; zh: string; flag: string; makers: number }[]
+}
+const { countries } = Astro.props
+
+const W = 1000
+const H = 470
+const land = feature(land110 as any, (land110 as any).objects.land) as any
+const projection = geoNaturalEarth1()
+  .rotate([-150, 0])
+  .scale(190)
+  .translate([W / 2, H / 2 + 52])
+
+// a dot wherever the grid lands on land, drawn as one path of zero-length round-capped lines
+const STEP = 8.2
+let dots = ''
+for (let y = STEP / 2; y < H; y += STEP)
+  for (let x = STEP / 2; x < W; x += STEP) {
+    const lonlat = projection.invert!([x, y])
+    if (lonlat && lonlat[1] > -57 && geoContains(land, lonlat)) dots += `M${x.toFixed(1)} ${y.toFixed(1)}h0`
+  }
+
+const [sx, sy] = projection(SHENZHEN)!
+const missing = countries.filter((c) => !CENTROIDS[c.code] && c.code !== 'CN')
+if (missing.length) console.warn(`WorldMap: no centre for ${missing.map((c) => c.code).join(', ')} (lib/countries.ts)`)
+
+// each line bows up away from the straight path, more for longer ones, like a flight path on a departures board
+const routes = countries
+  .filter((c) => CENTROIDS[c.code] && c.code !== 'CN' && c.code !== 'HK')
+  .map((c, i) => {
+    const [x, y] = projection(CENTROIDS[c.code])!
+    const dx = sx - x
+    const dy = sy - y
+    const length = Math.hypot(dx, dy)
+    const bow = Math.min(length * 0.32, 150)
+    const cx = (x + sx) / 2 - (dy / length) * bow * Math.sign(dx || 1)
+    const cy = (y + sy) / 2 - Math.abs((dx / length) * bow)
+    return { ...c, x, y, d: `M${x.toFixed(1)} ${y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)}`, length, i }
+  })
+---
+
+<figure class="map rise">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="map-label">
+    <title id="map-label">
+      {countries.map((c) => c.en).join(', ')} → Shenzhen
+    </title>
+    <defs>
+      <radialGradient id="map-glow">
+        <stop offset="0" stop-color="#f9af3f" stop-opacity="0.55"></stop>
+        <stop offset="1" stop-color="#f9af3f" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id="route" gradientUnits="userSpaceOnUse" x1="0" x2={W}>
+        <stop offset="0" stop-color="#f7dda6"></stop>
+        <stop offset="1" stop-color="#f9af3f"></stop>
+      </linearGradient>
+    </defs>
+    <path class="land" d={dots}></path>
+    <g class="routes">
+      {
+        routes.map((r) => (
+          <g style={`--i: ${r.i}; --len: ${Math.ceil(r.length * 1.25)}`}>
+            <path class="route" d={r.d} pathLength={Math.ceil(r.length * 1.25)} />
+            <circle class="origin" cx={r.x} cy={r.y} r="3.2" />
+          </g>
+        ))
+      }
+    </g>
+    <circle cx={sx} cy={sy} r="46" fill="url(#map-glow)"></circle>
+    <circle class="pulse" cx={sx} cy={sy} r="7"></circle>
+    <circle class="pulse late" cx={sx} cy={sy} r="7"></circle>
+    <circle class="home" cx={sx} cy={sy} r="5"></circle>
+    <g class="home-label" transform={`translate(${sx} ${sy + 26})`}>
+      <text class="zh-label" text-anchor="middle" lang="zh-Hans">深圳</text>
+      <text class="en-label" y="16" text-anchor="middle" lang="en">SHENZHEN</text>
+    </g>
+  </svg>
+</figure>
+
+<style>
+  .map {
+    margin: 0;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .land {
+    stroke: color-mix(in oklab, var(--periwinkle) 34%, transparent);
+    stroke-width: 3.1;
+    stroke-linecap: round;
+  }
+  .route {
+    fill: none;
+    stroke: url(#route);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-dasharray: var(--len);
+    stroke-dashoffset: 0;
+    filter: drop-shadow(0 0 4px rgb(249 175 63 / 0.6));
+  }
+  .origin {
+    fill: var(--parchment);
+    filter: drop-shadow(0 0 4px rgb(247 221 166 / 0.9));
+  }
+  .home {
+    fill: #fff;
+    filter: drop-shadow(0 0 6px #f9af3f) drop-shadow(0 0 14px #f9af3f);
+  }
+  .pulse {
+    fill: none;
+    stroke: var(--saffron);
+    stroke-width: 1.2;
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+  }
+  .zh-label,
+  .en-label {
+    paint-order: stroke;
+    stroke: var(--night);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .zh-label {
+    font: 900 17px var(--serif);
+    fill: var(--cream);
+    letter-spacing: 0.2em;
+  }
+  .en-label {
+    font: 700 9.5px var(--sans);
+    fill: var(--gold);
+    letter-spacing: 0.32em;
+  }
+
+  /* on a phone the map is under 400px wide, so its dots and labels are drawn bigger to stay legible */
+  @media (max-width: 700px) {
+    .land {
+      stroke-width: 4.6;
+    }
+    .route {
+      stroke-width: 2.6;
+    }
+    .origin {
+      r: 6px;
+    }
+    .home {
+      r: 9px;
+    }
+    .zh-label {
+      font-size: 34px;
+    }
+    .en-label {
+      font-size: 17px;
+      translate: 0 14px;
+    }
+    .home-label {
+      translate: 0 14px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .route {
+      stroke-dashoffset: var(--len);
+      transition: stroke-dashoffset 2.2s var(--ease-out) calc(var(--i) * 140ms + 200ms);
+    }
+    :global(html.js) .origin {
+      opacity: 0;
+      transition: opacity 0.6s calc(var(--i) * 140ms);
+    }
+    :global(.map.in) .route {
+      stroke-dashoffset: 0;
+    }
+    :global(.map.in) .origin {
+      opacity: 1;
+    }
+    :global(.map.in) .pulse {
+      animation: pulse 3.2s var(--ease-out) 1.6s infinite;
+    }
+    :global(.map.in) .pulse.late {
+      animation-delay: 3.2s;
+    }
+  }
+  @keyframes pulse {
+    0% {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(5.5);
+    }
+  }
+</style>

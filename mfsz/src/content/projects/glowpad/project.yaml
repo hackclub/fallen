@@ -1,0 +1,22 @@
+sample: true
+table: "01"
+category: keyboard
+title: { en: Glowpad, zh: 发光小键盘 }
+tagline:
+  en: A nine-key macropad that glows a different colour for every app.
+  zh: 九个按键的快捷键盘，切换软件时会换一种颜色发光。
+makers: [{ name: Mira, country: SG }]
+photos: [./1.webp]
+built_with: [RP2040, KiCad, QMK, 3D printing]
+ask:
+  - { en: Which app gets which colour?, zh: 每个软件对应什么颜色？ }
+  - { en: How do you diffuse the LEDs so evenly?, zh: 灯光为什么这么均匀？ }
+story:
+  en: |
+    I wanted shortcuts for video editing without buying a $200 stream deck, so I designed my own PCB around an RP2040.
+
+    The case is printed in frosted resin so the underglow spreads across the whole base. My first version had hot spots under every LED; moving them to the edge and bouncing light off the walls fixed it.
+  zh: |
+    我想要剪视频用的快捷键，又不想花 200 美元买现成的，于是自己围绕 RP2040 设计了一块电路板。
+
+    外壳用磨砂树脂打印，底部的灯光能铺满整个底座。第一版每颗灯下面都有亮斑，后来把灯移到边缘、让光从侧壁反射，问题就解决了。

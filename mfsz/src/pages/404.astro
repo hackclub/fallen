@@ -1,0 +1,35 @@
+---
+import { Image } from 'astro:assets'
+import Base from '../layouts/Base.astro'
+import T from '../components/T.astro'
+import sami from '../assets/pets/sami-1.webp'
+---
+
+<Base title="404 · Maker Faire Shenzhen" description="Page not found / 找不到这个页面">
+  <main class="lost">
+    <Image src={sami} alt="" width={160} />
+    <h1><T zh="这里什么也没有" en="Nothing here" /></h1>
+    <a href="/"><T zh="回到全部作品" en="Back to all projects" /> →</a>
+  </main>
+</Base>
+
+<style>
+  .lost {
+    min-height: 100svh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    text-align: center;
+    padding: var(--gutter);
+  }
+  h1 {
+    margin: 0;
+    font: 900 28px/1.3 var(--serif);
+    color: var(--parchment);
+  }
+  a {
+    font: 700 16px/1 var(--serif);
+    color: var(--saffron);
+  }
+</style>

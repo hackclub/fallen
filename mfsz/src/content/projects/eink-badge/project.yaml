@@ -1,0 +1,22 @@
+sample: true
+table: "11"
+category: display
+title: { en: Paper Badge, zh: 墨水屏胸牌 }
+tagline:
+  en: An e-paper name badge you update over Bluetooth, and it lasts months on one charge.
+  zh: 一块可以用蓝牙更新的墨水屏胸牌，充一次电能用好几个月。
+makers: [{ name: Hana, country: GB }]
+photos: [./1.webp, ./2.webp, ./3.webp, ./4.webp]
+built_with: [nRF52840, E-paper, KiCad, JLCPCB]
+ask:
+  - { en: Change it to say my name!, zh: 能改成我的名字吗？ }
+  - { en: Why does it use so little power?, zh: 为什么这么省电？ }
+story:
+  en: |
+    E-paper only uses power when the picture changes, so the badge can sit on a coin cell for months.
+
+    I re-uploaded my gerbers seven times before the order went through, and finally ordered it at 5 am.
+  zh: |
+    墨水屏只有在画面变化时才耗电，所以一颗纽扣电池就能撑好几个月。
+
+    下单前我把生产文件重新上传了七次，最后凌晨五点才终于下单成功。

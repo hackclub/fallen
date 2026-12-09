@@ -1,0 +1,206 @@
+@import '@fontsource-variable/lora/index.css';
+@import '@fontsource-variable/lora/wght-italic.css';
+@import '@fontsource-variable/nunito-sans/index.css';
+
+/* Fallen's night: the landing's palette, sampled from the hero painting. Cobalt sky darkening to blue-black, icy
+   periwinkle flowers, and the buildings' ivory and sandstone as the only warm colours. */
+:root {
+  --black: #000105;
+  --night: #070b2a;
+  --ink: #0c1238;
+  --navy: #11163f;
+  --deep: #172064;
+  --cobalt: #1c369b;
+  --blue: #2a48b5;
+  --bright: #5164d3;
+  --periwinkle: #90a8f6;
+  --mist: #b9c4f5;
+  --pale: #d6dcfb;
+  --cream: #fcf9ef;
+  --parchment: #f7dda6;
+  --gold: #dab771;
+  --line-gold: #eeb256;
+  --saffron: #f9af3f;
+  --tangerine: #d69336;
+  --ember: #ef5a3c;
+
+  --hairline: color-mix(in oklab, var(--gold) 38%, transparent);
+  --hairline-soft: color-mix(in oklab, var(--gold) 18%, transparent);
+
+  --serif: 'Lora Variable', 'MFSZ Serif SC', 'Songti SC', 'STSong', serif;
+  --sans:
+    'Nunito Sans Variable', -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    system-ui, sans-serif;
+  --display: 'UoqMunThenKhung', var(--serif);
+
+  --gutter: clamp(16px, 4.5vw, 48px);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  color-scheme: dark;
+}
+
+@font-face {
+  font-family: 'UoqMunThenKhung';
+  font-display: swap;
+  src: url('/fonts/uoqmunthenkhung-latin-400.woff2') format('woff2');
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--night);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--night);
+  color: var(--pale);
+  font: 400 16px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--saffron) 55%, transparent);
+  color: var(--black);
+}
+
+:focus-visible {
+  outline: 2px solid var(--saffron);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Language. Both are in the page; the one not being read is hidden. Headings that show both stay put. */
+html[data-lang='en'] .zh,
+html[data-lang='zh'] .en {
+  display: none !important;
+}
+
+/* Chinese has no italic: a slanted Song face only looks broken, so anything italic stays upright in Chinese */
+:lang(zh) {
+  font-style: normal !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wrap {
+  width: min(100% - var(--gutter) * 2, 1240px);
+  margin-inline: auto;
+}
+
+/* A section's heading: the Chinese large in the serif, the English under it in italic. */
+.title {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+.title .t-zh {
+  display: block;
+  font: 900 clamp(30px, 7.6vw, 56px) / 1.18 var(--serif);
+  color: var(--parchment);
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 24px color-mix(in oklab, var(--saffron) 22%, transparent);
+}
+.title .t-en {
+  display: block;
+  margin-top: 0.5em;
+  font: italic 500 clamp(16px, 3.6vw, 22px) / 1.3 var(--serif);
+  color: var(--periwinkle);
+  letter-spacing: 0.01em;
+}
+html[data-lang='en'] .title .t-en {
+  font: 700 clamp(30px, 7vw, 54px) / 1.12 var(--serif);
+  color: var(--parchment);
+  margin: 0;
+  text-shadow: 0 2px 24px color-mix(in oklab, var(--saffron) 22%, transparent);
+}
+html[data-lang='en'] .title .t-zh {
+  order: 2;
+  margin-top: 0.55em;
+  font: 600 clamp(15px, 3.4vw, 20px) / 1.3 var(--serif);
+  color: var(--periwinkle);
+  text-shadow: none;
+  letter-spacing: 0.12em;
+}
+.title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The small gold line over a heading */
+.kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  font: 600 12px/1 var(--sans);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.kicker::before,
+.kicker::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.kicker::after {
+  transform: scaleX(-1);
+}
+
+/* Things that rise into place as they scroll into view, once. The script adds .in; without it they're just there. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .rise {
+    opacity: 0;
+    translate: 0 18px;
+    transition:
+      opacity 0.7s var(--ease-out),
+      translate 0.9s var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 60ms);
+  }
+  html.js .rise.in {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

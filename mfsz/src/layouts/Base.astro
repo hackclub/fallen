@@ -1,0 +1,105 @@
+---
+import '../styles/global.css'
+import fonts from '../lib/fonts.json'
+
+interface Props {
+  title: string
+  description: string
+  image?: string
+}
+const { title, description, image } = Astro.props
+const canonical = new URL(Astro.url.pathname, Astro.site)
+---
+
+<!doctype html>
+<html lang="zh-Hans" data-lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#070b2a" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Before anything paints: read the language the person picked last time, or the one their phone is set to,
+         so the page never flashes the other one. Without script it stays Chinese, the faire's language. -->
+    <script is:inline>
+      ;(() => {
+        const root = document.documentElement
+        let lang
+        try {
+          lang = localStorage.getItem('mfsz-lang')
+        } catch {}
+        if (lang !== 'en' && lang !== 'zh')
+          lang = (navigator.languages || [navigator.language || '']).some((l) => /^zh/i.test(l)) ? 'zh' : 'en'
+        root.dataset.lang = lang
+        root.lang = lang === 'zh' ? 'zh-Hans' : 'en'
+        root.classList.add('js')
+      })()
+    </script>
+
+    <link rel="preload" href={fonts['900']} as="font" type="font/woff2" crossorigin />
+    <style
+      is:inline
+      set:html={`
+      @font-face { font-family: 'MFSZ Serif SC'; font-weight: 400 700; font-display: swap; src: url('${fonts['600']}') format('woff2'); }
+      @font-face { font-family: 'MFSZ Serif SC'; font-weight: 800 900; font-display: swap; src: url('${fonts['900']}') format('woff2'); }
+    `}
+    />
+  </head>
+  <body>
+    <slot />
+
+    <script>
+      // The language switch, and things that rise in as they're scrolled to.
+      const root = document.documentElement
+      document.addEventListener('click', (event) => {
+        const button = (event.target as Element).closest<HTMLElement>('[data-set-lang]')
+        if (!button) return
+        const lang = button.dataset.setLang!
+        root.dataset.lang = lang
+        root.lang = lang === 'zh' ? 'zh-Hans' : 'en'
+        try {
+          localStorage.setItem('mfsz-lang', lang)
+        } catch {}
+        document.dispatchEvent(new CustomEvent('mfsz:lang'))
+      })
+
+      // A fast flick can carry an element past the screen between two frames without it ever intersecting, so on
+      // each scroll everything at or above the fold is shown too, not only what the observer saw.
+      let waiting = [...document.querySelectorAll<HTMLElement>('.rise')]
+      const reveal = (el: Element) => {
+        el.classList.add('in')
+        rise.unobserve(el)
+        waiting = waiting.filter((other) => other !== el)
+      }
+      const rise = new IntersectionObserver(
+        (entries) => entries.forEach((entry) => entry.isIntersecting && reveal(entry.target)),
+        { rootMargin: '0px 0px -8% 0px' },
+      )
+      waiting.forEach((el) => rise.observe(el))
+      let queued = false
+      addEventListener(
+        'scroll',
+        () => {
+          if (queued || !waiting.length) return
+          queued = true
+          requestAnimationFrame(() => {
+            queued = false
+            const fold = innerHeight * 0.92
+            waiting.filter((el) => el.getBoundingClientRect().top < fold).forEach(reveal)
+          })
+        },
+        { passive: true },
+      )
+    </script>
+  </body>
+</html>

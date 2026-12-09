@@ -1,0 +1,27 @@
+{
+  "name": "mfsz",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fonts": "node scripts/subset-fonts.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/lora": "^5.3.1",
+    "@fontsource-variable/nunito-sans": "^5.3.1",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/d3-geo": "^3.1.1",
+    "@types/node": "^26.6.11",
+    "@types/topojson-client": "^3.1.5",
+    "d3-geo": "^3.1.2",
+    "subset-font": "^2.10.0",
+    "topojson-client": "^3.1.0",
+    "typescript": "^6.0.3",
+    "world-atlas": "^2.0.2"
+  }
+}
