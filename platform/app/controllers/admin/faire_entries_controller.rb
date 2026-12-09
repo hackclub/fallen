@@ -1,5 +1,5 @@
 # /admin/faire: every Maker Faire Shenzhen entry (FaireEntry). Staff set each one's booth and can hide one from
-# mfsz.hackclub.com; either change rebuilds the site.
+# mfsz.hackclub.com; the site picks either change up within a few minutes.
 class Admin::FaireEntriesController < Admin::ApplicationController
   def index
     authorize [ :admin, FaireEntry ]
@@ -19,7 +19,6 @@ class Admin::FaireEntriesController < Admin::ApplicationController
     changes[:hidden_at] = ActiveModel::Type::Boolean.new.cast(fields[:hidden]) ? (entry.hidden_at || Time.current) : nil if fields.key?(:hidden)
     return inertia_errors(entry, fallback_location: admin_faire_entries_path) unless entry.update(changes)
 
-    MfszRebuildJob.soon
     redirect_back fallback_location: admin_faire_entries_path
   end
 end

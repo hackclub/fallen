@@ -13,7 +13,7 @@
   import type { AdminFaireEntry, Pagy } from '@/types'
 
   // Every Maker Faire entry (Admin::FaireEntriesController). Booths are set here; hiding takes one off
-  // mfsz.hackclub.com. Either rebuilds the site.
+  // mfsz.hackclub.com. The site picks changes up within a few minutes.
   let { site_url, entries, pagy }: { site_url: string; entries?: AdminFaireEntry[]; pagy?: Pagy } = $props()
 
   const change = (entry: AdminFaireEntry, fields: { booth?: string; hidden?: boolean }) =>
@@ -26,8 +26,7 @@
   <h1 class="text-2xl font-semibold tracking-tight">Maker Faire entries</h1>
   <p class="text-sm text-muted-foreground">
     What qualified makers wrote for <a href={site_url} class="underline">{site_url.replace('https://', '')}</a
-    >. A complete entry is on the site unless it's hidden; changes show after the site rebuilds, a few minutes
-    later.
+    >. A complete entry is on the site unless it's hidden; changes show on it within a few minutes.
   </p>
 </div>
 

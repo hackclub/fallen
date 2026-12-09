@@ -6,7 +6,6 @@ class FaireTranslationJob < ApplicationJob
 
   def perform(entry, from)
     entry.translate!(from:)
-    MfszRebuildJob.soon if entry.published?
   rescue OpenRouter::Error => e
     entry.update!(translation_state: "failed")
     Rails.logger.warn("[faire] translation of #{entry.public_id} failed: #{e.message}")

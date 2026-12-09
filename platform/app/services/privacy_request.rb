@@ -197,16 +197,13 @@ class PrivacyRequest
     result
   end
 
-  # Their Maker Faire entry and its photos. mfsz.hackclub.com drops it on its next build, asked for here.
+  # Their Maker Faire entry and its photos. mfsz.hackclub.com drops it within a few minutes (Mfsz).
   def forget_faire_entries(ids)
     entries = FaireEntry.where(user_id: ids)
     entry_ids = entries.pluck(:id)
     return 0 if entry_ids.empty?
 
-    if commit?
-      entries.includes(:photos_attachments).find_each { |entry| entry.photos.purge_later }
-      MfszRebuildJob.soon
-    end
+    entries.includes(:photos_attachments).find_each { |entry| entry.photos.purge_later } if commit?
     ActiveStorage::Attachment.where(record_type: "FaireEntry", record_id: entry_ids).delete_all
     forget(entries)
   end

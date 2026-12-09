@@ -53,11 +53,11 @@ class PrivacyControllerTest < ActionDispatch::IntegrationTest
     assert_not PaperTrail::Version.exists?(item_type: "Journal")
   end
 
-  test "deletes their Maker Faire entry and its photos, and asks mfsz to rebuild" do
+  test "deletes their Maker Faire entry and its photos" do
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("png"), filename: "a.png", content_type: "image/png", metadata: { Journal::UPLOADER_KEY => users(:member).id })
     entry = FaireEntry.for(users(:member)).tap { it.update!(title_en: "Glowpad", photos: [ blob.signed_id ]) }
 
-    assert_enqueued_with(job: MfszRebuildJob) { call_hub :delete, dry_run: false, subject: { emails: [ "member@example.com" ] } }
+    call_hub :delete, dry_run: false, subject: { emails: [ "member@example.com" ] }
     assert_equal 1, response.parsed_body["deleted"]["faire_entries"]
     assert_not FaireEntry.exists?(entry.id)
     assert_not ActiveStorage::Attachment.exists?(record_type: "FaireEntry", record_id: entry.id)

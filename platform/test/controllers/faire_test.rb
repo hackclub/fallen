@@ -31,7 +31,7 @@ class FaireTest < ActionDispatch::IntegrationTest
     assert props["maker"]
     assert_nil props.dig("entry", "id")
 
-    assert_enqueued_with(job: MfszRebuildJob) { patch faire_path, params: { entry: FILLED } }
+    patch faire_path, params: { entry: FILLED }
     entry = users(:member).reload.faire_entry
     assert_equal [ "Glowpad", [ "RP2040", "KiCad" ], [ { "name" => "Mira", "country" => "SG" } ] ], [ entry.title_en, entry.built_with, entry.makers ]
     assert_not entry.published?

@@ -1,7 +1,7 @@
 # A maker's entry on mfsz.hackclub.com, the gallery behind the QR code on the Maker Faire Shenzhen banners. Anyone who
 # qualified for the trip (TicketLine#qualified?) writes their own at /faire, in English and Chinese, with photos; it
-# shows on the public site as soon as every field it needs is filled in (`published`), and each save asks Mfsz to
-# rebuild. Staff set the booth and can hide an entry at /admin/faire. The Translate button fills one language from the
+# shows on the public site as soon as every field it needs is filled in (`published`); Mfsz checks for changes every
+# minute. Staff set the booth and can hide an entry at /admin/faire. The Translate button fills one language from the
 # other through OpenRouter (FaireTranslationJob).
 # == Schema Information
 #

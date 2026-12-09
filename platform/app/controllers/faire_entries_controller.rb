@@ -28,8 +28,7 @@ class FaireEntriesController < ApplicationController
     authorize entry
     return inertia_errors(entry, fallback_location: faire_path) unless entry.update(entry_params)
 
-    MfszRebuildJob.soon
-    redirect_to faire_path, notice: entry.published? ? "Saved. It'll be on #{URI(Mfsz::ORIGIN).host} in a few minutes." : "Saved."
+    redirect_to faire_path, notice: entry.published? ? "Saved. It'll be on #{URI(Mfsz::ORIGIN).host} in a couple of minutes." : "Saved."
   end
 
   # Saves what's typed, then fills the other language from `from` in a job (FaireTranslationJob).
