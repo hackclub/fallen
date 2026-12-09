@@ -98,9 +98,7 @@ const steps = [
       </dl>
 
       <a class="cta" href="#projects">
-        <svg class="orn" viewBox="0 0 120 20" aria-hidden="true"><path d="M0 10H62" /><rect x="66" y="4" width="8.5" height="8.5" transform="rotate(45 70 10)" /><rect x="80" y="2" width="11" height="11" transform="rotate(45 85.5 7.5)" /><rect x="89" y="2" width="11" height="11" transform="rotate(45 94.5 7.5)" /></svg>
         <span><T zh="看看他们做了什么" en="See what they made" /></span>
-        <svg class="orn flip" viewBox="0 0 120 20" aria-hidden="true"><path d="M0 10H62" /><rect x="66" y="4" width="8.5" height="8.5" transform="rotate(45 70 10)" /><rect x="80" y="2" width="11" height="11" transform="rotate(45 85.5 7.5)" /><rect x="89" y="2" width="11" height="11" transform="rotate(45 94.5 7.5)" /></svg>
       </a>
     </div>
     <a class="scroll-cue" href="#projects" aria-hidden="true" tabindex="-1"><span></span></a>
@@ -485,52 +483,36 @@ const steps = [
     text-decoration: none;
   }
   .cta > span {
-    padding: 15px 34px;
+    padding: 16px 38px;
     border-radius: 999px;
-    outline: 1px solid color-mix(in oklab, var(--cream) 85%, transparent);
-    outline-offset: 7px;
+    outline: 2px solid var(--cream);
+    outline-offset: 6px;
     background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .35 0 0 0 1.6 -.75'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .83 0 0 0 0 .72 0 0 0 2.2 -1.1'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
       var(--cream);
     font: 800 clamp(18px, 4.6vw, 23px) / 1 var(--sans);
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
     color: #40455b;
     transition:
       background-color 0.2s,
-      outline-color 0.2s,
       scale 0.3s var(--spring);
   }
   .cta > span :global([lang='zh-Hans']) {
-    font-family: var(--serif);
-    font-weight: 900;
-    letter-spacing: 0.08em;
+    font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', var(--sans);
+    font-weight: 700;
+    letter-spacing: 0.06em;
   }
   @media (hover: hover) {
     .cta:hover > span {
       background-color: #fff;
-      outline-color: var(--gold);
     }
   }
   .cta:active > span {
     scale: 0.97;
   }
-  .orn {
-    width: clamp(36px, 10vw, 84px);
-    height: 14px;
-    fill: none;
-    stroke: var(--cream);
-    stroke-width: 1.2;
-    overflow: visible;
-  }
-  .orn.flip {
-    scale: -1 1;
-  }
   @media (max-width: 420px) {
-    .orn {
-      display: none;
-    }
-  }
-
+  
   .scroll-cue {
     position: absolute;
     z-index: 3;
@@ -578,10 +560,7 @@ const steps = [
       margin-left: 0;
     }
     .cta {
-      margin-left: -12px;
-    }
-    .cta .orn:first-child {
-      display: none;
+      margin-left: 8px;
     }
     :global(html[data-lang='en']) .headline .t-en {
       font-size: clamp(44px, 4.6vw, 72px);
