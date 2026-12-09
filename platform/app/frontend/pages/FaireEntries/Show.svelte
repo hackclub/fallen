@@ -6,9 +6,10 @@
   import { useForm } from '@inertiajs/svelte'
   import { onDestroy, tick } from 'svelte'
   import Link from '@/components/Link.svelte'
+  import CountryPicker from '@/components/faire/CountryPicker.svelte'
   import { faire, faireEntries, home } from '@/routes'
   import { csrfToken } from '@/lib/csrf'
-  import { CATEGORY_NAMES, COUNTRIES, countryName, flag } from '@/lib/faire'
+  import { CATEGORY_NAMES } from '@/lib/faire'
   import { IMAGE_TYPES, uploadImage } from '@/lib/uploads'
   import type { FaireEntry } from '@/types'
 
@@ -281,17 +282,7 @@
                 style="width: calc({person.name.length || 10}ch + 14px)"
               />
               <span>{lang === 'en' ? 'from' : '来自'}</span>
-              <span class="country">
-                <span class:unset={!person.country}
-                  >{person.country ? countryName(person.country, lang) : lang === 'en' ? 'where?' : '哪里？'}
-                  {flag(person.country)}</span
-                >
-                <select aria-label="{person.name || 'Maker'}'s country" bind:value={person.country}>
-                  <option value="">Country</option>
-                  {#each COUNTRIES as country (country.code)}<option value={country.code}>{country.en}</option
-                    >{/each}
-                </select>
-              </span>
+              <CountryPicker bind:value={person.country} {lang} label="{person.name || 'Maker'}'s country" />
               {#if form.makers.length > 1}
                 <button
                   type="button"
@@ -624,32 +615,6 @@
     font-weight: 600;
     color: var(--cream);
   }
-  .country {
-    position: relative;
-    padding: 4px 6px;
-    margin: 0 -6px;
-    border-radius: 8px;
-    color: var(--cream);
-    cursor: pointer;
-  }
-  .country:hover,
-  .country:focus-within {
-    background: rgb(255 255 255 / 0.06);
-  }
-  .unset {
-    font-style: italic;
-    color: color-mix(in oklab, var(--mist) 70%, transparent);
-  }
-  /* the real picker, invisible over the words, so it opens the phone's own list */
-  .byline .country select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .byline option,
   .facts option {
     background: var(--ink);
   }
