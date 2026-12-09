@@ -14,6 +14,7 @@
 #  hidden_at         :datetime
 #  link              :string
 #  makers            :jsonb            not null
+#  photo_order       :bigint           default([]), not null, is an Array
 #  story_en          :text             default(""), not null
 #  story_zh          :text             default(""), not null
 #  tagline_en        :string           default(""), not null
@@ -80,6 +81,9 @@ class FaireEntry < ApplicationRecord
   end
 
   def published? = complete? && hidden_at.nil?
+
+  # The photos in the order the maker dragged them into, the cover first.
+  def ordered_photos = photos.attachments.sort_by { [ photo_order.index(it.blob_id) || photo_order.size, it.id ] }
 
   # Fills `to`'s title, tagline and story from `from`'s. Slow (a model writing): FaireTranslationJob calls this.
   def translate!(from:)

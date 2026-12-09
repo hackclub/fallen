@@ -23,7 +23,7 @@ class Api::FaireController < ApplicationController
       id: entry.public_id, booth: entry.booth, category: entry.category, makers: entry.makers, built_with: entry.built_with, link: entry.link,
       title: { en: entry.title_en, zh: entry.title_zh }, tagline: { en: entry.tagline_en, zh: entry.tagline_zh },
       story: { en: entry.story_en, zh: entry.story_zh }, updated_at: entry.updated_at.iso8601,
-      photos: entry.photos.map { { url: rails_blob_url(it), filename: it.filename.to_s } },
+      photos: entry.ordered_photos.map { { url: rails_blob_url(it), filename: it.filename.to_s } },
       video: entry.video.attached? ? { url: rails_blob_url(entry.video), checksum: entry.video.checksum } : nil
     }
   end

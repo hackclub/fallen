@@ -12,6 +12,7 @@
 #  hidden_at         :datetime
 #  link              :string
 #  makers            :jsonb            not null
+#  photo_order       :bigint           default([]), not null, is an Array
 #  story_en          :text             default(""), not null
 #  story_zh          :text             default(""), not null
 #  tagline_en        :string           default(""), not null
@@ -44,6 +45,6 @@ class FaireEntrySerializer < ApplicationSerializer
     { id: entry.video.signed_id, url: Rails.application.routes.url_helpers.rails_blob_path(entry.video, only_path: true) } if entry.video.attached?
   end
   attribute(:photos) do |entry|
-    entry.photos.map { { id: it.signed_id, url: Rails.application.routes.url_helpers.rails_blob_path(it, only_path: true) } }
+    entry.ordered_photos.map { { id: it.signed_id, url: Rails.application.routes.url_helpers.rails_blob_path(it, only_path: true) } }
   end
 end

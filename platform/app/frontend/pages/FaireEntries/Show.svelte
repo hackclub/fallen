@@ -10,7 +10,7 @@
   import { faire, faireEntries, home } from '@/routes'
   import { csrfToken } from '@/lib/csrf'
   import { CATEGORY_NAMES } from '@/lib/faire'
-  import { IMAGE_TYPES, VIDEO_TYPES, uploadImage, uploadVideo } from '@/lib/uploads'
+  import Pond from '@/components/faire/Pond.svelte'
   import type { FaireEntry } from '@/types'
 
   // A maker's page on mfsz.hackclub.com (FaireEntriesController), edited in place: it's laid out and lettered like
@@ -32,7 +32,6 @@
 
   type Lang = 'en' | 'zh'
   const NAMES: Record<Lang, string> = { en: 'English', zh: 'Chinese' }
-  const MAX_PHOTOS = 6
   const MAX_MAKERS = 6
   const TEXT = ['title', 'tagline', 'story'] as const
 
@@ -58,10 +57,9 @@
   let translating = $state(false)
   let translated = $state<Lang | null>(null)
   let problem = $state<string | null>(null)
-  let uploading = $state(false)
-  let videoProgress = $state<number | null>(null)
-  let videoPicker = $state<HTMLInputElement>()
-  let picker = $state<HTMLInputElement>()
+  let photosBusy = $state(false)
+  let videoBusy = $state(false)
+  const uploading = $derived(photosBusy || videoBusy)
 
   const builtWith = $derived(
     form.parts
@@ -155,38 +153,6 @@
     poll = setTimeout(check, 1500)
   }
 
-  // A short clip of it working, played on the public page from the site itself (YouTube is blocked in China).
-  async function addVideo(file: File | undefined) {
-    if (!file) return
-    videoProgress = 0
-    problem = null
-    try {
-      const video = await uploadVideo(file, direct_upload_url, (f) => (videoProgress = f))
-      form.video = { id: video.id, url: video.url }
-    } catch (e) {
-      problem = e instanceof Error ? e.message : "That video didn't upload"
-    } finally {
-      videoProgress = null
-    }
-  }
-
-  async function addPhotos(files: File[]) {
-    const picked = files.filter((f) => IMAGE_TYPES.includes(f.type)).slice(0, MAX_PHOTOS - form.photos.length)
-    if (!picked.length) return
-    uploading = true
-    problem = null
-    try {
-      for (const file of picked) {
-        const image = await uploadImage(file, direct_upload_url)
-        form.photos = [...form.photos, { id: image.id, url: image.url }]
-      }
-    } catch (e) {
-      problem = e instanceof Error ? e.message : "That photo didn't upload"
-    } finally {
-      uploading = false
-    }
-  }
-
   const errors = $derived(Object.values(form.errors).filter(Boolean))
   const host = $derived(site_url.replace('https://', ''))
 </script>
@@ -219,73 +185,29 @@
   {:else}
     <main class="page">
       <section class="media">
-        <div class="cover" class:empty={!form.photos.length}>
-          {#if form.photos[0]}
-            <img src={form.photos[0].url} alt="" />
-          {:else}
-            <button type="button" class="add-cover" disabled={uploading} onclick={() => picker?.click()}>
-              {uploading ? 'Uploading…' : 'Add a photo of it'}
-            </button>
-          {/if}
-        </div>
-        {#if form.photos.length}
-          <ul class="thumbs">
-            {#each form.photos as photo, i (photo.id)}
-              <li>
-                <img src={photo.url} alt="" />
-                <button
-                  type="button"
-                  aria-label="Remove photo {i + 1}"
-                  onclick={() => (form.photos = form.photos.filter((p) => p.id !== photo.id))}>×</button
-                >
-              </li>
-            {/each}
-            {#if form.photos.length < MAX_PHOTOS}
-              <li>
-                <button type="button" class="add" disabled={uploading} onclick={() => picker?.click()}>
-                  {uploading ? '…' : '+'}
-                </button>
-              </li>
-            {/if}
-          </ul>
-        {/if}
-        <input
-          bind:this={picker}
-          type="file"
-          accept={IMAGE_TYPES.join(',')}
-          multiple
-          hidden
-          onchange={(e) => void addPhotos([...(e.currentTarget.files ?? [])])}
+        <Pond
+          kind="photos"
+          files={form.photos}
+          uploadUrl={direct_upload_url}
+          onchange={(files, busy) => {
+            form.photos = files
+            photosBusy = busy
+          }}
         />
-
         <div class="demo">
-          {#if form.video}
+          <Pond
+            kind="video"
+            files={form.video ? [form.video] : []}
+            uploadUrl={direct_upload_url}
+            onchange={(files, busy) => {
+              form.video = files[0] ?? null
+              videoBusy = busy
+            }}
+          />
+          {#if form.video?.url}
             <!-- svelte-ignore a11y_media_has_caption -->
             <video src={form.video.url} controls playsinline preload="metadata"></video>
-            <button type="button" class="demo-remove" onclick={() => (form.video = null)}>Remove video</button
-            >
-          {:else}
-            <button
-              type="button"
-              class="demo-add"
-              disabled={videoProgress !== null}
-              onclick={() => videoPicker?.click()}
-            >
-              {#if videoProgress !== null}
-                Uploading video… {Math.round(videoProgress * 100)}%
-              {:else}
-                <span>Add a demo video</span>
-                <small>MP4, up to 50 MB. A short clip of it working is plenty.</small>
-              {/if}
-            </button>
           {/if}
-          <input
-            bind:this={videoPicker}
-            type="file"
-            accept={VIDEO_TYPES.join(',')}
-            hidden
-            onchange={(e) => void addVideo(e.currentTarget.files?.[0])}
-          />
         </div>
       </section>
 
@@ -529,107 +451,14 @@
     }
   }
 
-  .cover {
-    aspect-ratio: 4 / 3.6;
-    overflow: hidden;
-    border-radius: 20px;
-    background: var(--ink);
-  }
-  .cover.empty {
-    border: 1px dashed var(--hairline);
-  }
-  .cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .add-cover {
-    width: 100%;
-    height: 100%;
-    font: italic 500 17px/1 var(--serif);
-    color: var(--mist);
-  }
-  .add-cover:hover {
-    color: var(--parchment);
-  }
-  .thumbs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 10px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .thumbs li {
-    position: relative;
-    width: 64px;
-    height: 64px;
-    overflow: hidden;
-    border-radius: 10px;
-    background: var(--ink);
-  }
-  .thumbs img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .thumbs li button {
-    position: absolute;
-    top: 3px;
-    right: 3px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: rgb(7 11 42 / 0.75);
-    color: var(--cream);
-    font-size: 13px;
-    line-height: 1;
-  }
   .demo {
     margin-top: 16px;
   }
   .demo video {
     width: 100%;
+    margin-top: 10px;
     border-radius: 14px;
     background: #000;
-  }
-  .demo-add {
-    display: grid;
-    gap: 4px;
-    width: 100%;
-    padding: 16px;
-    border: 1px dashed var(--hairline);
-    border-radius: 14px;
-    text-align: left;
-    color: var(--parchment);
-  }
-  .demo-add span {
-    font: italic 500 16px/1.3 var(--serif);
-  }
-  .demo-add small {
-    font-size: 13px;
-    color: var(--mist);
-  }
-  .demo-add:hover {
-    background: rgb(255 255 255 / 0.03);
-  }
-  .demo-remove {
-    margin-top: 6px;
-    font-size: 13px;
-    color: var(--mist);
-  }
-  .demo-remove:hover {
-    color: var(--parchment);
-  }
-  .thumbs li button.add {
-    position: static;
-    width: 100%;
-    height: 100%;
-    border-radius: 10px;
-    border: 1px dashed var(--hairline);
-    background: none;
-    font-size: 22px;
-    color: var(--mist);
   }
 
   /* The words, set the way the public page sets them; a field looks like text until it has focus. */

@@ -59,7 +59,10 @@ class FaireEntriesController < ApplicationController
     fields = params.expect(entry: [ :category, :title_en, :title_zh, :tagline_en, :tagline_zh, :story_en, :story_zh, :link, :video,
       { built_with: [], photos: [], makers: [ %i[name country] ] } ])
     fields[:makers] = Array(fields[:makers]).map { { "name" => it[:name].to_s.strip, "country" => it[:country].to_s.upcase } } if fields.key?(:makers)
-    fields[:photos] = Array(fields[:photos]).compact_blank if fields.key?(:photos)
+    if fields.key?(:photos)
+      fields[:photos] = Array(fields[:photos]).compact_blank
+      fields[:photo_order] = fields[:photos].filter_map { ActiveStorage::Blob.find_signed(it)&.id }
+    end
     # The same video again is left alone, so saving never replaces (and deletes) it; "" takes it off.
     if fields.key?(:video)
       same = entry.video.attached? && ActiveStorage::Blob.find_signed(fields[:video].to_s)&.id == entry.video.blob.id

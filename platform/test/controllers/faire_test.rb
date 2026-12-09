@@ -61,6 +61,16 @@ class FaireTest < ActionDispatch::IntegrationTest
     assert_not entry.reload.video.attached?
   end
 
+  test "photos keep the order they were put in, the cover first" do
+    sign_in_as users(:member)
+    first, second = upload(users(:member)), upload(users(:member))
+    patch faire_path, params: { entry: FILLED.merge(photos: [ first.signed_id, second.signed_id ]) }
+    patch faire_path, params: { entry: { photos: [ second.signed_id, first.signed_id ] } }
+
+    assert_equal [ second.signed_id, first.signed_id ], inertia_props(faire_path, "FaireEntries/Show").dig("entry", "photos").map { it["id"] }
+    assert_equal 2, users(:member).reload.faire_entry.photos.count, "reordering keeps both photos"
+  end
+
   test "it isn't on the site without a link to the source" do
     sign_in_as users(:member)
     patch faire_path, params: { entry: FILLED.merge(link: "", photos: [ upload(users(:member)).signed_id ]) }
