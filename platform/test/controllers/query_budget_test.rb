@@ -159,6 +159,21 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     assert_query_budget(9) { get admin_shop_order_path(ShopOrder.oldest_first.second) }
   end
 
+  test "maker faire pages" do
+    # A published entry, so the feed and the editor load photos the way they will for real.
+    TicketGrant.create!(user: users(:member), memo: "Qualified")
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("png"), filename: "a.png", content_type: "image/png", metadata: { Journal::UPLOADER_KEY => users(:member).id })
+    FaireEntry.for(users(:member)).update!(title_en: "A", title_zh: "甲", tagline_en: "A", tagline_zh: "甲", story_en: "A", story_zh: "甲",
+      makers: [ { "name" => "Mira", "country" => "SG" } ], photos: [ blob.signed_id ])
+
+    assert_query_budget(0) { get faire_me_path }
+    assert_query_budget(3) { get faire_entries_feed_path }
+
+    sign_in_as users(:member)
+    assert_query_budget(6) { get faire_path }
+    assert_query_budget(2) { get faire_me_path }
+  end
+
   test "admin pages" do
     sign_in_as users(:admin)
     # Pages bring their tables and the sidebar's counts with them (PagedTable): a second request for them cost more
@@ -221,6 +236,7 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     assert_query_budget(3) { get admin_ticket_claims_path }
     assert_query_budget(6) { load_deferred(admin_ticket_claims_path, "Admin/TicketClaims/Index", "claims", "pagy", "counts") }
     assert_query_budget(7) { load_deferred(admin_ticket_claims_path(status: "granted"), "Admin/TicketClaims/Index", "grants", "pagy", "counts") }
+    assert_query_budget(2) { get admin_faire_entries_path }
     assert_query_budget(3) { get admin_workshop_rsvps_path }
     assert_query_budget(5) { load_deferred(admin_workshop_rsvps_path, "Admin/WorkshopRsvps/Index", "rsvps", "pagy", "counts") }
     assert_query_budget(9) { load_deferred(admin_streaks_path, "Admin/Streaks/Index", "rows", "pagy", "weeks", "counts") }

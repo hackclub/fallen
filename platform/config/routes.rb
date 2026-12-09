@@ -120,6 +120,14 @@ Rails.application.routes.draw do
   # The Slack "join" button's soft signup. Secret checked in the controller, no session.
   post "api/slack/join" => "api/slack_joins#create", as: :slack_join
   get "api/trip-stay" => "api/trip_stays#show", as: :trip_stay
+  # mfsz.hackclub.com: whether the visitor is signed in here, and the published entries it builds from (Mfsz).
+  get "api/faire/me" => "api/faire#me", as: :faire_me
+  get "api/faire/entries" => "api/faire#entries", as: :faire_entries_feed
+
+  # A qualified maker's Maker Faire Shenzhen entry on mfsz.hackclub.com (FaireEntry).
+  get "faire" => "faire_entries#show", as: :faire
+  patch "faire" => "faire_entries#update"
+  post "faire/translate" => "faire_entries#translate", as: :faire_translate
 
   # The admin MCP server (McpController, docs/mcp.md). Bearer token checked in the controller, no session.
   post "mcp" => "mcp#handle", as: :mcp, format: false
@@ -231,6 +239,7 @@ Rails.application.routes.draw do
       resources :streaks, only: :index
       resources :flight_checks, only: :index, path: "flight-checks" # every answer to the flight check (FlightCheck)
       resources :ticket_claims, only: %i[index create update], path: "ticket-claims" # approving and granting tickets (TicketClaim)
+      resources :faire_entries, only: %i[index update], path: "faire" # Maker Faire entries: booths and hiding (FaireEntry)
       resources :workshop_rsvps, only: :index, path: "workshop-rsvps" do
         get :export, on: :collection # A CSV of the emails, for sending the link on the day
       end

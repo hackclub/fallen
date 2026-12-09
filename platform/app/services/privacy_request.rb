@@ -89,6 +89,7 @@ class PrivacyRequest
     deleted["ticket_claims"] = forget(TicketClaim.where(user_id: ids))
     TicketGrant.where(granted_by_id: ids).update_all(granted_by_id: nil)
     deleted["ticket_grants"] = forget(TicketGrant.where(user_id: ids))
+    deleted["faire_entries"] = forget_faire_entries(ids)
     deleted["active_days"] = ActiveDay.where(user_id: ids).delete_all
     deleted["feature_flags"] = FeatureFlag.forget(users)
     deleted["lapse_timelapses"] = forget(LapseTimelapse.where(user_id: ids).or(LapseTimelapse.where(journal_id: journal_ids)))
@@ -194,6 +195,20 @@ class PrivacyRequest
     ProgressStatus.where(added_by_id: ids).update_all(added_by_id: nil)
     ReviewTodo.where(done_by_id: ids).update_all(done_by_id: nil)
     result
+  end
+
+  # Their Maker Faire entry and its photos. mfsz.hackclub.com drops it on its next build, asked for here.
+  def forget_faire_entries(ids)
+    entries = FaireEntry.where(user_id: ids)
+    entry_ids = entries.pluck(:id)
+    return 0 if entry_ids.empty?
+
+    if commit?
+      entries.includes(:photos_attachments).find_each { |entry| entry.photos.purge_later }
+      MfszRebuildJob.soon
+    end
+    ActiveStorage::Attachment.where(record_type: "FaireEntry", record_id: entry_ids).delete_all
+    forget(entries)
   end
 
   def forget(scope)

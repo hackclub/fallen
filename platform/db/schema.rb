@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -131,6 +131,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
     t.string "ping_ts"
     t.index ["ping_channel_id", "ping_ts"], name: "index_day_end_reminders_on_ping_channel_id_and_ping_ts"
     t.index ["user_id"], name: "index_day_end_reminders_on_user_id", unique: true
+  end
+
+  create_table "faire_entries", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "category", default: "other", null: false
+    t.string "title_en", default: "", null: false
+    t.string "title_zh", default: "", null: false
+    t.string "tagline_en", default: "", null: false
+    t.string "tagline_zh", default: "", null: false
+    t.text "story_en", default: "", null: false
+    t.text "story_zh", default: "", null: false
+    t.jsonb "makers", default: [], null: false
+    t.string "built_with", default: [], null: false, array: true
+    t.string "link"
+    t.string "booth"
+    t.string "translation_state"
+    t.datetime "hidden_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hidden_at"], name: "index_faire_entries_on_hidden_at"
+    t.index ["user_id"], name: "index_faire_entries_on_user_id", unique: true
   end
 
   create_table "fallout_invites", primary_key: "digest", id: :string, force: :cascade do |t|
@@ -1167,6 +1188,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
   add_foreign_key "admin_tokens", "users"
   add_foreign_key "bom_items", "submissions"
   add_foreign_key "day_end_reminders", "users"
+  add_foreign_key "faire_entries", "users"
   add_foreign_key "flight_check_answers", "users"
   add_foreign_key "grant_payouts", "hcb_grant_cards"
   add_foreign_key "grant_payouts", "submissions"

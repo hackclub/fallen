@@ -102,6 +102,7 @@ class User < ApplicationRecord
   has_one :day_end_reminder, dependent: :delete
   has_one :ticket_claim, dependent: :delete
   has_one :ticket_grant, dependent: :delete
+  has_one :faire_entry, dependent: :destroy # Their Maker Faire Shenzhen entry on mfsz.hackclub.com
   has_many :lapse_timelapses, dependent: :destroy
   has_many :active_days, dependent: :delete_all
   # Team Sami's judged weeks, and the changes admins made to the person's streak (StreakAdjustment).

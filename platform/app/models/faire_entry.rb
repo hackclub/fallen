@@ -1,0 +1,120 @@
+# A maker's entry on mfsz.hackclub.com, the gallery behind the QR code on the Maker Faire Shenzhen banners. Anyone who
+# qualified for the trip (TicketLine#qualified?) writes their own at /faire, in English and Chinese, with photos; it
+# shows on the public site as soon as every field it needs is filled in (`published`), and each save asks Mfsz to
+# rebuild. Staff set the booth and can hide an entry at /admin/faire. The Translate button fills one language from the
+# other through OpenRouter (FaireTranslationJob).
+# == Schema Information
+#
+# Table name: faire_entries
+#
+#  id                :bigint           not null, primary key
+#  booth             :string
+#  built_with        :string           default([]), not null, is an Array
+#  category          :string           default("other"), not null
+#  hidden_at         :datetime
+#  link              :string
+#  makers            :jsonb            not null
+#  story_en          :text             default(""), not null
+#  story_zh          :text             default(""), not null
+#  tagline_en        :string           default(""), not null
+#  tagline_zh        :string           default(""), not null
+#  title_en          :string           default(""), not null
+#  title_zh          :string           default(""), not null
+#  translation_state :string
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  user_id           :bigint           not null
+#
+# Indexes
+#
+#  index_faire_entries_on_hidden_at  (hidden_at)
+#  index_faire_entries_on_user_id    (user_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (user_id => users.id)
+#
+class FaireEntry < ApplicationRecord
+  include PublicIdentifiable
+
+  set_public_id_prefix :fai
+  has_paper_trail
+
+  CATEGORIES = %w[wearable keyboard audio display robot game tool art other].freeze
+  LANGUAGES = %w[en zh].freeze
+  TEXT_FIELDS = %w[title tagline story].freeze
+  MAX_PHOTOS = 6
+  MAX_MAKERS = 6
+  MAX_PARTS = 12
+
+  belongs_to :user
+  has_many_attached :photos
+
+  validates :category, inclusion: { in: CATEGORIES }
+  validates :title_en, :title_zh, length: { maximum: 80 }
+  validates :tagline_en, :tagline_zh, length: { maximum: 200 }
+  validates :story_en, :story_zh, length: { maximum: 3000 }
+  validates :link, length: { maximum: 300 }, format: { with: %r{\Ahttps?://\S+\z}, message: "must start with https://" }, allow_blank: true
+  validates :booth, length: { maximum: 4 }, format: { with: /\A[A-Z0-9]*\z/ }, allow_nil: true
+  validates :translation_state, inclusion: { in: %w[pending failed] }, allow_nil: true
+  validate :makers_are_names_and_countries
+  validate :photos_are_theirs, if: -> { attachment_changes.key?("photos") }
+
+  normalizes :built_with, with: ->(parts) { parts.map { it.to_s.strip.truncate(40) }.compact_blank.uniq.first(MAX_PARTS) }
+  normalizes :link, :booth, with: -> { it.strip.presence }
+
+  scope :shown, -> { where(hidden_at: nil) }
+
+  def self.for(user) = find_or_initialize_by(user:) { it.makers = [ { "name" => user.display_name.to_s.split.first.to_s, "country" => "" } ] }
+
+  # Everything the public page shows, in both languages, with at least one photo.
+  def complete?
+    LANGUAGES.all? { |lang| TEXT_FIELDS.all? { public_send("#{it}_#{lang}").present? } } &&
+      makers.any? && makers.all? { it["name"].present? && it["country"].present? } && photos.attached?
+  end
+
+  def published? = complete? && hidden_at.nil?
+
+  # Fills `to`'s title, tagline and story from `from`'s. Slow (a model writing): FaireTranslationJob calls this.
+  def translate!(from:)
+    to = (LANGUAGES - [ from ]).first
+    source = TEXT_FIELDS.index_with { public_send("#{it}_#{from}") }
+    answer = OpenRouter.json(model: TRANSLATION_MODEL, system: translation_prompt(from, to), user: source.to_json, schema: TRANSLATION_SCHEMA, max_tokens: 4000)
+    update!(TEXT_FIELDS.to_h { [ "#{it}_#{to}", answer.fetch(it).to_s.strip ] }.merge(translation_state: nil))
+  end
+
+  TRANSLATION_MODEL = "google/gemini-4-carbon"
+  TRANSLATION_SCHEMA = {
+    type: "object", additionalProperties: false, required: TEXT_FIELDS,
+    properties: TEXT_FIELDS.index_with { { type: "string" } }
+  }.freeze
+
+  private
+
+  def translation_prompt(from, to)
+    names = { "en" => "English", "zh" => "Simplified Chinese" }
+    <<~PROMPT
+      A teenager wrote this about a hardware project they built and will show at Maker Faire Shenzhen. Translate the
+      title, tagline and story from #{names[from]} to #{names[to]} for visitors at the fair. Keep their voice: plain,
+      first person, a little casual. Keep part names, chip names, brands and units as they are. Keep paragraph breaks
+      (blank lines) in the story. Don't add anything they didn't say. Answer with the same three keys.
+    PROMPT
+  end
+
+  def makers_are_names_and_countries
+    return errors.add(:makers, "can have at most #{MAX_MAKERS} people") if makers.size > MAX_MAKERS
+
+    valid = makers.is_a?(Array) && makers.all? do
+      it.is_a?(Hash) && it.keys.sort == %w[country name] && it["name"].to_s.length <= 40 && it["country"].to_s.match?(/\A([A-Z]{2})?\z/)
+    end
+    errors.add(:makers, "must each have a first name and a country") unless valid
+  end
+
+  def photos_are_theirs
+    return errors.add(:photos, "can be at most #{MAX_PHOTOS}") if photos.attachments.size > MAX_PHOTOS
+
+    added = photos.attachments.select(&:new_record?).map(&:blob)
+    errors.add(:photos, "must be PNG, JPEG, GIF or WebP images under 10 MB") unless added.all? { it.content_type.in?(Journal::IMAGE_TYPES) && it.byte_size <= Journal::MAX_IMAGE_BYTES }
+    errors.add(:photos, "must be photos you uploaded here") if Journal.reused_uploads?(added, uploaders: [ user_id ], record: self)
+  end
+end

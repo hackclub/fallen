@@ -1,4 +1,5 @@
 import Bot from '@lucide/svelte/icons/bot'
+import Presentation from '@lucide/svelte/icons/presentation'
 import BriefcaseBusiness from '@lucide/svelte/icons/briefcase-business'
 import ChartLine from '@lucide/svelte/icons/chart-line'
 import Flag from '@lucide/svelte/icons/flag'
@@ -44,6 +45,7 @@ import {
   adminTransfers,
   adminUsers,
   adminWorkshopRsvps,
+  adminFaireEntries,
   aiFlaggedProjects,
   journalReviewRoot,
   reviewSubmissions,
@@ -109,6 +111,7 @@ export const adminNav: AdminNavSection[] = [
       { label: 'Flight checks', href: adminFlightChecks.index().url, icon: Plane },
       { label: 'Ticket claims', href: adminTicketClaims.index().url, icon: Ticket },
       { label: 'Workshop RSVPs', href: adminWorkshopRsvps.index().url, icon: CalendarCheck },
+      { label: 'Maker Faire', href: adminFaireEntries.index().url, icon: Presentation },
     ],
   },
   {
