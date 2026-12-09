@@ -1,7 +1,7 @@
 ---
 import { Picture } from 'astro:assets'
 import { country } from '../lib/countries'
-import { searchText, type Project } from '../lib/projects'
+import type { Project } from '../lib/projects'
 
 interface Props {
   project: Project
@@ -17,7 +17,6 @@ const places = [...new Map(makers.map((m) => [m.code, m])).values()]
   class="card"
   href={`/p/${project.id}/`}
   data-category={d.category}
-  data-search={searchText(project)}
 >
   <div class:list={['photo', d.fit]}>
     <Picture

@@ -27,19 +27,3 @@ export function countries(list: Project[]) {
 }
 
 export const makerCount = (list: Project[]) => list.reduce((n, p) => n + p.data.makers.length, 0)
-
-// What the gallery's search box looks through: both titles, makers, countries in both languages and the parts.
-export function searchText(p: Project) {
-  const d = p.data
-  return [
-    d.title.en,
-    d.title.zh,
-    ...d.makers.flatMap((m) => {
-      const c = country(m.country)
-      return [m.name, c.en, c.zh]
-    }),
-    ...d.built_with,
-  ]
-    .join(' ')
-    .toLowerCase()
-}

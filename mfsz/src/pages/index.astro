@@ -115,45 +115,22 @@ const steps = [
         </p>
       </div>
 
-      <div class="finder" data-finder>
-        <div class="wrap finder-inner">
-          <label class="search">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
-            <span class="visually-hidden"><T zh="搜索" en="Search" /></span>
-            <input
-              type="search"
-              inputmode="search"
-              enterkeyhint="search"
-              autocomplete="off"
-              data-search
-              data-placeholder-zh="作品、名字或国家"
-              data-placeholder-en="Project, name or country"
-              placeholder="作品、名字或国家"
-            />
-          </label>
-          <div class="chips" role="group" aria-label="Category / 类别">
-            <button type="button" class="chip" aria-pressed="true" data-category="">
-              <T zh="全部" en="All" /><span class="count">{projects.length}</span>
-            </button>
-            {
-              categories.map((c) => (
-                <button type="button" class="chip" aria-pressed="false" data-category={c.key}>
-                  <T zh={c.zh} en={c.en} />
-                  <span class="count">{c.count}</span>
-                </button>
-              ))
-            }
-          </div>
+      <div class="wrap">
+        <div class="filters" role="group" aria-label="Category / 类别" data-filters>
+          <button type="button" aria-pressed="true" data-category=""><T zh="全部" en="All" /></button>
+          {
+            categories.map((c) => (
+              <button type="button" aria-pressed="false" data-category={c.key}>
+                <T zh={c.zh} en={c.en} />
+              </button>
+            ))
+          }
         </div>
       </div>
 
       <div class="wrap">
         <div class="grid" data-grid>
           {projects.map((project, i) => <ProjectCard project={project} eager={i < 4} />)}
-        </div>
-        <div class="empty" data-empty hidden>
-          <Image src={sami1} alt="" width={120} />
-          <p><T zh="没有找到，换个词试试？" en="Nothing here. Try another word?" /></p>
         </div>
       </div>
     </section>
@@ -278,53 +255,15 @@ const steps = [
 </Base>
 
 <script>
-  // The gallery's search box and category chips: both narrow the same grid, and the placeholder follows the language.
-  const finder = document.querySelector<HTMLElement>('[data-finder]')!
-  const input = finder.querySelector<HTMLInputElement>('[data-search]')!
-  const chips = [...finder.querySelectorAll<HTMLButtonElement>('.chip')]
+  // the category words narrow the grid to one kind of project
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filters] button')]
   const cards = [...document.querySelectorAll<HTMLElement>('[data-grid] .card')]
-  const empty = document.querySelector<HTMLElement>('[data-empty]')!
-  let category = ''
-
-  const normalize = (s: string) => s.toLowerCase().trim()
-  const filter = () => {
-    const words = normalize(input.value).split(/\s+/).filter(Boolean)
-    let shown = 0
-    for (const card of cards) {
-      const haystack = normalize(card.dataset.search!)
-      const show =
-        (!category || card.dataset.category === category) && words.every((word) => haystack.includes(word))
-      card.hidden = !show
-      if (show) shown++
-    }
-    empty.hidden = shown > 0
-  }
-  input.addEventListener('input', filter)
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') input.blur()
-  })
-  for (const chip of chips)
-    chip.addEventListener('click', () => {
-      category = chip.dataset.category!
-      for (const other of chips) other.setAttribute('aria-pressed', String(other === chip))
-      chip.scrollIntoView({
-        inline: 'nearest',
-        block: 'nearest',
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      })
-      filter()
+  for (const button of buttons)
+    button.addEventListener('click', () => {
+      const category = button.dataset.category
+      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
+      for (const card of cards) card.hidden = !!category && card.dataset.category !== category
     })
-
-  const placeholder = () => {
-    input.placeholder = input.dataset[document.documentElement.dataset.lang === 'en' ? 'placeholderEn' : 'placeholderZh']!
-  }
-  placeholder()
-  document.addEventListener('mfsz:lang', placeholder)
-
-  // the bar gets its glass once it's stuck to the top
-  const sentinel = document.createElement('div')
-  finder.before(sentinel)
-  new IntersectionObserver(([entry]) => finder.classList.toggle('stuck', !entry.isIntersecting)).observe(sentinel)
 </script>
 
 <style>
@@ -555,133 +494,54 @@ const steps = [
     font-size: 15px;
     text-wrap: pretty;
   }
-  .finder {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    margin-top: 28px;
-    padding: 12px 0;
-    transition:
-      background-color 200ms ease,
-      box-shadow 200ms ease;
-  }
-  .finder.stuck {
-    background: color-mix(in oklab, var(--night) 78%, transparent);
-    backdrop-filter: blur(14px) saturate(1.3);
-    -webkit-backdrop-filter: blur(14px) saturate(1.3);
-    box-shadow: 0 1px 0 var(--hairline-soft);
-  }
-  .finder-inner {
-    display: grid;
-    gap: 10px;
-  }
-  .search {
-    position: relative;
-    display: block;
-  }
-  .search svg {
-    position: absolute;
-    left: 16px;
-    top: 50%;
-    translate: 0 -50%;
-    width: 19px;
-    height: 19px;
-    fill: none;
-    stroke: var(--gold);
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    pointer-events: none;
-  }
-  .search input {
-    width: 100%;
-    height: 48px;
-    padding: 0 18px 0 46px;
-    border: 0;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--ink) 85%, transparent);
-    box-shadow:
-      inset 0 0 0 1px var(--hairline),
-      inset 0 2px 8px rgb(0 0 0 / 0.3);
-    font: 500 16px/1 var(--sans);
-    color: var(--cream);
-    outline: none;
-    transition: box-shadow 150ms ease;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .search input::placeholder {
-    color: color-mix(in oklab, var(--mist) 60%, transparent);
-  }
-  .search input:focus {
-    box-shadow:
-      inset 0 0 0 1.5px var(--saffron),
-      0 0 0 4px rgb(249 175 63 / 0.15);
-  }
-  .search input::-webkit-search-cancel-button {
-    filter: invert(0.8) sepia(1) saturate(3) hue-rotate(5deg);
-  }
-  .chips {
+  .filters {
     display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    margin-inline: calc(var(--gutter) * -1);
-    padding: 2px var(--gutter);
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-    mask: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 6px;
+    margin-top: 30px;
   }
-  .chips::-webkit-scrollbar {
-    display: none;
-  }
-  .chip {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 36px;
-    padding: 0 14px;
+  .filters button {
+    position: relative;
+    padding: 8px 10px 10px;
     border: 0;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--ink) 80%, transparent);
-    box-shadow: inset 0 0 0 1px var(--hairline-soft);
-    font: 600 14px/1 var(--sans);
+    background: none;
+    font: 500 15px/1 var(--sans);
     color: var(--mist);
     cursor: pointer;
-    transition:
-      background-color 150ms ease,
-      color 150ms ease,
-      box-shadow 150ms ease,
-      scale 160ms var(--ease-out);
+    transition: color 150ms ease;
   }
-  .chip :global([lang='zh-Hans']) {
-    font-family: var(--serif);
-    font-weight: 600;
+  .filters button :global([lang='zh-Hans']) {
+    font: 600 16px/1 var(--serif);
+    letter-spacing: 0.04em;
   }
-  .chip:active {
-    scale: 0.97;
+  .filters button::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 2px;
+    height: 1px;
+    background: var(--saffron);
+    opacity: 0;
+    transition: opacity 150ms ease;
   }
-  .chip .count {
-    font: 700 11px/1 var(--sans);
-    padding: 3px 6px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.07);
-    color: var(--gold);
+  @media (hover: hover) and (pointer: fine) {
+    .filters button:hover {
+      color: var(--parchment);
+    }
   }
-  .chip[aria-pressed='true'] {
-    background: linear-gradient(180deg, var(--parchment), var(--saffron));
-    color: var(--navy);
-    box-shadow: 0 4px 16px -6px rgb(249 175 63 / 0.7);
+  .filters button[aria-pressed='true'] {
+    color: var(--parchment);
   }
-  .chip[aria-pressed='true'] .count {
-    background: rgb(17 22 63 / 0.15);
-    color: var(--navy);
+  .filters button[aria-pressed='true']::after {
+    opacity: 1;
   }
-
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px 12px;
-    margin-top: 18px;
+    margin-top: 26px;
   }
   .grid :global(.card[hidden]) {
     display: none;
@@ -691,36 +551,12 @@ const steps = [
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 26px 22px;
     }
-    .finder-inner {
-      grid-template-columns: minmax(240px, 340px) 1fr;
-      align-items: center;
-    }
-    .chips {
-      margin-inline: 0;
-      padding-inline: 4px;
-      mask: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
-    }
   }
   @media (min-width: 1100px) {
     .grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 34px 26px;
     }
-  }
-  .empty {
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-    padding: 40px 0 10px;
-    color: var(--mist);
-    text-align: center;
-  }
-  .empty[hidden] {
-    display: none;
-  }
-  .empty :global(img) {
-    width: 96px;
-    opacity: 0.9;
   }
 
   /* ---------- why ---------- */
