@@ -1,5 +1,5 @@
-# What mfsz.hackclub.com (Mfsz) builds from: every published FaireEntry with its photos. All of it is on the public
-# site anyway.
+# What mfsz.hackclub.com (Mfsz) builds from: every published FaireEntry with its photos, and how many people who
+# qualified come from each country, for its map (FaireCountriesJob). All of it is on the public site anyway.
 class Api::FaireController < ApplicationController
   allow_unauthenticated_access only: :entries # Public: it's what the public site shows
   allow_trial_access only: :entries # A trial account still gets a plain answer, never a redirect
@@ -13,7 +13,7 @@ class Api::FaireController < ApplicationController
     # One per qualified maker, so a few dozen at most; LIMIT keeps a mistake from becoming a huge answer.
     entries = FaireEntry.shown.includes(:photos_attachments).order(:booth, :id).limit(LIMIT).select(&:complete?)
     ActiveRecord::Associations::Preloader.new(records: entries, associations: [ { photos_attachments: :blob }, { video_attachment: :blob } ]).call
-    render json: { entries: entries.map { public_entry(it) } }
+    render json: { entries: entries.map { public_entry(it) }, countries: FaireCountriesJob.counts }
   end
 
   private

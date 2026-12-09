@@ -9,6 +9,12 @@ production:
     command: "SolidCable::Message.trimmable.delete_all"
     schedule: every hour at minute 42
 
+  # mfsz.hackclub.com's map: where everyone who qualified comes from (FaireCountriesJob).
+  faire_countries:
+    class: FaireCountriesJob
+    queue: background
+    schedule: every hour at minute 23
+
   clear_active_insights:
     class: ClearOldInsightsJob
     queue: background

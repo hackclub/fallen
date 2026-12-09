@@ -8,6 +8,7 @@ class PrivacyRequest
     email: "deleted@users.invalid",
     display_name: "Deleted user",
     avatar: nil,
+    country: nil,
     pet: nil,
     pet_switched_at: nil,
     slack_id: nil,

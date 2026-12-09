@@ -6,6 +6,7 @@ require "test_helper"
 #
 #  id                      :bigint           not null, primary key
 #  avatar                  :string
+#  country                 :string(2)
 #  daily_goal_minutes      :integer
 #  discarded_at            :datetime
 #  display_name            :string           not null
@@ -45,6 +46,7 @@ require "test_helper"
 # Indexes
 #
 #  index_users_on_airtable_synced_at  (airtable_synced_at)
+#  index_users_on_country             (country)
 #  index_users_on_created_at          (created_at)
 #  index_users_on_discarded_at        (discarded_at)
 #  index_users_on_email               (email)

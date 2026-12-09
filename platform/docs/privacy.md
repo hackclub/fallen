@@ -20,7 +20,7 @@ Only from the token's `subject`: any `emails` (case-insensitive against `users.e
 
 | What | Where |
 | --- | --- |
-| The account: name, email, avatar, Slack id, timezone and when it last changed, roles, HCA token, Slack user token or when they chose not to connect Slack, Lapse token, verification status, pet and when they last switched it, when they first watched it hatch, pronouns and when they answered the welcome back, when they answered the flight check, whether their pet still has to tell them the ticket rule changed, the daily goal they set themselves, where they came from when they signed up (UTM tags, `ref`, the referring page without its query string, the page they landed on) | `users` |
+| The account: name, email, avatar, the country of their main Hack Club Auth address, Slack id, timezone and when it last changed, roles, HCA token, Slack user token or when they chose not to connect Slack, Lapse token, verification status, pet and when they last switched it, when they first watched it hatch, pronouns and when they answered the welcome back, when they answered the flight check, whether their pet still has to tell them the ticket rule changed, the daily goal they set themselves, where they came from when they signed up (UTM tags, `ref`, the referring page without its query string, the page they landed on) | `users` |
 | Their projects and journals (text, hours, the tracked time before each and whether the hours went over it, Lapse links, Slack message ids and text), project banners and journal photos | `projects`, `journals`, Active Storage |
 | Which project teams they are on and the invites they sent or got | `project_members`, `project_invites` |
 | Their Lapse timelapses as Fallen copied them (Lapse id, name, recorded time, visibility, video and thumbnail links). The videos stay on Lapse | `lapse_timelapses` |
@@ -61,7 +61,7 @@ Sessions are signed cookies holding the user id, so they stop working once the r
 | --- | --- |
 | Design and journal reviews, notes, AI flags and stars they gave about other people's projects, payouts they marked sent, and shop orders they sent or cancelled as staff | Belong to those projects. The reviewer, note author and sender are set to null. A design review decision of theirs still waiting for sign-off is dropped, and that project goes back in the queue. An HCB connection they made is deleted, so an admin connects HCB again. |
 | History of changes the person made to other accounts as staff | Belongs to those accounts. `whodunnit` is set to null so it no longer points at the person. |
-| Banned accounts | Kept as a placeholder with only the HCA id and ban flag, so the ban still applies if they sign in again. Name, email, avatar, pet, Slack id and tokens are wiped and the account's history is deleted. Its Airtable row shows the placeholder after the next upload. |
+| Banned accounts | Kept as a placeholder with only the HCA id and ban flag, so the ban still applies if they sign in again. Name, email, avatar, country, pet, Slack id and tokens are wiped and the account's history is deleted. Its Airtable row shows the placeholder after the next upload. |
 
 ## Not covered
 

@@ -4,6 +4,7 @@
 #
 #  id                      :bigint           not null, primary key
 #  avatar                  :string
+#  country                 :string(2)
 #  daily_goal_minutes      :integer
 #  discarded_at            :datetime
 #  display_name            :string           not null
@@ -43,6 +44,7 @@
 # Indexes
 #
 #  index_users_on_airtable_synced_at  (airtable_synced_at)
+#  index_users_on_country             (country)
 #  index_users_on_created_at          (created_at)
 #  index_users_on_discarded_at        (discarded_at)
 #  index_users_on_email               (email)
@@ -387,6 +389,13 @@ class User < ApplicationRecord
   # The token is kept only for the YSWS upload (YswsSubmission), which reads the person's address with it. So a plain
   # sign-in doesn't swap a token that can read the address for one that can't. Without a `scope` from HCA, the
   # identity says: it has `addresses` only when the address was shared.
+  # The two-letter country of the main address on a Hack Club Auth identity, when they've shared one.
+  def self.country_from(identity)
+    addresses = Array(identity["addresses"])
+    code = (addresses.find { it["primary"] } || addresses.first)&.dig("country").to_s.upcase
+    code if code.match?(/\A[A-Z]{2}\z/)
+  end
+
   def assign_from_hca(identity, access_token, scope: nil)
     scopes = scope.presence || (HCA::ADDRESS if identity.key?("addresses"))
     unless hca_address_shared? && !HCA.address_in?(scopes)
@@ -394,6 +403,7 @@ class User < ApplicationRecord
       self.hca_scopes = scopes
     end
     self.hca_address_missing = HCA.address_in?(scopes) && Array(identity["addresses"]).empty?
+    self.country = User.country_from(identity) || country
     self.email = identity["primary_email"].presence || email
     self.display_name = [ identity["first_name"], identity["last_name"] ].compact_blank.join(" ").presence || display_name.presence || "Hack Clubber"
     self.avatar = identity["profile_picture"].presence || avatar
