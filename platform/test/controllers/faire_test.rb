@@ -12,31 +12,30 @@ class FaireTest < ActionDispatch::IntegrationTest
   setup { TicketGrant.create!(user: users(:member), memo: "Qualified") }
 
   test "someone signed out is sent to Hack Club Auth and comes back" do
-    get faire_path
+    get faire_entries_path
     assert_redirected_to sign_in_path
   end
 
   test "someone who hasn't qualified sees why" do
     sign_in_as users(:newcomer)
-    props = inertia_props(faire_path, "FaireEntries/Show")
-    assert_equal [ false, nil ], props.values_at("maker", "entry")
+    props = inertia_props(faire_entries_path, "FaireEntries/Index")
+    assert_equal [ false, [], false ], props.values_at("maker", "entries", "can_add")
 
-    patch faire_path, params: { entry: FILLED }
-    assert_nil users(:newcomer).reload.faire_entry
+    post faire_entries_path
+    assert_empty users(:newcomer).reload.faire_entries
   end
 
   test "a qualified maker writes their entry, and it goes live once it has a photo" do
     sign_in_as users(:member)
-    props = inertia_props(faire_path, "FaireEntries/Show")
-    assert props["maker"]
-    assert_nil props.dig("entry", "id")
+    assert inertia_props(faire_entries_path, "FaireEntries/Index")["can_add"]
+    entry = add_entry
 
-    patch faire_path, params: { entry: FILLED }
-    entry = users(:member).reload.faire_entry
+    patch faire_entry_path(entry.public_id), params: { entry: FILLED }
+    entry.reload
     assert_equal [ "Glowpad", [ "RP2040", "KiCad" ], [ { "name" => "Mira", "country" => "SG" } ] ], [ entry.title_en, entry.built_with, entry.makers ]
     assert_not entry.published?
 
-    patch faire_path, params: { entry: { photos: [ upload(users(:member)).signed_id ] } }
+    patch faire_entry_path(entry.public_id), params: { entry: { photos: [ upload(users(:member)).signed_id ] } }
     assert entry.reload.published?
     assert_equal [ entry.public_id ], feed.map { it["id"] }
   end
@@ -45,36 +44,39 @@ class FaireTest < ActionDispatch::IntegrationTest
     sign_in_as users(:member)
     photo = upload(users(:member))
     video = upload(users(:member), "video/mp4")
-    patch faire_path, params: { entry: FILLED.merge(photos: [ photo.signed_id ], video: video.signed_id) }
-    entry = users(:member).reload.faire_entry
+    entry = add_entry
+    patch faire_entry_path(entry.public_id), params: { entry: FILLED.merge(photos: [ photo.signed_id ], video: video.signed_id) }
+    entry.reload
     assert_equal video, entry.video.blob
 
-    patch faire_path, params: { entry: FILLED.merge(photos: [ photo.signed_id ], video: video.signed_id, title_en: "Glowpad 2") }
+    patch faire_entry_path(entry.public_id), params: { entry: FILLED.merge(photos: [ photo.signed_id ], video: video.signed_id, title_en: "Glowpad 2") }
     assert_equal [ "Glowpad 2", video, [ photo ] ], [ entry.reload.title_en, entry.video.blob, entry.photos.blobs.to_a ]
     assert ActiveStorage::Blob.exists?(video.id)
     assert_equal video.checksum, feed.first.dig("video", "checksum")
 
-    patch faire_path, params: { entry: { video: upload(users(:member)).signed_id } }
+    patch faire_entry_path(entry.public_id), params: { entry: { video: upload(users(:member)).signed_id } }
     assert_equal video, entry.reload.video.blob, "a picture isn't a video"
 
-    patch faire_path, params: { entry: { video: "" } }
+    patch faire_entry_path(entry.public_id), params: { entry: { video: "" } }
     assert_not entry.reload.video.attached?
   end
 
   test "photos keep the order they were put in, the cover first" do
     sign_in_as users(:member)
     first, second = upload(users(:member)), upload(users(:member))
-    patch faire_path, params: { entry: FILLED.merge(photos: [ first.signed_id, second.signed_id ]) }
-    patch faire_path, params: { entry: { photos: [ second.signed_id, first.signed_id ] } }
+    entry = add_entry
+    patch faire_entry_path(entry.public_id), params: { entry: FILLED.merge(photos: [ first.signed_id, second.signed_id ]) }
+    patch faire_entry_path(entry.public_id), params: { entry: { photos: [ second.signed_id, first.signed_id ] } }
 
-    assert_equal [ second.signed_id, first.signed_id ], inertia_props(faire_path, "FaireEntries/Show").dig("entry", "photos").map { it["id"] }
-    assert_equal 2, users(:member).reload.faire_entry.photos.count, "reordering keeps both photos"
+    assert_equal [ second.signed_id, first.signed_id ], inertia_props(faire_entry_path(entry.public_id), "FaireEntries/Show").dig("entry", "photos").map { it["id"] }
+    assert_equal 2, entry.photos.count, "reordering keeps both photos"
   end
 
   test "it isn't on the site without a link to the source" do
     sign_in_as users(:member)
-    patch faire_path, params: { entry: FILLED.merge(link: "", photos: [ upload(users(:member)).signed_id ]) }
-    assert_not users(:member).reload.faire_entry.published?
+    entry = add_entry
+    patch faire_entry_path(entry.public_id), params: { entry: FILLED.merge(link: "", photos: [ upload(users(:member)).signed_id ]) }
+    assert_not entry.reload.published?
     assert_empty feed
   end
 
@@ -91,28 +93,52 @@ class FaireTest < ActionDispatch::IntegrationTest
 
   test "a photo someone else uploaded is refused" do
     sign_in_as users(:member)
-    patch faire_path, params: { entry: FILLED.merge(photos: [ upload(users(:admin)).signed_id ]) }
-    assert_not users(:member).reload.faire_entry&.photos&.attached?
+    entry = add_entry
+    patch faire_entry_path(entry.public_id), params: { entry: FILLED.merge(photos: [ upload(users(:admin)).signed_id ]) }
+    assert_not entry.reload.photos.attached?
   end
 
   test "translate saves, then a job fills the other language" do
     sign_in_as users(:member)
+    entry = add_entry
     assert_enqueued_with(job: FaireTranslationJob) do
-      post faire_translate_path, params: { from: "en", entry: FILLED.merge(title_zh: "", tagline_zh: "", story_zh: "") }, as: :json
+      post translate_faire_entry_path(entry.public_id), params: { from: "en", entry: FILLED.merge(title_zh: "", tagline_zh: "", story_zh: "") }, as: :json
     end
     assert_response :accepted
-    entry = users(:member).reload.faire_entry
+    entry.reload
     assert_equal [ "pending", "" ], [ entry.translation_state, entry.title_zh ]
-    get faire_translation_path
+    get translation_faire_entry_path(entry.public_id)
     assert_equal "pending", response.parsed_body["state"]
 
     with_model({ "title" => "发光小键盘", "tagline" => "会发光。", "story" => "我做的。" }) { FaireTranslationJob.perform_now(entry, "en") }
     assert_equal [ nil, "发光小键盘", "会发光。", "Glowpad" ], entry.reload.values_at(:translation_state, :title_zh, :tagline_zh, :title_en)
-    get faire_translation_path
+    get translation_faire_entry_path(entry.public_id)
     assert_equal [ "done", "发光小键盘" ], response.parsed_body.values_at("state", "title_zh")
 
     with_model(OpenRouter::Error.new("down")) { FaireTranslationJob.perform_now(entry, "zh") }
     assert_equal "failed", entry.reload.translation_state
+  end
+
+  test "someone showing several projects writes each one, up to the limit, and can delete one" do
+    sign_in_as users(:member)
+    entries = Array.new(FaireEntry::MAX_PER_PERSON) { add_entry }
+    assert_equal entries.map(&:public_id), inertia_props(faire_entries_path, "FaireEntries/Index")["entries"].map { it["id"] }
+    assert_not inertia_props(faire_entries_path, "FaireEntries/Index")["can_add"]
+    assert_no_difference(-> { FaireEntry.count }) { post faire_entries_path }
+
+    delete faire_entry_path(entries.first.public_id)
+    assert_redirected_to faire_entries_path
+    assert_equal FaireEntry::MAX_PER_PERSON - 1, users(:member).faire_entries.count
+  end
+
+  test "nobody sees or changes someone else's project" do
+    theirs = complete_entry(users(:member))
+    TicketGrant.create!(user: users(:admin), memo: "Qualified")
+    sign_in_as users(:admin)
+    patch faire_entry_path(theirs.public_id), params: { entry: { title_en: "Mine now" } }
+    delete faire_entry_path(theirs.public_id)
+    assert_equal "Glowpad", theirs.reload.title_en
+    assert_empty inertia_props(faire_entries_path, "FaireEntries/Index")["entries"]
   end
 
   test "staff set booths and hide entries; members can't" do
@@ -138,8 +164,14 @@ class FaireTest < ActionDispatch::IntegrationTest
     ActiveStorage::Blob.create_and_upload!(io: StringIO.new("bytes"), filename: "glowpad", content_type:, metadata: { Journal::UPLOADER_KEY => user.id })
   end
 
+  # Pressing "Add a project": a new, empty entry, opened in the editor.
+  def add_entry
+    post faire_entries_path
+    FaireEntry.find_by_public_id!(response.location[%r{/faire/([^/?]+)}, 1])
+  end
+
   def complete_entry(user)
-    FaireEntry.for(user).tap { it.update!(**FILLED.except(:makers), makers: [ { "name" => "Mira", "country" => "SG" } ], photos: [ upload(user).signed_id ]) }
+    FaireEntry.start(user).tap { it.update!(**FILLED.except(:makers), makers: [ { "name" => "Mira", "country" => "SG" } ], photos: [ upload(user).signed_id ]) }
   end
 
   def feed

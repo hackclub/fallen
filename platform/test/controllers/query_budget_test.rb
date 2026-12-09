@@ -163,13 +163,15 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     # A published entry, so the feed and the editor load photos the way they will for real.
     TicketGrant.create!(user: users(:member), memo: "Qualified")
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("png"), filename: "a.png", content_type: "image/png", metadata: { Journal::UPLOADER_KEY => users(:member).id })
-    FaireEntry.for(users(:member)).update!(title_en: "A", title_zh: "甲", link: "https://github.com/a/a", tagline_en: "A", tagline_zh: "甲", story_en: "A", story_zh: "甲",
+    entry = FaireEntry.start(users(:member))
+    entry.update!(title_en: "A", title_zh: "甲", link: "https://github.com/a/a", tagline_en: "A", tagline_zh: "甲", story_en: "A", story_zh: "甲",
       makers: [ { "name" => "Mira", "country" => "SG" } ], photos: [ blob.signed_id ])
 
     assert_query_budget(4) { get faire_entries_feed_path } # entries, their photos, those photos' files, their videos
 
     sign_in_as users(:member)
-    assert_query_budget(7) { get faire_path } # the entry with its photos and its demo video
+    assert_query_budget(7) { get faire_entries_path } # their entries with each cover
+    assert_query_budget(7) { get faire_entry_path(entry.public_id) } # the entry with its photos and its demo video
   end
 
   test "admin pages" do

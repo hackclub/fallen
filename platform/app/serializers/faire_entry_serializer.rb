@@ -27,7 +27,7 @@
 # Indexes
 #
 #  index_faire_entries_on_hidden_at  (hidden_at)
-#  index_faire_entries_on_user_id    (user_id) UNIQUE
+#  index_faire_entries_on_user_id    (user_id)
 #
 # Foreign Keys
 #

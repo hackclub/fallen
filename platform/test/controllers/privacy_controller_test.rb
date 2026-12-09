@@ -55,7 +55,7 @@ class PrivacyControllerTest < ActionDispatch::IntegrationTest
 
   test "deletes their Maker Faire entry and its photos" do
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("png"), filename: "a.png", content_type: "image/png", metadata: { Journal::UPLOADER_KEY => users(:member).id })
-    entry = FaireEntry.for(users(:member)).tap { it.update!(title_en: "Glowpad", photos: [ blob.signed_id ]) }
+    entry = FaireEntry.start(users(:member)).tap { it.update!(title_en: "Glowpad", photos: [ blob.signed_id ]) }
 
     call_hub :delete, dry_run: false, subject: { emails: [ "member@example.com" ] }
     assert_equal 1, response.parsed_body["deleted"]["faire_entries"]

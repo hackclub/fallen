@@ -1,12 +1,19 @@
 # frozen_string_literal: true
 
-# /faire: someone who qualified for the trip writes their own Maker Faire entry; anyone else signed in sees why they
-# can't yet. Staff may write one too, to help.
+# /faire: someone who qualified for the trip writes their own Maker Faire entries, one per project they're showing;
+# anyone else signed in sees that it isn't open to them yet. Staff may write some too, to help.
 class FaireEntryPolicy < ApplicationPolicy
   def visit? = user.present?
-  def show? = maker?
-  def update? = maker? && (record.is_a?(Class) || owner?)
-  def translate? = update?
+  def write? = maker?
+  def create? = maker? && FaireEntry.where(user:).count < FaireEntry::MAX_PER_PERSON
+  def show? = maker? && owner?
+  def update? = show?
+  def destroy? = show?
+  def translate? = show?
+
+  class Scope < Scope
+    def resolve = user ? scope.where(user:) : scope.none
+  end
 
   private
 

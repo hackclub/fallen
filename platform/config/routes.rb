@@ -123,11 +123,13 @@ Rails.application.routes.draw do
   # mfsz.hackclub.com: the published entries it builds from (Mfsz).
   get "api/faire/entries" => "api/faire#entries", as: :faire_entries_feed
 
-  # A qualified maker's Maker Faire Shenzhen entry on mfsz.hackclub.com (FaireEntry).
-  get "faire" => "faire_entries#show", as: :faire
-  patch "faire" => "faire_entries#update"
-  post "faire/translate" => "faire_entries#translate", as: :faire_translate
-  get "faire/translation" => "faire_entries#translation", as: :faire_translation
+  # The projects a qualified maker shows at Maker Faire Shenzhen, on mfsz.hackclub.com (FaireEntry).
+  resources :faire_entries, path: "faire", only: %i[index create show update destroy] do
+    member do
+      post :translate
+      get :translation
+    end
+  end
 
   # The admin MCP server (McpController, docs/mcp.md). Bearer token checked in the controller, no session.
   post "mcp" => "mcp#handle", as: :mcp, format: false

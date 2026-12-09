@@ -1,5 +1,5 @@
-# A maker's entry on mfsz.hackclub.com, the gallery behind the QR code on the Maker Faire Shenzhen banners. Anyone who
-# qualified for the trip (TicketLine#qualified?) writes their own at /faire, in English and Chinese, with photos; it
+# A project on mfsz.hackclub.com, the gallery behind the QR code on the Maker Faire Shenzhen banners. Anyone who
+# qualified for the trip (TicketLine#qualified?) writes theirs at /faire (a few, if they're showing several), in English and Chinese, with photos; it
 # shows on the public site as soon as every field it needs is filled in (`published`); Mfsz checks for changes every
 # minute. Staff set the booth and can hide an entry at /admin/faire. The Translate button fills one language from the
 # other through OpenRouter (FaireTranslationJob).
@@ -29,7 +29,7 @@
 # Indexes
 #
 #  index_faire_entries_on_hidden_at  (hidden_at)
-#  index_faire_entries_on_user_id    (user_id) UNIQUE
+#  index_faire_entries_on_user_id    (user_id)
 #
 # Foreign Keys
 #
@@ -45,6 +45,7 @@ class FaireEntry < ApplicationRecord
   LANGUAGES = %w[en zh].freeze
   TEXT_FIELDS = %w[title tagline story].freeze
   MAX_PHOTOS = 6
+  MAX_PER_PERSON = 5
   # MP4 plays on every phone at the fair, and the public site hosts it itself: YouTube is blocked in China.
   VIDEO_TYPES = %w[video/mp4].freeze
   MAX_VIDEO_BYTES = 50.megabytes
@@ -63,6 +64,7 @@ class FaireEntry < ApplicationRecord
   validates :booth, length: { maximum: 4 }, format: { with: /\A[A-Z0-9]*\z/ }, allow_nil: true
   validates :translation_state, inclusion: { in: %w[pending failed] }, allow_nil: true
   validate :makers_are_names_and_countries
+  validate :within_limit, on: :create
   validate :photos_are_theirs, if: -> { attachment_changes.key?("photos") }
   validate :video_is_theirs, if: -> { attachment_changes.key?("video") && video.attached? }
 
@@ -71,7 +73,8 @@ class FaireEntry < ApplicationRecord
 
   scope :shown, -> { where(hidden_at: nil) }
 
-  def self.for(user) = find_or_initialize_by(user:) { it.makers = [ { "name" => user.display_name.to_s.split.first.to_s, "country" => "" } ] }
+  # A new, empty one, with them already down as its maker.
+  def self.start(user) = create!(user:, makers: [ { "name" => user.display_name.to_s.split.first.to_s, "country" => "" } ])
 
   # Everything the public page shows, in both languages, with at least one photo and a link to the source. The demo
   # video is optional.
@@ -109,6 +112,10 @@ class FaireEntry < ApplicationRecord
       first person, a little casual. Keep part names, chip names, brands and units as they are. Keep paragraph breaks
       (blank lines) in the story. Don't add anything they didn't say. Answer with the same three keys.
     PROMPT
+  end
+
+  def within_limit
+    errors.add(:base, "You can show at most #{MAX_PER_PERSON} projects") if FaireEntry.where(user_id:).count >= MAX_PER_PERSON
   end
 
   def makers_are_names_and_countries

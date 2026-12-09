@@ -3,11 +3,11 @@
 </script>
 
 <script lang="ts">
-  import { useForm } from '@inertiajs/svelte'
+  import { router, useForm } from '@inertiajs/svelte'
   import { onDestroy, tick } from 'svelte'
   import Link from '@/components/Link.svelte'
   import CountryPicker from '@/components/faire/CountryPicker.svelte'
-  import { faire, faireEntries, home } from '@/routes'
+  import { faireEntries } from '@/routes'
   import { csrfToken } from '@/lib/csrf'
   import { CATEGORY_NAMES } from '@/lib/faire'
   import Pond from '@/components/faire/Pond.svelte'
@@ -17,14 +17,12 @@
   // the public page, and they type where the words will show. One language at a time; Translate fills the other in a
   // job, then this switches to it so they can read it over.
   let {
-    maker,
     entry,
     categories,
     direct_upload_url,
     site_url,
   }: {
-    maker: boolean
-    entry: FaireEntry | null
+    entry: FaireEntry
     categories: string[]
     direct_upload_url: string
     site_url: string
@@ -98,8 +96,16 @@
     }
   }
 
+  function remove() {
+    if (!confirm(`Delete ${form.title_en || form.title_zh || 'this project'}? It comes off ${host} too.`))
+      return
+    router.delete(faireEntries.destroy(entry.id!).url)
+  }
+
   function save() {
-    form.transform(payload).patch(faire().url, { preserveScroll: true, onSuccess: () => form.defaults() })
+    form
+      .transform(payload)
+      .patch(faireEntries.update(entry.id!).url, { preserveScroll: true, onSuccess: () => form.defaults() })
   }
 
   // The text grows with what's typed, like it will on the public page.
@@ -122,7 +128,7 @@
     const to = other
     translating = true
     problem = null
-    const response = await fetch(faireEntries.translate().url, {
+    const response = await fetch(faireEntries.translate(entry.id!).url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -137,7 +143,9 @@
       return
     }
     const check = async () => {
-      const answer = await fetch(faireEntries.translation().url, { headers: { Accept: 'application/json' } })
+      const answer = await fetch(faireEntries.translation(entry.id!).url, {
+        headers: { Accept: 'application/json' },
+      })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null)
       if (answer?.state === 'pending' || !answer) return void (poll = setTimeout(check, 1500))
@@ -157,12 +165,12 @@
   const host = $derived(site_url.replace('https://', ''))
 </script>
 
-<svelte:head><title>Your page on {host} · Fallen</title></svelte:head>
+<svelte:head><title>{form.title_en || 'New project'} · Fallen</title></svelte:head>
 
 <div class="faire" lang={lang === 'zh' ? 'zh-Hans' : 'en'}>
   <header class="bar">
-    <Link href={home.index()} class="back">← Fallen</Link>
-    {#if maker && entry}
+    <Link href={faireEntries.index()} class="back">← Your projects</Link>
+    {#if entry}
       <div class="langs" role="group" aria-label="Language you're writing in">
         {#each ['en', 'zh'] as const as l (l)}
           <button type="button" aria-pressed={lang === l} onclick={() => (lang = l)}>
@@ -173,171 +181,163 @@
     {/if}
   </header>
 
-  {#if !maker || !entry}
-    <main class="closed">
-      <p class="closed-title">Your page on {host}</p>
-      <p>Opens once you've qualified for the trip.</p>
-      <a href={site_url}>See the gallery →</a>
-    </main>
-  {:else}
-    <main class="page">
-      <section class="media">
+  <main class="page">
+    <section class="media">
+      <Pond
+        kind="photos"
+        files={form.photos}
+        uploadUrl={direct_upload_url}
+        onchange={(files, busy) => {
+          form.photos = files
+          photosBusy = busy
+        }}
+      />
+      <div class="demo">
         <Pond
-          kind="photos"
-          files={form.photos}
+          kind="video"
+          files={form.video ? [form.video] : []}
           uploadUrl={direct_upload_url}
           onchange={(files, busy) => {
-            form.photos = files
-            photosBusy = busy
+            form.video = files[0] ?? null
+            videoBusy = busy
           }}
         />
-        <div class="demo">
-          <Pond
-            kind="video"
-            files={form.video ? [form.video] : []}
-            uploadUrl={direct_upload_url}
-            onchange={(files, busy) => {
-              form.video = files[0] ?? null
-              videoBusy = busy
-            }}
-          />
-          {#if form.video?.url}
-            <!-- svelte-ignore a11y_media_has_caption -->
-            <video src={form.video.url} controls playsinline preload="metadata"></video>
-          {/if}
-        </div>
-      </section>
-
-      <article class="sheet">
-        {#if translated === lang}
-          <p class="note">Translated from {NAMES[other]}</p>
+        {#if form.video?.url}
+          <!-- svelte-ignore a11y_media_has_caption -->
+          <video src={form.video.url} controls playsinline preload="metadata"></video>
         {/if}
+      </div>
+    </section>
 
-        <label class="visually-hidden" for="title">Name ({NAMES[lang]})</label>
-        <textarea
-          id="title"
-          class="name"
-          data-fit
-          rows="1"
-          maxlength="80"
-          placeholder={lang === 'en' ? 'What is it called?' : 'Its name in Chinese'}
-          bind:value={form[`title_${lang}`]}></textarea>
-        {#if form[`title_${other}`]}<p class="other-name">{form[`title_${other}`]}</p>{/if}
+    <article class="sheet">
+      {#if translated === lang}
+        <p class="note">Translated from {NAMES[other]}</p>
+      {/if}
 
-        <label class="visually-hidden" for="tagline">One sentence ({NAMES[lang]})</label>
-        <textarea
-          id="tagline"
-          class="tagline"
-          data-fit
-          rows="1"
-          maxlength="200"
-          placeholder={lang === 'en' ? 'One sentence: what does it do?' : 'The sentence in Chinese'}
-          bind:value={form[`tagline_${lang}`]}></textarea>
+      <label class="visually-hidden" for="title">Name ({NAMES[lang]})</label>
+      <textarea
+        id="title"
+        class="name"
+        data-fit
+        rows="1"
+        maxlength="80"
+        placeholder={lang === 'en' ? 'What is it called?' : 'Its name in Chinese'}
+        bind:value={form[`title_${lang}`]}></textarea>
+      {#if form[`title_${other}`]}<p class="other-name">{form[`title_${other}`]}</p>{/if}
 
-        <div class="byline">
-          <span>By</span>
-          {#each form.makers as person, i (i)}
-            {#if i > 0}<span>and</span>{/if}
-            <span class="person">
-              <input
-                class="who"
-                size="1"
-                maxlength="40"
-                placeholder="first name"
-                aria-label="Maker {i + 1}'s first name"
-                bind:value={person.name}
-                style="width: calc({person.name.length || 10}ch + 14px)"
-              />
-              <span>from</span>
-              <CountryPicker bind:value={person.country} label="{person.name || 'Maker'}'s country" />
-              {#if form.makers.length > 1}
-                <button
-                  type="button"
-                  class="x"
-                  aria-label="Remove {person.name || 'this person'}"
-                  onclick={() => (form.makers = form.makers.filter((_, j) => j !== i))}>×</button
-                >
-              {/if}
-            </span>
-          {/each}
-          {#if form.makers.length < MAX_MAKERS}
-            <button
-              type="button"
-              class="more"
-              onclick={() => (form.makers = [...form.makers, { name: '', country: '' }])}
-              >+ someone else</button
-            >
-          {/if}
-        </div>
+      <label class="visually-hidden" for="tagline">One sentence ({NAMES[lang]})</label>
+      <textarea
+        id="tagline"
+        class="tagline"
+        data-fit
+        rows="1"
+        maxlength="200"
+        placeholder={lang === 'en' ? 'One sentence: what does it do?' : 'The sentence in Chinese'}
+        bind:value={form[`tagline_${lang}`]}></textarea>
 
-        <h2>How it was made</h2>
-        <label class="visually-hidden" for="story">Story ({NAMES[lang]})</label>
-        <textarea
-          id="story"
-          class="story"
-          data-fit
-          rows="4"
-          maxlength="3000"
-          placeholder={lang === 'en' ? 'How did you make it?' : 'The story in Chinese'}
-          bind:value={form[`story_${lang}`]}></textarea>
-
-        <h2>Built with</h2>
-        <input
-          class="parts"
-          placeholder="RP2040, KiCad, 3D printing"
-          aria-label="Built with"
-          bind:value={form.parts}
-        />
-
-        <div class="facts">
-          <label>
-            <span>Kind</span>
-            <select bind:value={form.category}>
-              {#each categories as key (key)}<option value={key}>{CATEGORY_NAMES[key]?.en}</option>{/each}
-            </select>
-          </label>
-          <label>
-            <span>Source</span>
-            <input type="url" placeholder="https://github.com/…" bind:value={form.link} />
-          </label>
-          {#if entry.booth}<p><span>Booth</span> {entry.booth}</p>{/if}
-        </div>
-      </article>
-    </main>
-
-    <footer class="dock">
-      <p class="status" aria-live="polite">
-        {#if translating}
-          Translating to {NAMES[other]}…
-        {:else if problem}
-          <span class="bad">{problem}</span>
-        {:else if errors.length}
-          <span class="bad">{errors[0]}</span>
-        {:else if form.isDirty}
-          Not saved yet
-        {:else if entry.published}
-          Live on <a href={site_url}>{host}</a>
-        {:else if missing.length}
-          Goes live once it has {missing.slice(0, 3).join(', ')}{missing.length > 3
-            ? ` and ${missing.length - 3} more`
-            : ''}
-        {:else}
-          Saved
+      <div class="byline">
+        <span>By</span>
+        {#each form.makers as person, i (i)}
+          {#if i > 0}<span>and</span>{/if}
+          <span class="person">
+            <input
+              class="who"
+              size="1"
+              maxlength="40"
+              placeholder="first name"
+              aria-label="Maker {i + 1}'s first name"
+              bind:value={person.name}
+              style="width: calc({person.name.length || 10}ch + 14px)"
+            />
+            <span>from</span>
+            <CountryPicker bind:value={person.country} label="{person.name || 'Maker'}'s country" />
+            {#if form.makers.length > 1}
+              <button
+                type="button"
+                class="x"
+                aria-label="Remove {person.name || 'this person'}"
+                onclick={() => (form.makers = form.makers.filter((_, j) => j !== i))}>×</button
+              >
+            {/if}
+          </span>
+        {/each}
+        {#if form.makers.length < MAX_MAKERS}
+          <button
+            type="button"
+            class="more"
+            onclick={() => (form.makers = [...form.makers, { name: '', country: '' }])}>+ someone else</button
+          >
         {/if}
-      </p>
-      <button type="button" class="ghost" disabled={translating || !written(lang)} onclick={translate}>
-        Translate to {NAMES[other]}
-      </button>
-      <button
-        type="button"
-        class="pill"
-        disabled={form.processing || uploading || translating || !form.isDirty}
-        onclick={save}
-      >
-        {form.processing ? 'Saving…' : 'Save'}
-      </button>
-    </footer>
-  {/if}
+      </div>
+
+      <h2>How it was made</h2>
+      <label class="visually-hidden" for="story">Story ({NAMES[lang]})</label>
+      <textarea
+        id="story"
+        class="story"
+        data-fit
+        rows="4"
+        maxlength="3000"
+        placeholder={lang === 'en' ? 'How did you make it?' : 'The story in Chinese'}
+        bind:value={form[`story_${lang}`]}></textarea>
+
+      <h2>Built with</h2>
+      <input
+        class="parts"
+        placeholder="RP2040, KiCad, 3D printing"
+        aria-label="Built with"
+        bind:value={form.parts}
+      />
+
+      <div class="facts">
+        <label>
+          <span>Kind</span>
+          <select bind:value={form.category}>
+            {#each categories as key (key)}<option value={key}>{CATEGORY_NAMES[key]?.en}</option>{/each}
+          </select>
+        </label>
+        <label>
+          <span>Source</span>
+          <input type="url" placeholder="https://github.com/…" bind:value={form.link} />
+        </label>
+        {#if entry.booth}<p><span>Booth</span> {entry.booth}</p>{/if}
+      </div>
+      <button type="button" class="delete" onclick={remove}>Delete this project</button>
+    </article>
+  </main>
+
+  <footer class="dock">
+    <p class="status" aria-live="polite">
+      {#if translating}
+        Translating to {NAMES[other]}…
+      {:else if problem}
+        <span class="bad">{problem}</span>
+      {:else if errors.length}
+        <span class="bad">{errors[0]}</span>
+      {:else if form.isDirty}
+        Not saved yet
+      {:else if entry.published}
+        Live on <a href={site_url}>{host}</a>
+      {:else if missing.length}
+        Goes live once it has {missing.slice(0, 3).join(', ')}{missing.length > 3
+          ? ` and ${missing.length - 3} more`
+          : ''}
+      {:else}
+        Saved
+      {/if}
+    </p>
+    <button type="button" class="ghost" disabled={translating || !written(lang)} onclick={translate}>
+      Translate to {NAMES[other]}
+    </button>
+    <button
+      type="button"
+      class="pill"
+      disabled={form.processing || uploading || translating || !form.isDirty}
+      onclick={save}
+    >
+      {form.processing ? 'Saving…' : 'Save'}
+    </button>
+  </footer>
 </div>
 
 <style>
@@ -407,22 +407,6 @@
     height: 6px;
     border-radius: 50%;
     background: var(--saffron);
-  }
-
-  .closed {
-    max-width: 32em;
-    margin: 18vh auto 0;
-    padding: 0 20px;
-    text-align: center;
-    line-height: 1.7;
-  }
-  .closed-title {
-    font: 700 28px/1.2 var(--serif);
-    color: var(--parchment);
-  }
-  .closed a {
-    color: var(--parchment);
-    text-decoration: underline;
   }
 
   .page {
@@ -570,6 +554,15 @@
   .facts select,
   .facts input {
     margin: 0;
+  }
+
+  .delete {
+    margin-top: 28px;
+    font-size: 13px;
+    color: var(--mist);
+  }
+  .delete:hover {
+    color: #ff9a8f;
   }
 
   .dock {
