@@ -31,7 +31,7 @@
   } = $props()
 
   type Lang = 'en' | 'zh'
-  const NAMES: Record<Lang, string> = { en: 'English', zh: '中文' }
+  const NAMES: Record<Lang, string> = { en: 'English', zh: 'Chinese' }
   const MAX_PHOTOS = 6
   const MAX_MAKERS = 6
   const TEXT = ['title', 'tagline', 'story'] as const
@@ -303,7 +303,7 @@
           data-fit
           rows="1"
           maxlength="80"
-          placeholder={lang === 'en' ? 'What is it called?' : '它叫什么名字？'}
+          placeholder={lang === 'en' ? 'What is it called?' : 'Its name in Chinese'}
           bind:value={form[`title_${lang}`]}></textarea>
         {#if form[`title_${other}`]}<p class="other-name">{form[`title_${other}`]}</p>{/if}
 
@@ -314,25 +314,25 @@
           data-fit
           rows="1"
           maxlength="200"
-          placeholder={lang === 'en' ? 'One sentence: what does it do?' : '用一句话说说它能做什么'}
+          placeholder={lang === 'en' ? 'One sentence: what does it do?' : 'The sentence in Chinese'}
           bind:value={form[`tagline_${lang}`]}></textarea>
 
         <div class="byline">
-          <span>{lang === 'en' ? 'By' : '作者'}</span>
+          <span>By</span>
           {#each form.makers as person, i (i)}
-            {#if i > 0}<span>{lang === 'en' ? 'and' : '、'}</span>{/if}
+            {#if i > 0}<span>and</span>{/if}
             <span class="person">
               <input
                 class="who"
                 size="1"
                 maxlength="40"
-                placeholder={lang === 'en' ? 'first name' : '名字'}
+                placeholder="first name"
                 aria-label="Maker {i + 1}'s first name"
                 bind:value={person.name}
                 style="width: calc({person.name.length || 10}ch + 14px)"
               />
-              <span>{lang === 'en' ? 'from' : '来自'}</span>
-              <CountryPicker bind:value={person.country} {lang} label="{person.name || 'Maker'}'s country" />
+              <span>from</span>
+              <CountryPicker bind:value={person.country} label="{person.name || 'Maker'}'s country" />
               {#if form.makers.length > 1}
                 <button
                   type="button"
@@ -348,12 +348,12 @@
               type="button"
               class="more"
               onclick={() => (form.makers = [...form.makers, { name: '', country: '' }])}
-              >{lang === 'en' ? '+ someone else' : '+ 还有别人'}</button
+              >+ someone else</button
             >
           {/if}
         </div>
 
-        <h2>{lang === 'en' ? 'How it was made' : '它是怎么做出来的'}</h2>
+        <h2>How it was made</h2>
         <label class="visually-hidden" for="story">Story ({NAMES[lang]})</label>
         <textarea
           id="story"
@@ -363,10 +363,10 @@
           maxlength="3000"
           placeholder={lang === 'en'
             ? 'Why you built it, how it works, what went wrong on the way. A blank line starts a new paragraph.'
-            : '为什么做它、它怎么工作、过程中遇到了什么问题。空一行开始新的一段。'}
+            : 'The story in Chinese. Easiest is to write it in English, then press Translate to Chinese.'}
           bind:value={form[`story_${lang}`]}></textarea>
 
-        <h2>{lang === 'en' ? 'Built with' : '用到的东西'}</h2>
+        <h2>Built with</h2>
         <input
           class="parts"
           placeholder="RP2040, KiCad, 3D printing"
@@ -378,7 +378,7 @@
           <label>
             <span>Kind</span>
             <select bind:value={form.category}>
-              {#each categories as key (key)}<option value={key}>{CATEGORY_NAMES[key]?.[lang]}</option>{/each}
+              {#each categories as key (key)}<option value={key}>{CATEGORY_NAMES[key]?.en}</option>{/each}
             </select>
           </label>
           <label>

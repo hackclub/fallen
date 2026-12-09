@@ -3,8 +3,9 @@
   import { COUNTRIES, countryName, flag } from '@/lib/faire'
 
   // Where a maker is from, on the /faire editor's byline: the country reads as part of the sentence, and a click opens
-  // a list to search in English, Chinese or by code, with the arrow keys and Enter.
-  let { value = $bindable(), lang, label }: { value: string; lang: 'en' | 'zh'; label: string } = $props()
+  // a list to search by name (English or Chinese) or code, with the arrow keys and Enter. It's in English: the makers
+  // don't read Chinese.
+  let { value = $bindable(), label }: { value: string; label: string } = $props()
 
   let open = $state(false)
   const zh = new Intl.DisplayNames(['zh-Hans'], { type: 'region' })
@@ -32,21 +33,18 @@
 <Popover.Root bind:open>
   <Popover.Trigger class="cp-trigger" aria-label={label}>
     {#if value}
-      {countryName(value, lang)} {flag(value)}
+      {countryName(value, 'en')} {flag(value)}
     {:else}
-      <span class="cp-unset">{lang === 'en' ? 'where?' : '哪里？'}</span>
+      <span class="cp-unset">where?</span>
     {/if}
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content class="cp-panel" sideOffset={8} align="start" collisionPadding={12}>
       <Command.Root loop filter={rank}>
-        <Command.Input
-          class="cp-search"
-          placeholder={lang === 'en' ? 'Search countries' : '搜索国家或地区'}
-        />
+        <Command.Input class="cp-search" placeholder="Search countries" />
         <Command.List class="cp-list">
           <Command.Viewport>
-            <Command.Empty class="cp-empty">{lang === 'en' ? 'No match' : '没有找到'}</Command.Empty>
+            <Command.Empty class="cp-empty">No match</Command.Empty>
             {#each options as country (country.code)}
               <Command.Item
                 class="cp-item"
@@ -55,8 +53,7 @@
                 onSelect={() => pick(country.code)}
               >
                 <span class="cp-flag" aria-hidden="true">{flag(country.code)}</span>
-                <span>{lang === 'en' ? country.en : country.zh}</span>
-                <span class="cp-alt">{lang === 'en' ? country.zh : country.en}</span>
+                <span>{country.en}</span>
               </Command.Item>
             {/each}
           </Command.Viewport>
@@ -140,11 +137,6 @@
   .cp-flag {
     font-size: 17px;
     line-height: 1;
-  }
-  .cp-alt {
-    margin-left: auto;
-    font-size: 12.5px;
-    color: rgb(169 179 223 / 0.6);
   }
   :global(.cp-empty) {
     padding: 14px;
