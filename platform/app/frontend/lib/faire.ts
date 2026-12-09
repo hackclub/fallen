@@ -21,12 +21,19 @@ const CODES =
 const english = new Intl.DisplayNames(['en'], { type: 'region' })
 const chinese = new Intl.DisplayNames(['zh-Hans'], { type: 'region' })
 
-export const COUNTRIES = CODES.map((code) => ({ code, en: english.of(code) ?? code })).sort((a, b) =>
-  a.en.localeCompare(b.en),
-)
+// ICU's formal names for a few places give way to the ones people say, as on mfsz (mfsz/src/lib/country-names.json).
+const SHORTER: Record<string, { en: string; zh: string }> = {
+  HK: { en: 'Hong Kong', zh: '香港' },
+  MO: { en: 'Macau', zh: '澳门' },
+}
+
+export const COUNTRIES = CODES.map((code) => ({
+  code,
+  en: SHORTER[code]?.en ?? english.of(code) ?? code,
+})).sort((a, b) => a.en.localeCompare(b.en))
 
 export const countryName = (code: string, lang: 'en' | 'zh') =>
-  code ? ((lang === 'en' ? english : chinese).of(code) ?? code) : ''
+  code ? (SHORTER[code]?.[lang] ?? (lang === 'en' ? english : chinese).of(code) ?? code) : ''
 
 export const flag = (code: string) =>
   code ? String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))) : ''

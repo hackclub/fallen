@@ -29,10 +29,16 @@ export async function subset() {
   const chars = new Set()
   for (const file of files('src')) for (const [c] of readFileSync(file, 'utf8').matchAll(CJK)) chars.add(c)
   // Country names are made from each maker's country code at build time, so they're not in the source as text.
+  // So are the countries on the map, from everyone who qualified (src/content/pulled/countries.json).
   const regions = new Intl.DisplayNames(['zh-Hans'], { type: 'region' })
+  const shorter = JSON.parse(readFileSync('src/lib/country-names.json', 'utf8'))
+  const codes = new Set()
   for (const file of files('src/content'))
-    for (const [, code] of readFileSync(file, 'utf8').matchAll(/country:\s*['"]?([A-Za-z]{2})\b/g))
-      for (const [c] of (regions.of(code.toUpperCase()) ?? '').matchAll(CJK)) chars.add(c)
+    for (const [, code] of readFileSync(file, 'utf8').matchAll(/country:\s*['"]?([A-Za-z]{2})\b/g)) codes.add(code.toUpperCase())
+  const pulled = 'src/content/pulled/countries.json'
+  if (existsSync(pulled)) for (const code of Object.keys(JSON.parse(readFileSync(pulled, 'utf8')))) codes.add(code)
+  for (const code of codes)
+    for (const [c] of (shorter[code]?.zh ?? regions.of(code) ?? '').matchAll(CJK)) chars.add(c)
   const text = [...chars].sort().join('')
   if (text === last && existsSync(MANIFEST)) return false
   last = text

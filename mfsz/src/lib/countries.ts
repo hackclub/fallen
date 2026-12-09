@@ -1,4 +1,7 @@
-// Country names in both languages from the ISO code, through Node's ICU at build time, and the flag emoji.
+import shorter from './country-names.json'
+
+// Country names in both languages from the ISO code, through Node's ICU at build time, and the flag emoji. ICU's
+// formal names for a few places (中国香港特别行政区) give way to the ones people say (country-names.json).
 const names = {
   en: new Intl.DisplayNames(['en'], { type: 'region' }),
   zh: new Intl.DisplayNames(['zh-Hans'], { type: 'region' }),
@@ -6,8 +9,8 @@ const names = {
 
 export const country = (code: string) => ({
   code,
-  en: names.en.of(code) ?? code,
-  zh: names.zh.of(code) ?? code,
+  en: (shorter as Record<string, { en: string; zh: string }>)[code]?.en ?? names.en.of(code) ?? code,
+  zh: (shorter as Record<string, { en: string; zh: string }>)[code]?.zh ?? names.zh.of(code) ?? code,
   flag: String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))),
 })
 
