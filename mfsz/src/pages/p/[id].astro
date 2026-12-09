@@ -28,7 +28,7 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
 ---
 
 <Base
-  title={`${d.title.zh} ${d.title.en} · 展位 ${d.booth} · Maker Faire Shenzhen`}
+  title={`${d.title.zh} ${d.title.en}${d.booth ? ` · 展位 ${d.booth}` : ''} · Maker Faire Shenzhen`}
   description={`${d.tagline.zh} ${d.tagline.en}`}
   image={og.src}
 >
@@ -72,10 +72,21 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     </div>
 
     <article class="sheet">
-      <span class="ribbon" aria-label={`Booth ${d.booth}`}>
-        <small><span class="zh" lang="zh-Hans">展位</span><span class="en" lang="en">Booth</span></small>
-        <b>{d.booth}</b>
-      </span>
+      {
+        d.booth && (
+          <span class="ribbon" aria-label={`Booth ${d.booth}`}>
+            <small>
+              <span class="zh" lang="zh-Hans">
+                展位
+              </span>
+              <span class="en" lang="en">
+                Booth
+              </span>
+            </small>
+            <b>{d.booth}</b>
+          </span>
+        )
+      }
 
       <h1 class="name">
         <span class="t-zh" lang="zh-Hans">{d.title.zh}</span>

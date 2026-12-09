@@ -29,10 +29,21 @@ const places = [...new Map(makers.map((m) => [m.code, m])).values()]
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
     />
-    <span class="ribbon">
-      <small><span class="zh" lang="zh-Hans">展位</span><span class="en" lang="en">Booth</span></small>
-      <b>{d.booth}</b>
-    </span>
+    {
+      d.booth && (
+        <span class="ribbon">
+          <small>
+            <span class="zh" lang="zh-Hans">
+              展位
+            </span>
+            <span class="en" lang="en">
+              Booth
+            </span>
+          </small>
+          <b>{d.booth}</b>
+        </span>
+      )
+    }
   </div>
   <div class="meta">
     <h3 class="name">

@@ -3,3 +3,4 @@ dist/
 .astro/
 .cache/
 public/fonts/noto-serif-sc-*.woff2
+src/content/pulled/

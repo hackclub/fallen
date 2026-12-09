@@ -3,19 +3,13 @@ import { country } from './countries'
 
 export type Project = CollectionEntry<'projects'>
 
-// Every project, by booth and then name. A production build with placeholder projects in it fails, so the sample content
-// used to design the page can't go live by accident; ALLOW_SAMPLES=1 builds it anyway, for a preview deploy.
+// Every project, by booth and then name; ones without a booth yet go last.
 export async function projects() {
   const all = await getCollection('projects')
-  const samples = all.filter((p) => p.data.sample)
-  if (import.meta.env.PROD && samples.length && process.env.ALLOW_SAMPLES !== '1')
-    throw new Error(
-      `${samples.length} sample project(s) still in src/content/projects (${samples.map((p) => p.id).join(', ')}). ` +
-        'Replace them with real ones, or set ALLOW_SAMPLES=1 for a preview build.',
-    )
   return all.sort(
     (a, b) =>
-      a.data.booth.localeCompare(b.data.booth, 'en', { numeric: true }) || a.data.title.en.localeCompare(b.data.title.en),
+      (a.data.booth ?? '~').localeCompare(b.data.booth ?? '~', 'en', { numeric: true }) ||
+      a.data.title.en.localeCompare(b.data.title.en),
   )
 }
 

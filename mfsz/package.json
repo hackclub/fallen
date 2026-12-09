@@ -6,7 +6,8 @@
     "fonts": "node scripts/subset-fonts.mjs",
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "pull": "node scripts/pull-entries.mjs"
   },
   "dependencies": {
     "@fontsource-variable/lora": "^5.3.1",

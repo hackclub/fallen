@@ -6,18 +6,19 @@ import { CATEGORIES } from './lib/categories'
 // Every piece of text on a project comes in both languages.
 const text = z.object({ en: z.string().min(1), zh: z.string().min(1) })
 
-// One folder per project in src/content/projects: a project.yaml beside its photos. The folder name is the URL.
+// One folder per project: a project.yaml beside its photos, and the folder name is the URL. Makers write theirs in
+// Fallen, and scripts/pull-entries.mjs writes those into src/content/pulled before a build; src/content/projects is for
+// any written by hand.
 const projects = defineCollection({
   loader: glob({
-    pattern: '*/project.yaml',
-    base: './src/content/projects',
-    generateId: ({ entry }) => entry.split('/')[0],
+    pattern: '{projects,pulled}/*/project.yaml',
+    base: './src/content',
+    generateId: ({ entry }) => entry.split('/')[1],
   }),
   schema: ({ image }) =>
     z.object({
-      // Placeholder content for designing the page. The build refuses to ship it (scripts/check-samples).
-      sample: z.boolean().default(false),
-      booth: z.string().regex(/^[A-Z0-9]{1,4}$/, 'like "1" or "A"'),
+      // Staff give each one a booth in Fallen's admin; until then it has none.
+      booth: z.string().regex(/^[A-Z0-9]{1,4}$/, 'like "1" or "A"').optional(),
       category: z.enum(Object.keys(CATEGORIES) as [keyof typeof CATEGORIES, ...(keyof typeof CATEGORIES)[]]),
       title: text,
       tagline: text,

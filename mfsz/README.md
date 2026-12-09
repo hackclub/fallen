@@ -12,35 +12,20 @@ npm run dev      # http://localhost:4321
 npm run build    # dist/
 ```
 
-## Adding a project
+## Projects
 
-One folder per project in `src/content/projects/`. The folder name is its URL (`/p/<folder>/`).
+Makers write their own at fallen.hackclub.com/faire once they've qualified for the trip, in English and Chinese, with
+a Translate button. Staff set booths and hide entries at /admin/faire. Each save asks Orchard to rebuild this site
+(`MFSZ_DEPLOY_HOOK` on Fallen), and the build pulls every published entry into `src/content/pulled/` (gitignored)
+with `npm run pull`, photos included, so nothing loads from Fallen in a visitor's browser.
 
-```yaml
-# src/content/projects/glowpad/project.yaml
-booth: "1"
-category: keyboard # wearable, keyboard, audio, display, robot, game, tool, art, other
-title: { en: Glowpad, zh: 发光小键盘 }
-tagline:
-  en: One sentence about what it does.
-  zh: 一句话介绍。
-makers: [{ name: Mira, country: SG }] # first names only, ISO country codes
-photos: [./1.jpg, ./2.jpg] # the first is the cover; add fit: contain for a render on a transparent background
-built_with: [RP2040, KiCad]
-story:
-  en: |
-    A paragraph or two. Blank lines split paragraphs.
-  zh: |
-    一两段话。
-link: https://github.com/... # optional
-```
+A project can also be written by hand as a folder in `src/content/projects/`, in the same shape `npm run pull`
+writes (see a pulled `project.yaml`). The folder name is its URL, `/p/<folder>/`.
 
-The projects in there now have `sample: true`. They're placeholders for the design, and `npm run build` fails until
-they're gone. `ALLOW_SAMPLES=1 npm run build` builds anyway, for a preview.
+The gallery shows a button to write an entry only to visitors signed in to Fallen (`/api/faire/me`).
 
 A country without a line on the map gets a build warning; add its centre to `CENTROIDS` in `src/lib/countries.ts`.
 
 ## Deploy
 
-`Dockerfile` builds the site and serves it with nginx on port 80, health check `GET /up`. Build arg
-`ALLOW_SAMPLES=1` for a preview.
+`Dockerfile` pulls the entries, builds the site and serves it with nginx on port 80, health check `GET /up`.
