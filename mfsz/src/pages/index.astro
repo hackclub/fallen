@@ -10,7 +10,6 @@ import ProjectCard from '../components/ProjectCard.astro'
 import WorldMap from '../components/WorldMap.astro'
 import Footer from '../components/Footer.astro'
 import { projects as load, countries as countriesOf, makerCount } from '../lib/projects'
-import { STAR } from '../lib/star'
 import { CATEGORIES, type Category } from '../lib/categories'
 import flag from '../assets/flag/flag-orpheus-top.svg'
 import lulu1 from '../assets/pets/lulu-1.webp'
@@ -188,9 +187,9 @@ const steps = [
           {
             countries.map((c) => (
               <li>
-                <svg class="cstar" viewBox="0 0 29.1 29.1" aria-hidden="true">
-                  <path d={STAR} />
-                </svg>
+                <span class="cflag" aria-hidden="true">
+                  {c.flag}
+                </span>
                 <T zh={c.zh} en={c.en} />
               </li>
             ))
@@ -616,11 +615,9 @@ const steps = [
     font-style: italic;
     font-weight: 500;
   }
-  .cstar {
-    width: 9px;
-    height: 9px;
-    fill: var(--saffron);
-    opacity: 0.85;
+  .cflag {
+    font-size: 1.05em;
+    line-height: 1;
   }
 
   /* ---------- hack club ---------- */
