@@ -34,8 +34,7 @@
   --display: 'UoqMunThenKhung', var(--serif);
 
   --gutter: clamp(16px, 4.5vw, 48px);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   color-scheme: dark;
 }
@@ -166,18 +165,3 @@ html[data-lang='en'] .title .t-zh {
   align-items: center;
 }
 
-/* Things that rise into place as they scroll into view, once. The script adds .in; without it they're just there. */
-@media (prefers-reduced-motion: no-preference) {
-  html.js .rise {
-    opacity: 0;
-    translate: 0 18px;
-    transition:
-      opacity 0.7s var(--ease-out),
-      translate 0.9s var(--ease-out);
-    transition-delay: calc(var(--i, 0) * 60ms);
-  }
-  html.js .rise.in {
-    opacity: 1;
-    translate: 0 0;
-  }
-}

@@ -59,7 +59,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
     <slot />
 
     <script>
-      // The language switch, and things that rise in as they're scrolled to.
+      // The language switch.
       const root = document.documentElement
       document.addEventListener('click', (event) => {
         const button = (event.target as Element).closest<HTMLElement>('[data-set-lang]')
@@ -75,34 +75,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
         if (document.activeElement === button)
           button.parentElement?.querySelector<HTMLElement>(`[data-set-lang]:not([data-set-lang="${lang}"])`)?.focus()
       })
-
-      // A fast flick can carry an element past the screen between two frames without it ever intersecting, so on
-      // each scroll everything at or above the fold is shown too, not only what the observer saw.
-      let waiting = [...document.querySelectorAll<HTMLElement>('.rise')]
-      const reveal = (el: Element) => {
-        el.classList.add('in')
-        rise.unobserve(el)
-        waiting = waiting.filter((other) => other !== el)
-      }
-      const rise = new IntersectionObserver(
-        (entries) => entries.forEach((entry) => entry.isIntersecting && reveal(entry.target)),
-        { rootMargin: '0px 0px -8% 0px' },
-      )
-      waiting.forEach((el) => rise.observe(el))
-      let queued = false
-      addEventListener(
-        'scroll',
-        () => {
-          if (queued || !waiting.length) return
-          queued = true
-          requestAnimationFrame(() => {
-            queued = false
-            const fold = innerHeight * 0.92
-            waiting.filter((el) => el.getBoundingClientRect().top < fold).forEach(reveal)
-          })
-        },
-        { passive: true },
-      )
     </script>
   </body>
 </html>

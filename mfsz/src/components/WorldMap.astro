@@ -48,7 +48,7 @@ const routes = countries
   })
 ---
 
-<figure class="map rise">
+<figure class="map" data-map>
   <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="map-label">
     <title id="map-label">
       {countries.map((c) => c.en).join(', ')} → Shenzhen
@@ -75,8 +75,6 @@ const routes = countries
       }
     </g>
     <circle cx={sx} cy={sy} r="46" fill="url(#map-glow)"></circle>
-    <circle class="pulse" cx={sx} cy={sy} r="7"></circle>
-    <circle class="pulse late" cx={sx} cy={sy} r="7"></circle>
     <circle class="home" cx={sx} cy={sy} r="5"></circle>
     <g class="home-label" transform={`translate(${sx} ${sy + 26})`}>
       <text class="zh-label" text-anchor="middle" lang="zh-Hans">深圳</text>
@@ -84,6 +82,19 @@ const routes = countries
     </g>
   </svg>
 </figure>
+
+<script>
+  // the routes draw in once, the first time the map comes into view
+  const map = document.querySelector<HTMLElement>('[data-map]')
+  if (map) {
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      map.classList.add('in')
+      seen.disconnect()
+    }, { threshold: 0.3 })
+    seen.observe(map)
+  }
+</script>
 
 <style>
   .map {
@@ -115,14 +126,6 @@ const routes = countries
   .home {
     fill: #fff;
     filter: drop-shadow(0 0 6px #f9af3f) drop-shadow(0 0 14px #f9af3f);
-  }
-  .pulse {
-    fill: none;
-    stroke: var(--saffron);
-    stroke-width: 1.2;
-    transform-box: fill-box;
-    transform-origin: center;
-    opacity: 0;
   }
   .zh-label,
   .en-label {
@@ -171,33 +174,17 @@ const routes = countries
   @media (prefers-reduced-motion: no-preference) {
     :global(html.js) .route {
       stroke-dashoffset: var(--len);
-      transition: stroke-dashoffset 2.2s var(--ease-out) calc(var(--i) * 140ms + 200ms);
+      transition: stroke-dashoffset 1.2s var(--ease-out) calc(var(--i) * 30ms);
     }
     :global(html.js) .origin {
       opacity: 0;
-      transition: opacity 0.6s calc(var(--i) * 140ms);
+      transition: opacity 0.3s var(--ease-out) calc(var(--i) * 30ms);
     }
     :global(.map.in) .route {
       stroke-dashoffset: 0;
     }
     :global(.map.in) .origin {
       opacity: 1;
-    }
-    :global(.map.in) .pulse {
-      animation: pulse 3.2s var(--ease-out) 1.6s infinite;
-    }
-    :global(.map.in) .pulse.late {
-      animation-delay: 3.2s;
-    }
-  }
-  @keyframes pulse {
-    0% {
-      opacity: 0.9;
-      transform: scale(1);
-    }
-    100% {
-      opacity: 0;
-      transform: scale(5.5);
     }
   }
 </style>

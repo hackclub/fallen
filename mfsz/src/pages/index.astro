@@ -101,14 +101,13 @@ const steps = [
         <span><T zh="看看他们做了什么" en="See what they made" /></span>
       </a>
     </div>
-    <a class="scroll-cue" href="#projects" aria-hidden="true" tabindex="-1"><span></span></a>
   </header>
 
   <main>
     <section class="gallery" id="projects" aria-labelledby="projects-title">
       <div class="wrap">
-        <Title id="projects-title" class="rise" zh="走过路过，|别错过" en="Come say hi to the makers" />
-        <p class="lede rise">
+        <Title id="projects-title" zh="走过路过，|别错过" en="Come say hi to the makers" />
+        <p class="lede">
           <T
             zh="点开任意一件作品，看看它是怎么做出来的。每件作品都标了展位，去现场找到它的主人，跟他们聊聊吧！"
             en="Open any project to see how it was made. Each one shows its booth, so you can find its maker and say hi."
@@ -163,11 +162,11 @@ const steps = [
       <div class="wrap narrow">
         <Title
           id="why-title"
-          class="rise"
+         
           zh="他们为什么|大老远来到深圳？"
           en="Why did they fly all the way to Shenzhen?"
         />
-        <div class="panel rise">
+        <div class="panel">
           <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span
             class="corner br"></span>
           <svg class="panel-orn" viewBox="0 0 72 48" aria-hidden="true">
@@ -200,7 +199,7 @@ const steps = [
         <ol class="steps">
           {
             steps.map((step, i) => (
-              <li class="step rise" style={`--i: ${i % 2}`}>
+              <li class="step">
                 <div class="pet">
                   <Image src={step.pet} alt="" widths={[160, 320]} sizes="160px" loading="lazy" />
                 </div>
@@ -224,7 +223,7 @@ const steps = [
             ))
           }
         </ol>
-        <p class="pets-note rise">
+        <p class="pets-note">
           <T
             zh="每投入一小时，他们的小伙伴 Lulu 或 Sami 就长大一点。"
             en="With every hour they put in, their companion, Lulu or Sami, grew a little."
@@ -237,7 +236,7 @@ const steps = [
       <div class="wrap">
         <Title
           id="world-title"
-          class="rise"
+         
           zh={`从 ${countries.length} 个国家，|来到同一张桌子`}
           en={`${countries.length} countries, one table`}
         />
@@ -245,7 +244,7 @@ const steps = [
         <ul class="countries">
           {
             countries.map((c, i) => (
-              <li class="rise" style={`--i: ${i % 6}`}>
+              <li>
                 <svg class="cstar" viewBox="0 0 29.1 29.1" aria-hidden="true">
                   <path d={STAR} />
                 </svg>
@@ -259,14 +258,14 @@ const steps = [
 
     <section class="hc" aria-labelledby="hc-title">
       <div class="wrap narrow">
-        <Title id="hc-title" class="rise" zh="什么是 Hack Club？" en="What is Hack Club?" />
-        <p class="hc-body rise">
+        <Title id="hc-title" zh="什么是 Hack Club？" en="What is Hack Club?" />
+        <p class="hc-body">
           <T
             zh="Hack Club 是一个面向青少年的全球创客社区，也是一家美国 501(c)(3) 非营利组织。超过十万名青少年在这里用代码和电子元件，做出各种很酷的东西。我们的活动对参与的学生完全免费。"
             en="Hack Club is a global community of teenagers who make things with code and electronics, and a US 501(c)(3) nonprofit. More than 100,000 teens build with us, and our programs are free for the students in them."
           />
         </p>
-        <p class="links rise">
+        <p class="links">
           <a href="https://hackclub.com/">hackclub.com</a>
           <a href="https://fallen.hackclub.com/">fallen.hackclub.com</a>
           <a href="mailto:fallen@hackclub.com">fallen@hackclub.com</a>
@@ -308,7 +307,11 @@ const steps = [
     chip.addEventListener('click', () => {
       category = chip.dataset.category!
       for (const other of chips) other.setAttribute('aria-pressed', String(other === chip))
-      chip.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+      chip.scrollIntoView({
+        inline: 'nearest',
+        block: 'nearest',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
       filter()
     })
 
@@ -347,9 +350,9 @@ const steps = [
     height: auto;
     filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35));
     transform-origin: 10% 0;
-    transition: rotate 0.6s var(--spring);
+    transition: rotate 300ms var(--ease-out);
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .flag:hover img {
       rotate: -4deg;
     }
@@ -490,46 +493,21 @@ const steps = [
     white-space: nowrap;
     color: #40455b;
     transition:
-      background-color 0.2s,
-      scale 0.3s var(--spring);
+      background-color 150ms ease,
+      scale 160ms var(--ease-out);
   }
   .cta > span :global([lang='zh-Hans']) {
     font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', var(--sans);
     font-weight: 700;
     letter-spacing: 0.06em;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .cta:hover > span {
       background-color: #fff;
     }
   }
   .cta:active > span {
     scale: 0.97;
-  }
-  .scroll-cue {
-    position: absolute;
-    z-index: 3;
-    left: 50%;
-    bottom: 30px;
-    translate: -50% 0;
-    width: 1px;
-    height: 34px;
-    overflow: hidden;
-    background: linear-gradient(var(--hairline), transparent);
-  }
-  .scroll-cue span {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(transparent, var(--saffron), transparent);
-    animation: cue 2.4s var(--ease-out) infinite;
-  }
-  @keyframes cue {
-    from {
-      translate: 0 -100%;
-    }
-    to {
-      translate: 0 100%;
-    }
   }
 
   @media (min-width: 900px) {
@@ -584,8 +562,8 @@ const steps = [
     margin-top: 28px;
     padding: 12px 0;
     transition:
-      background 0.3s,
-      box-shadow 0.3s;
+      background-color 200ms ease,
+      box-shadow 200ms ease;
   }
   .finder.stuck {
     background: color-mix(in oklab, var(--night) 78%, transparent);
@@ -627,7 +605,7 @@ const steps = [
     font: 500 16px/1 var(--sans);
     color: var(--cream);
     outline: none;
-    transition: box-shadow 0.25s;
+    transition: box-shadow 150ms ease;
     -webkit-appearance: none;
     appearance: none;
   }
@@ -670,17 +648,17 @@ const steps = [
     color: var(--mist);
     cursor: pointer;
     transition:
-      background 0.25s,
-      color 0.25s,
-      box-shadow 0.25s,
-      scale 0.3s var(--spring);
+      background-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease,
+      scale 160ms var(--ease-out);
   }
   .chip :global([lang='zh-Hans']) {
     font-family: var(--serif);
     font-weight: 600;
   }
   .chip:active {
-    scale: 0.95;
+    scale: 0.97;
   }
   .chip .count {
     font: 700 11px/1 var(--sans);
@@ -1030,9 +1008,9 @@ const steps = [
     text-decoration-color: var(--hairline);
     text-decoration-thickness: 1px;
     text-underline-offset: 5px;
-    transition: text-decoration-color 0.2s;
+    transition: text-decoration-color 150ms ease;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .links a:hover {
       text-decoration-color: var(--saffron);
     }

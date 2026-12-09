@@ -30,8 +30,9 @@
     color: var(--parchment);
     cursor: pointer;
     transition:
-      border-color 0.2s,
-      background-color 0.2s;
+      border-color 150ms ease,
+      background-color 150ms ease,
+      scale 160ms var(--ease-out);
   }
   button[lang='zh-Hans'] {
     font: 600 15px/1 var(--serif);
@@ -46,7 +47,7 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     button:hover {
       border-color: var(--line-gold);
       background: color-mix(in oklab, var(--ink) 85%, transparent);

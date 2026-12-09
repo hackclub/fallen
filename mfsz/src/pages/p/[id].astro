@@ -208,10 +208,10 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     background: color-mix(in oklab, var(--night) 72%, transparent);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    transition: scale 0.3s var(--spring);
+    transition: scale 160ms var(--ease-out);
   }
   .back:active {
-    scale: 0.95;
+    scale: 0.97;
   }
   .back svg {
     width: 18px;
@@ -283,8 +283,8 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     border-radius: 999px;
     background: rgb(255 255 255 / 0.4);
     transition:
-      width 0.35s var(--spring),
-      background 0.3s;
+      width 200ms var(--ease-out),
+      background-color 200ms ease;
   }
   .dots span.on {
     width: 18px;

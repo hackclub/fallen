@@ -1,46 +1,14 @@
 ---
 // The hero's painted night, from the Fallen landing: a starry sky, Shenzhen's towers drawn in gold, and the arc of
-// flowers. Every layer shares one 1920x1334 canvas, so they stay lined up as long as they're cropped alike: the
-// stage covers the hero from its top right corner, where the flowers and towers are. Everyone first gets the layers
-// already stacked into one image (scripts/flatten-hero.mjs); a desktop with a mouse then loads them separately and
-// each drifts from the cursor by its depth.
+// flowers, stacked into one image by scripts/flatten-hero.mjs. The painting is 1920x1334 and the stage covers the hero
+// from its top right corner, where the flowers and towers are.
 import { Image } from 'astro:assets'
-import sky from '../assets/hero/starry-bg.webp'
-import b1 from '../assets/hero/building-1.webp'
-import b2 from '../assets/hero/building-2.webp'
-import b4 from '../assets/hero/building-4.webp'
-import b5 from '../assets/hero/building-5.webp'
-import b6 from '../assets/hero/building-6.webp'
-import b7 from '../assets/hero/building-7.webp'
-import flowers from '../assets/hero/flowers.webp'
 import flat from '../assets/hero/flat.webp'
-
-const layers = [
-  { src: sky, depth: 0.05 },
-  { src: b1, depth: 0.35 },
-  { src: b6, depth: 0.45 },
-  { src: b2, depth: 0.6 },
-  { src: b4, depth: 0.7 },
-  { src: b5, depth: 0.85 },
-  { src: b7, depth: 1 },
-  { src: flowers, depth: 0.15 },
-]
-
-// a handful of petals drifting down out of the flower arc; positions are fixed so the build is the same each time
-const petals = Array.from({ length: 14 }, (_, i) => ({
-  left: 38 + ((i * 37) % 60),
-  delay: -((i * 2.3) % 14),
-  duration: 11 + ((i * 7) % 9),
-  size: 6 + ((i * 5) % 8),
-  sway: ((i % 2) * 2 - 1) * (18 + ((i * 11) % 30)),
-  blur: i % 4 === 0 ? 2 : 0,
-}))
 ---
 
 <div class="sky" aria-hidden="true">
-  <div class="stage" data-stage>
+  <div class="stage">
     <Image
-      class="flat"
       src={flat}
       alt=""
       widths={[1100, 1600, 1920]}
@@ -49,84 +17,9 @@ const petals = Array.from({ length: 14 }, (_, i) => ({
       fetchpriority="high"
       decoding="async"
     />
-    <template data-layers>
-      {
-        layers.map((layer) => (
-          <Image
-            src={layer.src}
-            alt=""
-            widths={[1100, 1920]}
-            sizes="100vw"
-            decoding="async"
-            data-depth={layer.depth}
-            loading="eager"
-          />
-        ))
-      }
-    </template>
-  </div>
-  <div class="petals">
-    {
-      petals.map((p) => (
-        <i
-          style={`--left: ${p.left}%; --delay: ${p.delay}s; --duration: ${p.duration}s; --size: ${p.size}px; --sway: ${p.sway}px; --blur: ${p.blur}px`}
-        />
-      ))
-    }
   </div>
   <div class="vignette"></div>
 </div>
-
-<script>
-  // drift each layer away from the cursor by its depth, easing towards it and stopping once still
-  const sky = document.querySelector<HTMLElement>('.sky')
-  if (sky && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
-    // swap the stacked image for the separate layers once they've all arrived, so the swap can't be seen
-    let layers: { img: HTMLImageElement; depth: number }[] = []
-    const swap = () => {
-      const stage = sky.querySelector<HTMLElement>('[data-stage]')!
-      const template = stage.querySelector<HTMLTemplateElement>('[data-layers]')!
-      const images = [...document.importNode(template.content, true).childNodes].filter((n): n is HTMLImageElement => n instanceof HTMLImageElement)
-      Promise.all(images.map((img) => img.decode().catch(() => {}))).then(() => {
-        stage.append(...images)
-        stage.querySelector('.flat')?.remove()
-        layers = images.map((img) => ({ img, depth: Number(img.dataset.depth) }))
-      })
-    }
-    // the script can run after load has already fired (dev loads modules late), so check before waiting for it
-    if (document.readyState === 'complete') swap()
-    else addEventListener('load', swap, { once: true })
-    // Each layer's translate is set on the layer itself, so a frame touches eight compositor layers and nothing else:
-    // a custom property on .sky would restyle the petals and everything under it on every frame.
-    const target = [0, 0]
-    const value = [0, 0]
-    let frame = 0
-    let last = 0
-    const render = (now: number) => {
-      const ease = 1 - Math.exp(-Math.min((now - last) / 1000, 0.1) * 9)
-      last = now
-      value[0] += (target[0] - value[0]) * ease
-      value[1] += (target[1] - value[1]) * ease
-      const x = -value[0] * 28
-      const y = -value[1] * 20
-      for (const { img, depth } of layers) img.style.translate = `${(x * depth).toFixed(2)}px ${(y * depth).toFixed(2)}px`
-      frame = Math.abs(target[0] - value[0]) + Math.abs(target[1] - value[1]) > 0.002 ? requestAnimationFrame(render) : 0
-    }
-    addEventListener(
-      'pointermove',
-      (event) => {
-        if (event.pointerType !== 'mouse' || !layers.length) return
-        target[0] = (event.clientX / innerWidth) * 2 - 1
-        target[1] = (event.clientY / innerHeight) * 2 - 1
-        if (!frame) {
-          last = performance.now()
-          frame = requestAnimationFrame(render)
-        }
-      },
-      { passive: true },
-    )
-  }
-</script>
 
 <style>
   .sky {
@@ -151,7 +44,6 @@ const petals = Array.from({ length: 14 }, (_, i) => ({
     width: 100%;
     height: 100%;
     max-width: none;
-    will-change: translate;
   }
 
   /* fades the painting into the page under it, and darkens the side the words sit on */
@@ -174,40 +66,6 @@ const petals = Array.from({ length: 14 }, (_, i) => ({
       background:
         linear-gradient(180deg, rgb(7 11 42 / 0.1) 0%, transparent 30%, rgb(7 11 42 / 0.7) 62%, var(--night) 100%),
         radial-gradient(120% 70% at 100% 0%, transparent 50%, rgb(7 11 42 / 0.4) 100%);
-    }
-  }
-
-  .petals i {
-    position: absolute;
-    top: -20px;
-    left: var(--left);
-    width: var(--size);
-    height: calc(var(--size) * 0.8);
-    border-radius: 80% 0 80% 0;
-    background: radial-gradient(circle at 30% 30%, #fff, #c9d6ff 70%);
-    opacity: 0.85;
-    filter: blur(var(--blur)) drop-shadow(0 0 6px rgb(200 215 255 / 0.8));
-    animation: fall var(--duration) linear var(--delay) infinite;
-  }
-  @keyframes fall {
-    0% {
-      transform: translate3d(0, 0, 0) rotate(0deg);
-      opacity: 0;
-    }
-    8% {
-      opacity: 0.9;
-    }
-    50% {
-      transform: translate3d(var(--sway), 55svh, 0) rotate(200deg);
-    }
-    100% {
-      transform: translate3d(calc(var(--sway) * -0.5), 105svh, 0) rotate(420deg);
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .petals {
-      display: none;
     }
   }
 </style>
