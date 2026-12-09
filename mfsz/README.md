@@ -22,8 +22,6 @@ browser. In production `scripts/serve.sh` checks Fallen's feed every minute and 
 A project can also be written by hand as a folder in `src/content/projects/`, in the same shape `npm run pull`
 writes (see a pulled `project.yaml`). The folder name is its URL, `/p/<folder>/`.
 
-The gallery shows a button to write an entry only to visitors signed in to Fallen (`/api/faire/me`).
-
 A country without a line on the map gets a build warning; add its centre to `CENTROIDS` in `src/lib/countries.ts`.
 
 ## Deploy

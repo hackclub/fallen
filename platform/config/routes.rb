@@ -120,8 +120,7 @@ Rails.application.routes.draw do
   # The Slack "join" button's soft signup. Secret checked in the controller, no session.
   post "api/slack/join" => "api/slack_joins#create", as: :slack_join
   get "api/trip-stay" => "api/trip_stays#show", as: :trip_stay
-  # mfsz.hackclub.com: whether the visitor is signed in here, and the published entries it builds from (Mfsz).
-  get "api/faire/me" => "api/faire#me", as: :faire_me
+  # mfsz.hackclub.com: the published entries it builds from (Mfsz).
   get "api/faire/entries" => "api/faire#entries", as: :faire_entries_feed
 
   # A qualified maker's Maker Faire Shenzhen entry on mfsz.hackclub.com (FaireEntry).

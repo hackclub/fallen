@@ -62,17 +62,6 @@ class FaireTest < ActionDispatch::IntegrationTest
     assert_equal "failed", entry.reload.translation_state
   end
 
-  test "mfsz asks whether the visitor is signed in, from its own origin" do
-    get faire_me_path
-    assert_equal false, response.parsed_body["signed_in"]
-    assert_equal "https://mfsz.hackclub.com", response.headers["Access-Control-Allow-Origin"]
-
-    sign_in_as users(:member)
-    get faire_me_path
-    assert_equal [ true, false ], response.parsed_body.values_at("signed_in", "has_entry")
-    assert_equal "true", response.headers["Access-Control-Allow-Credentials"]
-  end
-
   test "staff set booths and hide entries; members can't" do
     entry = complete_entry(users(:member))
     sign_in_as users(:member)

@@ -102,13 +102,6 @@ const steps = [
             en="Open any project to see how it was made. Each one shows its booth, so you can find its maker and say hi."
           />
         </p>
-        <p class="maker" data-maker hidden>
-          <a href="https://fallen.hackclub.com/faire">
-            <span data-maker-new><T zh="你是参展的创客？把你的作品加上来" en="Showing a project here? Add yours" /></span>
-            <span data-maker-edit hidden><T zh="编辑你的作品页" en="Edit your project page" /></span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </p>
       </div>
 
       <div class="wrap" hidden={projects.length === 0}>
@@ -243,20 +236,6 @@ const steps = [
 </Base>
 
 <script>
-  // Only someone signed in to Fallen sees the link to write their entry. mfsz and fallen are the same site, so the
-  // session cookie comes along; for everyone else this answers no and nothing shows.
-  const maker = document.querySelector<HTMLElement>('[data-maker]')!
-  fetch('https://fallen.hackclub.com/api/faire/me', { credentials: 'include' })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((me: { signed_in: boolean; has_entry: boolean; url: string } | null) => {
-      if (!me?.signed_in) return
-      maker.querySelector('a')!.href = me.url
-      maker.querySelector<HTMLElement>('[data-maker-new]')!.hidden = me.has_entry
-      maker.querySelector<HTMLElement>('[data-maker-edit]')!.hidden = !me.has_entry
-      maker.hidden = false
-    })
-    .catch(() => {})
-
   // the category words narrow the grid to one kind of project
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filters] button')]
   const cards = [...document.querySelectorAll<HTMLElement>('[data-grid] .card')]
@@ -443,29 +422,6 @@ const steps = [
     color: var(--mist);
     font-size: 15px;
     text-wrap: pretty;
-  }
-  .maker {
-    margin: 18px 0 0;
-    text-align: center;
-  }
-  .maker[hidden] {
-    display: none;
-  }
-  .maker a {
-    display: inline-flex;
-    gap: 8px;
-    padding: 10px 18px;
-    border: 1px solid var(--hairline);
-    border-radius: 999px;
-    font: 600 15px/1.2 var(--sans);
-    color: var(--parchment);
-    text-decoration: none;
-    transition: border-color 150ms ease;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .maker a:hover {
-      border-color: var(--saffron);
-    }
   }
   .soon {
     display: grid;

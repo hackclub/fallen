@@ -1,5 +1,5 @@
 # /faire: a qualified maker's Maker Faire Shenzhen entry (FaireEntry), which mfsz.hackclub.com shows as soon as it's
-# complete. Linked from the button the public site shows to people signed in here (Api::FaireController#me).
+# complete.
 class FaireEntriesController < ApplicationController
   allow_unauthenticated_access only: :show # Sends someone who isn't signed in to Hack Club Auth, then back here
   skip_after_action :verify_policy_scoped # No index action (Rails raises on `only: :index` otherwise)

@@ -166,12 +166,10 @@ class QueryBudgetTest < ActionDispatch::IntegrationTest
     FaireEntry.for(users(:member)).update!(title_en: "A", title_zh: "甲", tagline_en: "A", tagline_zh: "甲", story_en: "A", story_zh: "甲",
       makers: [ { "name" => "Mira", "country" => "SG" } ], photos: [ blob.signed_id ])
 
-    assert_query_budget(0) { get faire_me_path }
     assert_query_budget(3) { get faire_entries_feed_path }
 
     sign_in_as users(:member)
     assert_query_budget(6) { get faire_path }
-    assert_query_budget(2) { get faire_me_path }
   end
 
   test "admin pages" do
