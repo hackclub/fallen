@@ -8,9 +8,6 @@ tagline:
 makers: [{ name: Mira, country: SG }]
 photos: [./1.webp]
 built_with: [RP2040, KiCad, QMK, 3D printing]
-ask:
-  - { en: Which app gets which colour?, zh: 每个软件对应什么颜色？ }
-  - { en: How do you diffuse the LEDs so evenly?, zh: 灯光为什么这么均匀？ }
 story:
   en: |
     I wanted shortcuts for video editing without buying a $200 stream deck, so I designed my own PCB around an RP2040.

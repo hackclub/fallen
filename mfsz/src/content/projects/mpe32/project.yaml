@@ -9,8 +9,6 @@ makers: [{ name: Noa, country: IL }]
 photos: [./1.webp]
 fit: contain
 built_with: [Teensy 4.1, Velostat, KiCad, MIDI]
-ask:
-  - { en: Can you play something?, zh: 可以弹一段吗？ }
 story:
   en: |
     Each pad is a sandwich of copper and pressure-sensitive film, read sixty times a second.

@@ -27,8 +27,6 @@ tagline:
 makers: [{ name: Mira, country: SG }] # first names only, ISO country codes
 photos: [./1.jpg, ./2.jpg] # the first is the cover; add fit: contain for a render on a transparent background
 built_with: [RP2040, KiCad]
-ask: # questions a visitor can show the maker
-  - { en: Which app gets which colour?, zh: 每个软件对应什么颜色？ }
 story:
   en: |
     A paragraph or two. Blank lines split paragraphs.

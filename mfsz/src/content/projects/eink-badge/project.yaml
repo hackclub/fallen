@@ -8,9 +8,6 @@ tagline:
 makers: [{ name: Hana, country: GB }]
 photos: [./1.webp, ./2.webp, ./3.webp, ./4.webp]
 built_with: [nRF52840, E-paper, KiCad, JLCPCB]
-ask:
-  - { en: Change it to say my name!, zh: 能改成我的名字吗？ }
-  - { en: Why does it use so little power?, zh: 为什么这么省电？ }
 story:
   en: |
     E-paper only uses power when the picture changes, so the badge can sit on a coin cell for months.

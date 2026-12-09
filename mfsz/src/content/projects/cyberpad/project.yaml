@@ -8,8 +8,6 @@ tagline:
 makers: [{ name: Jonah, country: US }]
 photos: [./1.webp]
 built_with: [ESP32-S3, KiCad, Arduino]
-ask:
-  - { en: How did you put art on the copper layer?, zh: 图案是怎么做到铜层上的？ }
 story:
   en: |
     The bolt isn't a sticker: it's exposed copper with gold plating, drawn as part of the PCB.

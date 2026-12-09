@@ -8,9 +8,6 @@ tagline:
 makers: [{ name: Aiko, country: JP }, { name: Sam, country: CA }]
 photos: [./1.webp]
 built_with: [Raspberry Pi Pico W, LED matrix, Microphone, Cardboard → PLA]
-ask:
-  - { en: Can it see through the screen?, zh: 戴着它能看到外面吗？ }
-  - { en: Make it smile!, zh: 让它笑一个！ }
 story:
   en: |
     We started with a cardboard box and a borrowed LED panel, then rebuilt it in PLA once we knew the shape worked.

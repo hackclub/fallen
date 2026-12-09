@@ -8,8 +8,6 @@ tagline:
 makers: [{ name: Wen, country: MY }]
 photos: [./1.webp]
 built_with: [RP2040, Rotary encoder, KiCad, Onshape]
-ask:
-  - { en: Why a koi?, zh: 为什么是锦鲤？ }
 story:
   en: |
     Koi mean good luck where I'm from, and I needed all the luck I could get for my first PCB.

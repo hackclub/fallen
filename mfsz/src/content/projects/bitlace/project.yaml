@@ -8,8 +8,6 @@ tagline:
 makers: [{ name: Priya, country: IN }]
 photos: [./1.webp]
 built_with: [ESP32-C3, 8×8 LED matrix, LiPo, BLE]
-ask:
-  - { en: How long does the battery last?, zh: 电池能用多久？ }
 story:
   en: |
     Friends send a doodle from their phone over Bluetooth and it scrolls across the cube on my bag.

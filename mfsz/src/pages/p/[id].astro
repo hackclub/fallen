@@ -119,39 +119,6 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
         </p>
       </div>
 
-      {
-        d.ask.length > 0 && (
-          <section class="block" aria-labelledby="ask-title">
-            <h2 id="ask-title" class="h">
-              <T zh="不知道聊什么？问问这个" en="Not sure what to ask?" />
-            </h2>
-            <p class="hint">
-              <T
-                zh="点一下，把英文版给创客看就好。"
-                en="Tap one to show it to the maker in big letters."
-              />
-            </p>
-            <ul class="asks">
-              {d.ask.map((q) => (
-                <li>
-                  <button type="button" class="ask" data-ask-en={q.en} data-ask-zh={q.zh}>
-                    <span class="q-mark" aria-hidden="true">
-                      ?
-                    </span>
-                    <span class="q">
-                      <T zh={q.zh} en={q.en} />
-                    </span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 12h14M13 6l6 6-6 6" />
-                    </svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
-
       <section class="block" aria-labelledby="story-title">
         <h2 id="story-title" class="h"><T zh="它是怎么做出来的" en="How it was made" /></h2>
         <div class="story">
@@ -198,14 +165,6 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
 
   <Footer />
 
-  <dialog class="show" data-show aria-labelledby="show-en">
-    <form method="dialog" class="show-inner">
-      <p class="show-label"><T zh="把这句话给创客看" en="Show this to the maker" /></p>
-      <p class="show-en" id="show-en" lang="en" data-show-en></p>
-      <p class="show-zh" lang="zh-Hans" data-show-zh></p>
-      <button class="show-close" value="close"><T zh="好了" en="Done" /></button>
-    </form>
-  </dialog>
 </Base>
 
 <script>
@@ -227,20 +186,6 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     photos.forEach((photo) => watcher.observe(photo))
   }
 
-  // a question, large, for the visitor to hold up to the maker
-  const dialog = document.querySelector<HTMLDialogElement>('[data-show]')!
-  const en = dialog.querySelector<HTMLElement>('[data-show-en]')!
-  const zh = dialog.querySelector<HTMLElement>('[data-show-zh]')!
-  document.querySelectorAll<HTMLButtonElement>('[data-ask-en]').forEach((button) =>
-    button.addEventListener('click', () => {
-      en.textContent = button.dataset.askEn!
-      zh.textContent = button.dataset.askZh!
-      dialog.showModal()
-    }),
-  )
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close()
-  })
 </script>
 
 <style>
@@ -528,71 +473,6 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     height: 1px;
     background: linear-gradient(90deg, var(--hairline), transparent);
   }
-  .hint {
-    margin: 6px 0 0;
-    font-size: 13.5px;
-    color: var(--mist);
-  }
-  .asks {
-    display: grid;
-    gap: 10px;
-    margin: 16px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .ask {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    width: 100%;
-    padding: 14px 16px;
-    border: 0;
-    border-radius: 16px;
-    text-align: left;
-    background: linear-gradient(180deg, #141c55, var(--ink));
-    box-shadow:
-      inset 0 0 0 1px var(--hairline),
-      0 12px 24px -18px #000;
-    cursor: pointer;
-    transition:
-      scale 0.3s var(--spring),
-      box-shadow 0.3s;
-  }
-  .ask:hover {
-    box-shadow:
-      inset 0 0 0 1px var(--saffron),
-      0 0 24px -10px rgb(249 175 63 / 0.6);
-  }
-  .ask:active {
-    scale: 0.97;
-  }
-  .q-mark {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: linear-gradient(180deg, var(--parchment), var(--saffron));
-    font: 700 17px/1 var(--serif);
-    color: var(--navy);
-  }
-  .q {
-    flex: 1;
-    font: 600 15.5px/1.45 var(--sans);
-    color: var(--cream);
-  }
-  .ask svg {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: var(--gold);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
   .story {
     margin-top: 16px;
     font-size: 16.5px;
@@ -684,83 +564,6 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     scroll-snap-align: start;
   }
 
-  /* ---------- show to the maker ---------- */
-  .show {
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-  }
-  .show::backdrop {
-    background: rgb(4 6 26 / 0.7);
-    backdrop-filter: blur(6px);
-  }
-  .show-inner {
-    position: absolute;
-    inset: auto 0 0;
-    display: grid;
-    gap: 18px;
-    padding: 30px var(--gutter) calc(28px + env(safe-area-inset-bottom));
-    border-radius: 28px 28px 0 0;
-    background: linear-gradient(180deg, var(--cream), #f3ead2);
-    color: var(--navy);
-    box-shadow: 0 -20px 60px -10px rgb(0 0 0 / 0.6);
-  }
-  .show[open] .show-inner {
-    animation: up 0.5s var(--ease-out);
-  }
-  .show[open]::backdrop {
-    animation: fade 0.3s;
-  }
-  @keyframes up {
-    from {
-      translate: 0 40%;
-      opacity: 0;
-    }
-  }
-  @keyframes fade {
-    from {
-      opacity: 0;
-    }
-  }
-  .show-label {
-    margin: 0;
-    font: 700 12px/1 var(--sans);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--tangerine);
-  }
-  .show-label :global([lang='zh-Hans']) {
-    font: 700 14px/1 var(--serif);
-    letter-spacing: 0.1em;
-  }
-  .show-en {
-    margin: 0;
-    font: 700 clamp(32px, 9vw, 56px) / 1.15 var(--serif);
-    text-wrap: balance;
-  }
-  .show-zh {
-    margin: 0;
-    font: 600 18px/1.5 var(--serif);
-    color: #5a5f86;
-  }
-  .show-close {
-    justify-self: stretch;
-    height: 52px;
-    margin-top: 8px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--navy);
-    color: var(--cream);
-    font: 700 16px/1 var(--serif);
-    cursor: pointer;
-  }
-
   /* ---------- wide screens: photos on the left, the sheet beside them ---------- */
   @media (min-width: 900px) {
     .page {
@@ -811,22 +614,6 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     }
     .rail {
       grid-auto-columns: 240px;
-    }
-    .show-inner {
-      inset: 50% auto auto 50%;
-      translate: -50% -50%;
-      width: min(640px, 90vw);
-      border-radius: 28px;
-      padding: 40px;
-    }
-    .show[open] .show-inner {
-      animation: pop 0.45s var(--spring);
-    }
-    @keyframes pop {
-      from {
-        scale: 0.92;
-        opacity: 0;
-      }
     }
   }
 </style>

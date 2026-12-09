@@ -8,8 +8,6 @@ tagline:
 makers: [{ name: Tomás, country: MX }]
 photos: [./1.webp]
 built_with: [ESP32-CAM, Servos, Bricks, OpenCV]
-ask:
-  - { en: Is it watching me right now?, zh: 它现在在看我吗？ }
 story:
   en: |
     A small camera finds the nearest face and two servos turn the eye towards it.
