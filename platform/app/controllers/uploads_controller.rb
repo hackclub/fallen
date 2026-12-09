@@ -22,6 +22,8 @@ class UploadsController < ApplicationController
     filename = blob_args[:filename].to_s
     limit = LIMITS[blob_args[:content_type]]
     return render_error("#{filename} is not a PNG, JPEG, GIF, WebP or MP4") unless limit
+    # Only a Maker Faire entry takes a video, so only someone who may write one can upload it.
+    return render_error("#{filename} is not a PNG, JPEG, GIF or WebP") if blob_args[:content_type].in?(FaireEntry::VIDEO_TYPES) && !policy(FaireEntry).show?
     return render_error("#{filename} is over #{limit / 1.megabyte} MB") unless blob_args[:byte_size].to_i.between?(1, limit)
 
     # No client metadata: it could set "identified" and skip the check in update.

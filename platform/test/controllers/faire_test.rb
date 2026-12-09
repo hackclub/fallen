@@ -78,6 +78,17 @@ class FaireTest < ActionDispatch::IntegrationTest
     assert_empty feed
   end
 
+  test "only someone who may write an entry can upload a video" do
+    video = { filename: "demo.mp4", byte_size: 1000, checksum: Digest::MD5.base64digest("x"), content_type: "video/mp4" }
+    sign_in_as users(:newcomer)
+    post uploads_path, params: { blob: video }, as: :json
+    assert_response :unprocessable_content
+
+    sign_in_as users(:member)
+    post uploads_path, params: { blob: video }, as: :json
+    assert_response :success
+  end
+
   test "a photo someone else uploaded is refused" do
     sign_in_as users(:member)
     patch faire_path, params: { entry: FILLED.merge(photos: [ upload(users(:admin)).signed_id ]) }
