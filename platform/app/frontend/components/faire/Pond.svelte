@@ -42,6 +42,11 @@
     const urls = new Map(files.map((f) => [f.id, f.url]))
     const emit = () => {
       const items = pond?.getFiles() ?? []
+      // The first photo is the cover on the public page, so it wears a tag saying so wherever it's dragged.
+      if (photos)
+        items.forEach((f, i) =>
+          document.getElementById(`filepond--item-${f.id}`)?.toggleAttribute('data-cover', i === 0),
+        )
       onchange(
         items.filter((f) => f.serverId).map((f) => ({ id: f.serverId, url: urls.get(f.serverId) ?? '' })),
         items.some((f) => f.status === PROCESSING || f.status === QUEUED),
@@ -69,8 +74,8 @@
       labelTapToRetry: 'tap to try again',
       filePosterHeight: 170,
       labelIdle: photos
-        ? 'Drop photos here or <span class="filepond--label-action">pick some</span><br><small>The first one is the cover. Drag to change the order.</small>'
-        : 'Drop a demo video here or <span class="filepond--label-action">pick one</span><br><small>MP4, up to 50 MB. A short clip of it working is plenty.</small>',
+        ? 'Drop photos or <span class="filepond--label-action">browse</span>'
+        : 'Drop a demo video or <span class="filepond--label-action">browse</span>',
       files: files.map((f) => ({
         source: f.id,
         options: {
@@ -103,6 +108,7 @@
       onremovefile: emit,
       onreorderfiles: emit,
       onaddfile: emit,
+      oninit: emit,
     })
   })
 
@@ -125,19 +131,15 @@
     background: #0c1238;
   }
   .pond :global(.filepond--drop-label) {
-    min-height: 120px;
+    min-height: 88px;
     color: #a9b3df;
     font-size: 15px;
   }
   .pond.photos :global(.filepond--drop-label) {
-    min-height: 160px;
+    min-height: 110px;
   }
   .pond :global(.filepond--drop-label label) {
     line-height: 1.6;
-  }
-  .pond :global(.filepond--drop-label small) {
-    font-size: 13px;
-    color: rgb(169 179 223 / 0.7);
   }
   .pond :global(.filepond--label-action) {
     color: #f7dda6;
@@ -169,6 +171,20 @@
   .pond :global([data-filepond-item-state='idle'] .filepond--file-info-sub),
   .pond.photos :global([data-filepond-item-state='idle'] .filepond--file-info) {
     display: none;
+  }
+  .pond :global([data-cover])::after {
+    content: 'Cover';
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 5;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #fcf9ef;
+    color: #40455b;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
   }
   /* two photos to a row, so the order reads at a glance */
   @media (min-width: 480px) {

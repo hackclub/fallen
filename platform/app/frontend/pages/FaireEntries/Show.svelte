@@ -176,10 +176,7 @@
   {#if !maker || !entry}
     <main class="closed">
       <p class="closed-title">Your page on {host}</p>
-      <p>
-        Everyone who qualified for the trip writes the page visitors see when they scan the banner at Maker
-        Faire Shenzhen. Yours opens once you've qualified.
-      </p>
+      <p>Opens once you've qualified for the trip.</p>
       <a href={site_url}>See the gallery →</a>
     </main>
   {:else}
@@ -213,9 +210,7 @@
 
       <article class="sheet">
         {#if translated === lang}
-          <p class="note">
-            Translated from {NAMES[other]} by AI. Read it over and fix anything that sounds off before you save.
-          </p>
+          <p class="note">Translated from {NAMES[other]}</p>
         {/if}
 
         <label class="visually-hidden" for="title">Name ({NAMES[lang]})</label>
@@ -283,9 +278,7 @@
           data-fit
           rows="4"
           maxlength="3000"
-          placeholder={lang === 'en'
-            ? 'Why you built it, how it works, what went wrong on the way. A blank line starts a new paragraph.'
-            : 'The story in Chinese. Easiest is to write it in English, then press Translate to Chinese.'}
+          placeholder={lang === 'en' ? 'How did you make it?' : 'The story in Chinese'}
           bind:value={form[`story_${lang}`]}></textarea>
 
         <h2>Built with</h2>
@@ -489,11 +482,13 @@
     font-style: italic;
   }
   .note {
-    margin: 0 0 18px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: color-mix(in oklab, var(--saffron) 12%, transparent);
-    font-size: 14px;
+    display: inline-block;
+    margin: 0 0 14px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--saffron) 14%, transparent);
+    font-size: 13px;
+    font-weight: 600;
     color: var(--parchment);
   }
   .name {
