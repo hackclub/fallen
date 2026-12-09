@@ -15,7 +15,7 @@ const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', '
 const base = process.env.FALLEN_URL ?? 'https://fallen.hackclub.com'
 
 const source = process.argv[2]
-const { entries } = source
+const { entries, countries = {} } = source
   ? JSON.parse(readFileSync(source, 'utf8'))
   : await (await fetch(`${base}/api/faire/entries`)).json()
 
@@ -81,5 +81,8 @@ for (const entry of entries) {
   ]
   writeFileSync(join(dir, 'project.yaml'), lines.join('\n') + '\n')
 }
+
+// How many people who qualified come from each country, for the map: it fills in before the entries do.
+writeFileSync(join(DIR, 'countries.json'), JSON.stringify(countries))
 
 console.log(`Pulled ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} from Fallen`)

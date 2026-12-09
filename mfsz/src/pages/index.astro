@@ -76,6 +76,8 @@ const steps = [
               zh={`${countries.length} 个国家，${makers} 位高中生，${projects.length} 件作品`}
               en={`${projects.length} projects by ${makers} teenagers from ${countries.length} countries`}
             />
+          ) : countries.length ? (
+            <T zh={`来自 ${countries.length} 个国家的高中生`} en={`Teenagers from ${countries.length} countries`} />
           ) : (
             <T zh="来自世界各地的高中生" en="Teenagers from around the world" />
           )
