@@ -511,8 +511,6 @@ const steps = [
   .cta:active > span {
     scale: 0.97;
   }
-  @media (max-width: 420px) {
-  
   .scroll-cue {
     position: absolute;
     z-index: 3;
@@ -774,11 +772,23 @@ const steps = [
     padding: 32px 24px 26px;
     border-radius: 16px;
     background: linear-gradient(180deg, rgb(28 54 155 / 0.22), rgb(17 22 63 / 0.5));
-    box-shadow:
-      inset 0 0 0 1px color-mix(in oklab, var(--bright) 45%, transparent),
-      0 30px 60px -40px #000;
+    box-shadow: 0 30px 60px -40px #000;
     font: 400 16px/1.8 var(--sans);
     color: var(--pale);
+  }
+  /* the border, with a gap in the top edge for the ornament to sit in */
+  .panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid color-mix(in oklab, var(--bright) 45%, transparent);
+    border-radius: inherit;
+    pointer-events: none;
+    mask:
+      linear-gradient(#000 0 0),
+      linear-gradient(#000 0 0) 50% 0 / 76px 2px no-repeat;
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
   }
   .panel p {
     margin: 0;
@@ -795,12 +805,10 @@ const steps = [
     position: absolute;
     top: 0;
     left: 50%;
-    width: 44px;
+    width: 60px;
     translate: -50% -50%;
+    overflow: visible;
     color: var(--bright);
-    background: var(--night);
-    padding: 0 6px;
-    box-sizing: content-box;
   }
   .corner {
     position: absolute;
