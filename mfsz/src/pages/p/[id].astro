@@ -85,10 +85,10 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
 
       <p class="makers">
         <span class="zh" lang="zh-Hans">
-          {makers.map((m) => `${m.name} 来自${m.zh}`).join('，')}
+          {makers.map((m) => `${m.flag} ${m.name} 来自${m.zh}`).join('，')}
         </span>
         <span class="en" lang="en">
-          By {makers.map((m) => `${m.name} from ${m.en}`).join(' and ')}
+          By {makers.map((m) => `${m.name} from ${m.en} ${m.flag}`).join(' and ')}
         </span>
       </p>
 

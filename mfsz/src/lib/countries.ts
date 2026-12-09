@@ -1,4 +1,4 @@
-// Country names in both languages from the ISO code, through Node's ICU at build time.
+// Country names in both languages from the ISO code, through Node's ICU at build time, and the flag emoji.
 const names = {
   en: new Intl.DisplayNames(['en'], { type: 'region' }),
   zh: new Intl.DisplayNames(['zh-Hans'], { type: 'region' }),
@@ -8,6 +8,7 @@ export const country = (code: string) => ({
   code,
   en: names.en.of(code) ?? code,
   zh: names.zh.of(code) ?? code,
+  flag: String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))),
 })
 
 // Rough centre of each country the makers come from, [longitude, latitude], for the map's lines. A country missing
