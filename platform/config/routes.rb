@@ -127,6 +127,7 @@ Rails.application.routes.draw do
   get "faire" => "faire_entries#show", as: :faire
   patch "faire" => "faire_entries#update"
   post "faire/translate" => "faire_entries#translate", as: :faire_translate
+  get "faire/translation" => "faire_entries#translation", as: :faire_translation
 
   # The admin MCP server (McpController, docs/mcp.md). Bearer token checked in the controller, no session.
   post "mcp" => "mcp#handle", as: :mcp, format: false

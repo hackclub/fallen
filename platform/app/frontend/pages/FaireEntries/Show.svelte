@@ -3,20 +3,18 @@
 </script>
 
 <script lang="ts">
-  import { router, useForm } from '@inertiajs/svelte'
-  import { onDestroy } from 'svelte'
+  import { useForm } from '@inertiajs/svelte'
+  import { onDestroy, tick } from 'svelte'
   import Link from '@/components/Link.svelte'
-  import Wordmark from '@/components/Wordmark.svelte'
-  import FairePreview from '@/components/faire/FairePreview.svelte'
   import { faire, faireEntries, home } from '@/routes'
-  import { CATEGORY_NAMES, COUNTRIES } from '@/lib/faire'
+  import { csrfToken } from '@/lib/csrf'
+  import { CATEGORY_NAMES, COUNTRIES, countryName, flag } from '@/lib/faire'
   import { IMAGE_TYPES, uploadImage } from '@/lib/uploads'
   import type { FaireEntry } from '@/types'
-  import sky from '@/assets/hero/starry-bg.webp'
 
-  // A qualified maker's entry on mfsz.hackclub.com (FaireEntriesController), in English and Chinese. It shows on the
-  // public site as soon as everything is filled in. Translate saves first, then fills the other language in a job,
-  // and this page checks back until it's done.
+  // A maker's page on mfsz.hackclub.com (FaireEntriesController), edited in place: it's laid out and lettered like
+  // the public page, and they type where the words will show. One language at a time; Translate fills the other in a
+  // job, then this switches to it so they can read it over.
   let {
     maker,
     entry,
@@ -31,8 +29,11 @@
     site_url: string
   } = $props()
 
+  type Lang = 'en' | 'zh'
+  const NAMES: Record<Lang, string> = { en: 'English', zh: '中文' }
   const MAX_PHOTOS = 6
   const MAX_MAKERS = 6
+  const TEXT = ['title', 'tagline', 'story'] as const
 
   // svelte-ignore state_referenced_locally
   const start = entry
@@ -50,18 +51,30 @@
     photos: start?.photos ?? [],
   })
 
-  let lang = $state<'en' | 'zh'>('en')
+  let lang = $state<Lang>('en')
+  const other = $derived<Lang>(lang === 'en' ? 'zh' : 'en')
+  let translating = $state(false)
+  let translated = $state<Lang | null>(null)
+  let problem = $state<string | null>(null)
   let uploading = $state(false)
-  let uploadError = $state<string | null>(null)
-  let input = $state<HTMLInputElement>()
+  let picker = $state<HTMLInputElement>()
 
-  const pending = $derived(entry?.translation_state === 'pending')
   const builtWith = $derived(
     form.parts
-      .split(/[,，\n]/)
+      .split(/[,，、\n]/)
       .map((p) => p.trim())
       .filter(Boolean),
   )
+  const written = (l: Lang) => TEXT.every((key) => form[`${key}_${l}`].trim())
+  const missing = $derived([
+    ...(['en', 'zh'] as const).flatMap((l) =>
+      TEXT.filter((key) => !form[`${key}_${l}`].trim()).map(
+        (key) => `${NAMES[l]} ${key === 'title' ? 'name' : key === 'tagline' ? 'sentence' : 'story'}`,
+      ),
+    ),
+    ...(form.photos.length ? [] : ['a photo']),
+    ...(form.makers.every((m) => m.name.trim() && m.country) ? [] : ['who made it']),
+  ])
 
   function payload() {
     return {
@@ -81,284 +94,662 @@
     }
   }
 
-  function save(event: SubmitEvent) {
-    event.preventDefault()
-    form.transform(payload).patch(faire().url, { preserveScroll: true })
+  function save() {
+    form.transform(payload).patch(faire().url, { preserveScroll: true, onSuccess: () => form.defaults() })
   }
 
-  function translate(from: 'en' | 'zh') {
-    router.post(
-      faireEntries.translate().url,
-      { from, ...payload() },
-      { preserveScroll: true, preserveState: true },
-    )
-  }
-
-  // While the job works, ask for the entry again every two seconds; when it's back, take the translated language.
-  let timer: ReturnType<typeof setInterval> | undefined
-  $effect(() => {
-    if (!pending) return
-    timer = setInterval(() => router.reload({ only: ['entry'] }), 2000)
-    return () => clearInterval(timer)
-  })
-  let wasPending = $state(false)
-  $effect(() => {
-    if (pending) wasPending = true
-    else if (wasPending && entry) {
-      wasPending = false
-      for (const key of ['title', 'tagline', 'story'] as const)
-        for (const l of ['en', 'zh'] as const) form[`${key}_${l}`] = entry[`${key}_${l}`]
+  // The text grows with what's typed, like it will on the public page.
+  function fit() {
+    for (const area of document.querySelectorAll<HTMLTextAreaElement>('textarea[data-fit]')) {
+      area.style.height = 'auto'
+      area.style.height = `${area.scrollHeight}px`
     }
+  }
+  $effect(() => {
+    void [lang, form.title_en, form.title_zh, form.tagline_en, form.tagline_zh, form.story_en, form.story_zh]
+    void tick().then(fit)
   })
-  onDestroy(() => clearInterval(timer))
+
+  let poll: ReturnType<typeof setTimeout> | undefined
+  onDestroy(() => clearTimeout(poll))
+
+  async function translate() {
+    const from = lang
+    const to = other
+    translating = true
+    problem = null
+    const response = await fetch(faireEntries.translate().url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-CSRF-Token': csrfToken(),
+      },
+      body: JSON.stringify({ from, ...payload() }),
+    }).catch(() => null)
+    if (!response?.ok) {
+      translating = false
+      problem = "Couldn't start the translation. Try again in a moment."
+      return
+    }
+    const check = async () => {
+      const answer = await fetch(faireEntries.translation().url, { headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null)
+      if (answer?.state === 'pending' || !answer) return void (poll = setTimeout(check, 1500))
+      translating = false
+      if (answer.state === 'failed')
+        return void (problem = "The translation didn't work. Try again in a moment.")
+      for (const key of TEXT) form[`${key}_${to}`] = answer[`${key}_${to}`]
+      form.defaults()
+      translated = to
+      lang = to
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    poll = setTimeout(check, 1500)
+  }
 
   async function addPhotos(files: File[]) {
     const picked = files.filter((f) => IMAGE_TYPES.includes(f.type)).slice(0, MAX_PHOTOS - form.photos.length)
     if (!picked.length) return
     uploading = true
-    uploadError = null
+    problem = null
     try {
       for (const file of picked) {
         const image = await uploadImage(file, direct_upload_url)
         form.photos = [...form.photos, { id: image.id, url: image.url }]
       }
     } catch (e) {
-      uploadError = e instanceof Error ? e.message : 'Upload failed'
+      problem = e instanceof Error ? e.message : "That photo didn't upload"
     } finally {
       uploading = false
     }
   }
 
-  const inputClass =
-    'mt-1 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-white placeholder:text-sky-ice/35 focus:border-sky-gold focus:ring-0'
+  const errors = $derived(Object.values(form.errors).filter(Boolean))
+  const host = $derived(site_url.replace('https://', ''))
 </script>
 
-<svelte:head><title>Your Maker Faire page · Fallen</title></svelte:head>
+<svelte:head><title>Your page on {host} · Fallen</title></svelte:head>
 
-<div class="relative min-h-screen overflow-x-clip bg-sky-deep text-white">
-  <img
-    src={sky}
-    alt=""
-    aria-hidden="true"
-    class="pointer-events-none fixed inset-0 h-full w-full object-cover"
-  />
-
-  <Link href={home.index()} aria-label="Fallen" class="absolute top-4 left-4 z-10 sm:top-6 sm:left-6">
-    <Wordmark onDark class="h-12 sm:h-14" />
-  </Link>
-
-  <div class="relative mx-auto max-w-6xl px-4 pt-24 pb-16 font-outfit">
-    <h1 class="font-lora text-3xl font-bold text-gold">Your Maker Faire page</h1>
-
-    {#if !maker || !entry}
-      <section class="sky-card mt-6 max-w-lg">
-        <p>
-          This is where people who qualified for the trip write the page visitors see when they scan the code
-          at Maker Faire Shenzhen. It opens once you've qualified.
-        </p>
-        <a href={site_url} class="btn-sky mt-5">See the gallery</a>
-      </section>
-    {:else}
-      <p class="mt-2 max-w-2xl text-sky-ice/80">
-        Visitors scan the banner at Maker Faire Shenzhen and land on <a href={site_url} class="underline"
-          >{site_url.replace('https://', '')}</a
-        >. Write it once in either language and press Translate for the other; check the translation reads
-        right. It goes live as soon as both languages, a maker and a photo are in.
-      </p>
-
-      <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <form class="space-y-7" onsubmit={save}>
-          <div class="sky-card space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <h2 class="font-lora text-lg font-bold text-cream">The words</h2>
-              <div class="flex gap-2">
-                <button
-                  type="button"
-                  class="btn-sky text-sm"
-                  disabled={pending}
-                  onclick={() => translate('en')}
-                >
-                  English → 中文
-                </button>
-                <button
-                  type="button"
-                  class="btn-sky text-sm"
-                  disabled={pending}
-                  onclick={() => translate('zh')}
-                >
-                  中文 → English
-                </button>
-              </div>
-            </div>
-            {#if pending}<p class="text-sm text-sky-gold">
-                Translating… this takes about half a minute.
-              </p>{/if}
-            {#if entry.translation_state === 'failed'}
-              <p class="text-sm text-hc-red">The translation didn't work. Try again in a moment.</p>
-            {/if}
-
-            {#each [['title', 'Name', 80], ['tagline', 'One sentence about what it does', 200]] as const as [key, label, max] (key)}
-              <div class="grid gap-3 sm:grid-cols-2">
-                <label class="block">
-                  <span class="sky-label">{label} (English)</span>
-                  <input class={inputClass} maxlength={max} bind:value={form[`${key}_en`]} />
-                  {#if form.errors[`${key}_en`]}<span class="text-sm text-hc-red"
-                      >{form.errors[`${key}_en`]}</span
-                    >{/if}
-                </label>
-                <label class="block">
-                  <span class="sky-label">{label} (中文)</span>
-                  <input class={inputClass} maxlength={max} lang="zh-Hans" bind:value={form[`${key}_zh`]} />
-                </label>
-              </div>
-            {/each}
-
-            <div class="grid gap-3 sm:grid-cols-2">
-              <label class="block">
-                <span class="sky-label">How you made it (English). A blank line starts a new paragraph.</span>
-                <textarea class="{inputClass} h-56" maxlength="3000" bind:value={form.story_en}></textarea>
-              </label>
-              <label class="block">
-                <span class="sky-label">How you made it (中文)</span>
-                <textarea class="{inputClass} h-56" maxlength="3000" lang="zh-Hans" bind:value={form.story_zh}
-                ></textarea>
-              </label>
-            </div>
-          </div>
-
-          <div class="sky-card space-y-5">
-            <h2 class="font-lora text-lg font-bold text-cream">Photos</h2>
-            <p class="text-sm text-sky-ice/70">The first one is the cover. Up to {MAX_PHOTOS}.</p>
-            <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
-              {#each form.photos as photo, i (photo.id)}
-                <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-white/5">
-                  <img src={photo.url} alt="" class="h-full w-full object-cover" />
-                  <button
-                    type="button"
-                    class="absolute top-1 right-1 rounded-full bg-sky-night/80 px-2 text-sm"
-                    aria-label="Remove photo {i + 1}"
-                    onclick={() => (form.photos = form.photos.filter((p) => p.id !== photo.id))}>×</button
-                  >
-                </div>
-              {/each}
-              {#if form.photos.length < MAX_PHOTOS}
-                <button
-                  type="button"
-                  class="grid aspect-[4/5] place-items-center rounded-lg border border-dashed border-white/25 text-sm text-sky-ice/70 hover:bg-white/5"
-                  disabled={uploading}
-                  onclick={() => input?.click()}>{uploading ? 'Uploading…' : '+ Add'}</button
-                >
-              {/if}
-            </div>
-            <input
-              bind:this={input}
-              type="file"
-              accept={IMAGE_TYPES.join(',')}
-              multiple
-              hidden
-              onchange={(e) => void addPhotos([...(e.currentTarget.files ?? [])])}
-            />
-            {#if uploadError}<p class="text-sm text-hc-red">{uploadError}</p>{/if}
-            {#if form.errors.photos}<p class="text-sm text-hc-red">{form.errors.photos}</p>{/if}
-          </div>
-
-          <div class="sky-card space-y-5">
-            <h2 class="font-lora text-lg font-bold text-cream">Details</h2>
-            <div>
-              <span class="sky-label">Who made it. First names only.</span>
-              {#each form.makers as person, i (i)}
-                <div class="mt-2 flex gap-2">
-                  <input
-                    class={inputClass}
-                    maxlength="40"
-                    placeholder="First name"
-                    bind:value={person.name}
-                  />
-                  <select class="{inputClass} bg-sky-night" bind:value={person.country}>
-                    <option value="">Country</option>
-                    {#each COUNTRIES as country (country.code)}<option value={country.code}
-                        >{country.en}</option
-                      >{/each}
-                  </select>
-                  {#if form.makers.length > 1}
-                    <button
-                      type="button"
-                      class="btn-sky mt-1"
-                      aria-label="Remove {person.name || 'this person'}"
-                      onclick={() => (form.makers = form.makers.filter((_, j) => j !== i))}>×</button
-                    >
-                  {/if}
-                </div>
-              {/each}
-              {#if form.makers.length < MAX_MAKERS}
-                <button
-                  type="button"
-                  class="mt-2 text-sm text-sky-gold"
-                  onclick={() => (form.makers = [...form.makers, { name: '', country: '' }])}
-                  >+ Someone else made it with you</button
-                >
-              {/if}
-              {#if form.errors.makers}<p class="text-sm text-hc-red">{form.errors.makers}</p>{/if}
-            </div>
-
-            <div class="grid gap-3 sm:grid-cols-2">
-              <label class="block">
-                <span class="sky-label">Kind of project</span>
-                <select class="{inputClass} bg-sky-night" bind:value={form.category}>
-                  {#each categories as key (key)}<option value={key}
-                      >{CATEGORY_NAMES[key]?.en} · {CATEGORY_NAMES[key]?.zh}</option
-                    >{/each}
-                </select>
-              </label>
-              <label class="block">
-                <span class="sky-label">Link to the source (optional)</span>
-                <input
-                  class={inputClass}
-                  type="url"
-                  placeholder="https://github.com/…"
-                  bind:value={form.link}
-                />
-                {#if form.errors.link}<span class="text-sm text-hc-red">{form.errors.link}</span>{/if}
-              </label>
-            </div>
-            <label class="block">
-              <span class="sky-label">What it's built with, separated by commas</span>
-              <input class={inputClass} placeholder="RP2040, KiCad, 3D printing" bind:value={form.parts} />
-            </label>
-          </div>
-
-          <div class="flex items-center gap-4">
-            <button type="submit" class="btn-sky-gold" disabled={form.processing || uploading || pending}>
-              {form.processing ? 'Saving…' : 'Save'}
-            </button>
-            {#if entry.published}
-              <a href={site_url} class="text-sm text-sky-ice/80 underline"
-                >It's live on {site_url.replace('https://', '')}</a
-              >
-            {/if}
-          </div>
-        </form>
-
-        <aside class="lg:sticky lg:top-6 lg:self-start">
-          <div class="mb-3 flex items-center justify-between">
-            <span class="sky-label">Preview</span>
-            <div class="flex gap-1 text-sm">
-              <button type="button" class:text-sky-gold={lang === 'en'} onclick={() => (lang = 'en')}
-                >English</button
-              >
-              <span class="text-sky-ice/40">/</span>
-              <button type="button" class:text-sky-gold={lang === 'zh'} onclick={() => (lang = 'zh')}
-                >中文</button
-              >
-            </div>
-          </div>
-          <FairePreview
-            {lang}
-            photo={form.photos[0]?.url ?? null}
-            entry={{ ...form, built_with: builtWith, booth: entry.booth }}
-          />
-        </aside>
+<div class="faire" lang={lang === 'zh' ? 'zh-Hans' : 'en'}>
+  <header class="bar">
+    <Link href={home.index()} class="back">← Fallen</Link>
+    {#if maker && entry}
+      <div class="langs" role="group" aria-label="Language you're writing in">
+        {#each ['en', 'zh'] as const as l (l)}
+          <button type="button" aria-pressed={lang === l} onclick={() => (lang = l)}>
+            {NAMES[l]}{#if !written(l)}<span class="dot" aria-label="not finished"></span>{/if}
+          </button>
+        {/each}
       </div>
     {/if}
-  </div>
+  </header>
+
+  {#if !maker || !entry}
+    <main class="closed">
+      <p class="closed-title">Your page on {host}</p>
+      <p>
+        Everyone who qualified for the trip writes the page visitors see when they scan the banner at Maker
+        Faire Shenzhen. Yours opens once you've qualified.
+      </p>
+      <a href={site_url}>See the gallery →</a>
+    </main>
+  {:else}
+    <main class="page">
+      <section class="media">
+        <div class="cover" class:empty={!form.photos.length}>
+          {#if form.photos[0]}
+            <img src={form.photos[0].url} alt="" />
+          {:else}
+            <button type="button" class="add-cover" disabled={uploading} onclick={() => picker?.click()}>
+              {uploading ? 'Uploading…' : 'Add a photo of it'}
+            </button>
+          {/if}
+        </div>
+        {#if form.photos.length}
+          <ul class="thumbs">
+            {#each form.photos as photo, i (photo.id)}
+              <li>
+                <img src={photo.url} alt="" />
+                <button
+                  type="button"
+                  aria-label="Remove photo {i + 1}"
+                  onclick={() => (form.photos = form.photos.filter((p) => p.id !== photo.id))}>×</button
+                >
+              </li>
+            {/each}
+            {#if form.photos.length < MAX_PHOTOS}
+              <li>
+                <button type="button" class="add" disabled={uploading} onclick={() => picker?.click()}>
+                  {uploading ? '…' : '+'}
+                </button>
+              </li>
+            {/if}
+          </ul>
+        {/if}
+        <input
+          bind:this={picker}
+          type="file"
+          accept={IMAGE_TYPES.join(',')}
+          multiple
+          hidden
+          onchange={(e) => void addPhotos([...(e.currentTarget.files ?? [])])}
+        />
+      </section>
+
+      <article class="sheet">
+        {#if translated === lang}
+          <p class="note">
+            Translated from {NAMES[other]} by AI. Read it over and fix anything that sounds off before you save.
+          </p>
+        {/if}
+
+        <label class="visually-hidden" for="title">Name ({NAMES[lang]})</label>
+        <textarea
+          id="title"
+          class="name"
+          data-fit
+          rows="1"
+          maxlength="80"
+          placeholder={lang === 'en' ? 'What is it called?' : '它叫什么名字？'}
+          bind:value={form[`title_${lang}`]}></textarea>
+        {#if form[`title_${other}`]}<p class="other-name">{form[`title_${other}`]}</p>{/if}
+
+        <label class="visually-hidden" for="tagline">One sentence ({NAMES[lang]})</label>
+        <textarea
+          id="tagline"
+          class="tagline"
+          data-fit
+          rows="1"
+          maxlength="200"
+          placeholder={lang === 'en' ? 'One sentence: what does it do?' : '用一句话说说它能做什么'}
+          bind:value={form[`tagline_${lang}`]}></textarea>
+
+        <div class="byline">
+          <span>{lang === 'en' ? 'By' : '作者'}</span>
+          {#each form.makers as person, i (i)}
+            {#if i > 0}<span>{lang === 'en' ? 'and' : '、'}</span>{/if}
+            <span class="person">
+              <input
+                class="who"
+                size="1"
+                maxlength="40"
+                placeholder={lang === 'en' ? 'first name' : '名字'}
+                aria-label="Maker {i + 1}'s first name"
+                bind:value={person.name}
+                style="width: calc({person.name.length || 10}ch + 14px)"
+              />
+              <span>{lang === 'en' ? 'from' : '来自'}</span>
+              <span class="country">
+                <span class:unset={!person.country}
+                  >{person.country ? countryName(person.country, lang) : lang === 'en' ? 'where?' : '哪里？'}
+                  {flag(person.country)}</span
+                >
+                <select aria-label="{person.name || 'Maker'}'s country" bind:value={person.country}>
+                  <option value="">Country</option>
+                  {#each COUNTRIES as country (country.code)}<option value={country.code}>{country.en}</option
+                    >{/each}
+                </select>
+              </span>
+              {#if form.makers.length > 1}
+                <button
+                  type="button"
+                  class="x"
+                  aria-label="Remove {person.name || 'this person'}"
+                  onclick={() => (form.makers = form.makers.filter((_, j) => j !== i))}>×</button
+                >
+              {/if}
+            </span>
+          {/each}
+          {#if form.makers.length < MAX_MAKERS}
+            <button
+              type="button"
+              class="more"
+              onclick={() => (form.makers = [...form.makers, { name: '', country: '' }])}
+              >{lang === 'en' ? '+ someone else' : '+ 还有别人'}</button
+            >
+          {/if}
+        </div>
+
+        <h2>{lang === 'en' ? 'How it was made' : '它是怎么做出来的'}</h2>
+        <label class="visually-hidden" for="story">Story ({NAMES[lang]})</label>
+        <textarea
+          id="story"
+          class="story"
+          data-fit
+          rows="4"
+          maxlength="3000"
+          placeholder={lang === 'en'
+            ? 'Why you built it, how it works, what went wrong on the way. A blank line starts a new paragraph.'
+            : '为什么做它、它怎么工作、过程中遇到了什么问题。空一行开始新的一段。'}
+          bind:value={form[`story_${lang}`]}></textarea>
+
+        <h2>{lang === 'en' ? 'Built with' : '用到的东西'}</h2>
+        <input
+          class="parts"
+          placeholder="RP2040, KiCad, 3D printing"
+          aria-label="Built with"
+          bind:value={form.parts}
+        />
+
+        <div class="facts">
+          <label>
+            <span>Kind</span>
+            <select bind:value={form.category}>
+              {#each categories as key (key)}<option value={key}>{CATEGORY_NAMES[key]?.[lang]}</option>{/each}
+            </select>
+          </label>
+          <label>
+            <span>Source</span>
+            <input type="url" placeholder="https://github.com/… (optional)" bind:value={form.link} />
+          </label>
+          {#if entry.booth}<p><span>Booth</span> {entry.booth}</p>{/if}
+        </div>
+      </article>
+    </main>
+
+    <footer class="dock">
+      <p class="status" aria-live="polite">
+        {#if translating}
+          Translating to {NAMES[other]}…
+        {:else if problem}
+          <span class="bad">{problem}</span>
+        {:else if errors.length}
+          <span class="bad">{errors[0]}</span>
+        {:else if form.isDirty}
+          Not saved yet
+        {:else if entry.published}
+          Live on <a href={site_url}>{host}</a>
+        {:else if missing.length}
+          Goes live once it has {missing.slice(0, 3).join(', ')}{missing.length > 3
+            ? ` and ${missing.length - 3} more`
+            : ''}
+        {:else}
+          Saved
+        {/if}
+      </p>
+      <button type="button" class="ghost" disabled={translating || !written(lang)} onclick={translate}>
+        Translate to {NAMES[other]}
+      </button>
+      <button
+        type="button"
+        class="pill"
+        disabled={form.processing || uploading || translating || !form.isDirty}
+        onclick={save}
+      >
+        {form.processing ? 'Saving…' : 'Save'}
+      </button>
+    </footer>
+  {/if}
 </div>
+
+<style>
+  .faire {
+    --night: #070b2a;
+    --ink: #0c1238;
+    --cream: #fcf9ef;
+    --parchment: #f7dda6;
+    --periwinkle: #90a8f6;
+    --pale: #d6dcfb;
+    --mist: #a9b3df;
+    --gold: #dab771;
+    --saffron: #f9af3f;
+    --hairline: color-mix(in oklab, var(--gold) 30%, transparent);
+    --serif: 'Lora Variable', 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+    --sans: 'Outfit Variable', system-ui, 'PingFang SC', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 120px;
+    background: var(--night);
+    color: var(--pale);
+    font-family: var(--sans);
+  }
+  :global(.faire .visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 18px 20px;
+  }
+  .bar :global(.back) {
+    font-size: 15px;
+    color: var(--mist);
+  }
+  .langs {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.06);
+  }
+  .langs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mist);
+  }
+  .langs button[aria-pressed='true'] {
+    background: var(--cream);
+    color: #40455b;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--saffron);
+  }
+
+  .closed {
+    max-width: 32em;
+    margin: 18vh auto 0;
+    padding: 0 20px;
+    text-align: center;
+    line-height: 1.7;
+  }
+  .closed-title {
+    font: 700 28px/1.2 var(--serif);
+    color: var(--parchment);
+  }
+  .closed a {
+    color: var(--parchment);
+    text-decoration: underline;
+  }
+
+  .page {
+    display: grid;
+    gap: 28px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  @media (min-width: 900px) {
+    .page {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 56px;
+      align-items: start;
+    }
+    .media {
+      position: sticky;
+      top: 20px;
+    }
+  }
+
+  .cover {
+    aspect-ratio: 4 / 3.6;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--ink);
+  }
+  .cover.empty {
+    border: 1px dashed var(--hairline);
+  }
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .add-cover {
+    width: 100%;
+    height: 100%;
+    font: italic 500 17px/1 var(--serif);
+    color: var(--mist);
+  }
+  .add-cover:hover {
+    color: var(--parchment);
+  }
+  .thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .thumbs li {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--ink);
+  }
+  .thumbs img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .thumbs li button {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgb(7 11 42 / 0.75);
+    color: var(--cream);
+    font-size: 13px;
+    line-height: 1;
+  }
+  .thumbs li button.add {
+    position: static;
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    border: 1px dashed var(--hairline);
+    background: none;
+    font-size: 22px;
+    color: var(--mist);
+  }
+
+  /* The words, set the way the public page sets them; a field looks like text until it has focus. */
+  .sheet textarea,
+  .sheet input,
+  .sheet select {
+    width: 100%;
+    padding: 4px 8px;
+    margin: 0 -8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    resize: none;
+    outline: none;
+    box-shadow: none;
+    transition: background-color 150ms ease;
+  }
+  .sheet :is(textarea, input, select):hover {
+    background: rgb(255 255 255 / 0.03);
+  }
+  .sheet :is(textarea, input, select):focus {
+    background: rgb(255 255 255 / 0.06);
+  }
+  .sheet ::placeholder {
+    color: color-mix(in oklab, var(--mist) 55%, transparent);
+    font-style: italic;
+  }
+  .note {
+    margin: 0 0 18px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--saffron) 12%, transparent);
+    font-size: 14px;
+    color: var(--parchment);
+  }
+  .name {
+    font: 700 clamp(30px, 5vw, 46px) / 1.15 var(--serif) !important;
+    color: var(--cream) !important;
+  }
+  .other-name {
+    margin: 4px 0 0;
+    font: italic 500 18px/1.3 var(--serif);
+    color: var(--periwinkle);
+  }
+  .tagline {
+    margin-top: 16px !important;
+    font: 400 19px/1.5 var(--serif) !important;
+    color: var(--cream) !important;
+  }
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin-top: 18px;
+    font-size: 15px;
+    color: var(--mist);
+  }
+  .person {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .byline .who {
+    margin: 0;
+    padding: 4px 6px;
+    font-weight: 600;
+    color: var(--cream);
+  }
+  .country {
+    position: relative;
+    padding: 4px 6px;
+    margin: 0 -6px;
+    border-radius: 8px;
+    color: var(--cream);
+    cursor: pointer;
+  }
+  .country:hover,
+  .country:focus-within {
+    background: rgb(255 255 255 / 0.06);
+  }
+  .unset {
+    font-style: italic;
+    color: color-mix(in oklab, var(--mist) 70%, transparent);
+  }
+  /* the real picker, invisible over the words, so it opens the phone's own list */
+  .byline .country select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .byline option,
+  .facts option {
+    background: var(--ink);
+  }
+  .x,
+  .more {
+    font-size: 14px;
+    color: var(--mist);
+  }
+  .more:hover,
+  .x:hover {
+    color: var(--parchment);
+  }
+  .sheet h2 {
+    margin: 40px 0 10px;
+    font: 700 19px/1.3 var(--serif);
+    color: var(--parchment);
+  }
+  .story {
+    font-size: 16.5px !important;
+    line-height: 1.85 !important;
+  }
+  .parts {
+    font-size: 15px !important;
+  }
+  .facts {
+    display: grid;
+    gap: 8px;
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid var(--hairline);
+    font-size: 14px;
+  }
+  .facts label,
+  .facts p {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    align-items: center;
+    margin: 0;
+  }
+  .facts span {
+    color: var(--mist);
+  }
+  .facts select,
+  .facts input {
+    margin: 0;
+  }
+
+  .dock {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 14px max(20px, calc((100vw - 1160px) / 2)) calc(14px + env(safe-area-inset-bottom));
+    background: color-mix(in oklab, var(--night) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgb(255 255 255 / 0.06);
+  }
+  .status {
+    flex: 1 1 240px;
+    margin: 0;
+    font-size: 14px;
+    color: var(--mist);
+  }
+  .status a {
+    color: var(--parchment);
+    text-decoration: underline;
+  }
+  .bad {
+    color: #ff9a8f;
+  }
+  .ghost {
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--hairline);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--parchment);
+  }
+  .pill {
+    padding: 10px 26px;
+    border-radius: 999px;
+    background: var(--cream);
+    font-size: 15px;
+    font-weight: 800;
+    color: #40455b;
+  }
+  .ghost:disabled,
+  .pill:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .ghost,
+  .pill {
+    transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .ghost:not(:disabled):active,
+  .pill:not(:disabled):active {
+    scale: 0.97;
+  }
+</style>

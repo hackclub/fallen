@@ -31,16 +31,26 @@ class FaireEntriesController < ApplicationController
     redirect_to faire_path, notice: entry.published? ? "Saved. It'll be on #{URI(Mfsz::ORIGIN).host} in a couple of minutes." : "Saved."
   end
 
-  # Saves what's typed, then fills the other language from `from` in a job (FaireTranslationJob).
+  # Saves what's typed, then fills the other language from `from` in a job (FaireTranslationJob). JSON: the page stays
+  # as it is and asks `translation` until the job is done.
   def translate
     entry = FaireEntry.for(current_user)
     authorize entry, :translate?
     from = params.expect(:from).to_s
     return head(:unprocessable_content) unless from.in?(FaireEntry::LANGUAGES)
-    return inertia_errors(entry, fallback_location: faire_path) unless entry.update(entry_params.merge(translation_state: "pending"))
+    return render(json: { errors: entry.errors.to_hash }, status: :unprocessable_content) unless entry.update(entry_params.merge(translation_state: "pending"))
 
     FaireTranslationJob.perform_later(entry, from)
-    redirect_to faire_path
+    render json: { state: "pending" }, status: :accepted
+  end
+
+  # Where the Translate button's job is: pending, failed, or done with the entry's text in both languages.
+  def translation
+    entry = current_user.faire_entry
+    authorize(entry || FaireEntry, :translate?)
+    return head(:not_found) unless entry
+
+    render json: { state: entry.translation_state || "done", **FaireEntry::TEXT_FIELDS.product(FaireEntry::LANGUAGES).to_h { |field, lang| [ "#{field}_#{lang}", entry.public_send("#{field}_#{lang}") ] } }
   end
 
   private

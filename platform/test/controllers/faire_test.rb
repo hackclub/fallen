@@ -50,13 +50,18 @@ class FaireTest < ActionDispatch::IntegrationTest
   test "translate saves, then a job fills the other language" do
     sign_in_as users(:member)
     assert_enqueued_with(job: FaireTranslationJob) do
-      post faire_translate_path, params: { from: "en", entry: FILLED.merge(title_zh: "", tagline_zh: "", story_zh: "") }
+      post faire_translate_path, params: { from: "en", entry: FILLED.merge(title_zh: "", tagline_zh: "", story_zh: "") }, as: :json
     end
+    assert_response :accepted
     entry = users(:member).reload.faire_entry
     assert_equal [ "pending", "" ], [ entry.translation_state, entry.title_zh ]
+    get faire_translation_path
+    assert_equal "pending", response.parsed_body["state"]
 
     with_model({ "title" => "发光小键盘", "tagline" => "会发光。", "story" => "我做的。" }) { FaireTranslationJob.perform_now(entry, "en") }
     assert_equal [ nil, "发光小键盘", "会发光。", "Glowpad" ], entry.reload.values_at(:translation_state, :title_zh, :tagline_zh, :title_en)
+    get faire_translation_path
+    assert_equal [ "done", "发光小键盘" ], response.parsed_body.values_at("state", "title_zh")
 
     with_model(OpenRouter::Error.new("down")) { FaireTranslationJob.perform_now(entry, "zh") }
     assert_equal "failed", entry.reload.translation_state
