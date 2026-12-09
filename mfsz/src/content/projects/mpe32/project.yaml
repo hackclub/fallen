@@ -1,5 +1,5 @@
 sample: true
-table: "09"
+booth: "3"
 category: audio
 title: { en: MPE32, zh: 三十二键 MIDI 控制器 }
 tagline:

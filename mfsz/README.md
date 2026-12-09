@@ -18,7 +18,7 @@ One folder per project in `src/content/projects/`. The folder name is its URL (`
 
 ```yaml
 # src/content/projects/glowpad/project.yaml
-table: "01"
+booth: "1"
 category: keyboard # wearable, keyboard, audio, display, robot, game, tool, art, other
 title: { en: Glowpad, zh: 发光小键盘 }
 tagline:
@@ -39,10 +39,6 @@ The projects in there now have `sample: true`. They're placeholders for the desi
 they're gone. `ALLOW_SAMPLES=1 npm run build` builds anyway, for a preview.
 
 A country without a line on the map gets a build warning; add its centre to `CENTROIDS` in `src/lib/countries.ts`.
-
-## Table QR codes
-
-`/t/07/` (or `/t/7/`) goes to whatever is on table 07, so a code printed for a table doesn't need the project's name.
 
 ## Deploy
 

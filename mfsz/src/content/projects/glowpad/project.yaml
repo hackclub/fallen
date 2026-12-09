@@ -1,5 +1,5 @@
 sample: true
-table: "01"
+booth: "1"
 category: keyboard
 title: { en: Glowpad, zh: 发光小键盘 }
 tagline:

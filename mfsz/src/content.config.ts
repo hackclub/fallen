@@ -17,7 +17,7 @@ const projects = defineCollection({
     z.object({
       // Placeholder content for designing the page. The build refuses to ship it (scripts/check-samples).
       sample: z.boolean().default(false),
-      table: z.string().regex(/^[A-Z]?\d{1,3}$/, 'like "07" or "B12"'),
+      booth: z.string().regex(/^[A-Z0-9]{1,4}$/, 'like "1" or "A"'),
       category: z.enum(Object.keys(CATEGORIES) as [keyof typeof CATEGORIES, ...(keyof typeof CATEGORIES)[]]),
       title: text,
       tagline: text,

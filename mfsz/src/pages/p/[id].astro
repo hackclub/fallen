@@ -30,7 +30,7 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
 ---
 
 <Base
-  title={`${d.title.zh} ${d.title.en} · 桌号 ${d.table} · Maker Faire Shenzhen`}
+  title={`${d.title.zh} ${d.title.en} · 展位 ${d.booth} · Maker Faire Shenzhen`}
   description={`${d.tagline.zh} ${d.tagline.en}`}
   image={og.src}
 >
@@ -74,9 +74,9 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
     </div>
 
     <article class="sheet">
-      <span class="ribbon" aria-label={`Table ${d.table}`}>
-        <small><span class="zh" lang="zh-Hans">桌号</span><span class="en" lang="en">Table</span></small>
-        <b>{d.table}</b>
+      <span class="ribbon" aria-label={`Booth ${d.booth}`}>
+        <small><span class="zh" lang="zh-Hans">展位</span><span class="en" lang="en">Booth</span></small>
+        <b>{d.booth}</b>
       </span>
 
       <p class="crumbs">
@@ -105,19 +105,6 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
           ))
         }
       </ul>
-
-      <div class="find">
-        <svg viewBox="0 0 24 24" aria-hidden="true"
-          ><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"
-          ></circle></svg
-        >
-        <p>
-          <T
-            zh={`到 ${d.table} 号桌找${makers.length > 1 ? '他们' : 'TA'}，亲手试一试！`}
-            en={`Find ${makers.length > 1 ? 'them' : 'the maker'} at table ${d.table} and try it yourself!`}
-          />
-        </p>
-      </div>
 
       <section class="block" aria-labelledby="story-title">
         <h2 id="story-title" class="h"><T zh="它是怎么做出来的" en="How it was made" /></h2>
@@ -430,30 +417,6 @@ const og = await getImage({ src: d.photos[0], width: 1200, height: 630, fit: 'co
   .from {
     font: 500 13px/1.2 var(--sans);
     color: var(--mist);
-  }
-
-  .find {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-top: 22px;
-    padding: 16px 18px;
-    border-radius: 16px;
-    background: linear-gradient(100deg, rgb(249 175 63 / 0.16), rgb(249 175 63 / 0.04));
-    box-shadow: inset 0 0 0 1px rgb(249 175 63 / 0.35);
-  }
-  .find svg {
-    flex: none;
-    width: 26px;
-    height: 26px;
-    fill: none;
-    stroke: var(--saffron);
-    stroke-width: 1.8;
-  }
-  .find p {
-    margin: 0;
-    font: 600 15px/1.45 var(--sans);
-    color: var(--parchment);
   }
 
   .block {

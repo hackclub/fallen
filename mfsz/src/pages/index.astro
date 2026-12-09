@@ -110,8 +110,8 @@ const steps = [
         <Title id="projects-title" class="rise" zh="走过路过，|别错过" en="Come say hi to the makers" />
         <p class="lede rise">
           <T
-            zh="点开任意一件作品，看看它是怎么做出来的。每件作品都有桌号，去现场找到它的主人，跟他们聊聊吧！"
-            en="Open any project to see how it was made. Each one has a table number, so you can find its maker and say hi."
+            zh="点开任意一件作品，看看它是怎么做出来的。每件作品都标了展位，去现场找到它的主人，跟他们聊聊吧！"
+            en="Open any project to see how it was made. Each one shows its booth, so you can find its maker and say hi."
           />
         </p>
       </div>
@@ -127,9 +127,9 @@ const steps = [
               enterkeyhint="search"
               autocomplete="off"
               data-search
-              data-placeholder-zh="桌号、名字或国家"
-              data-placeholder-en="Table, name or country"
-              placeholder="桌号、名字或国家"
+              data-placeholder-zh="作品、名字或国家"
+              data-placeholder-en="Project, name or country"
+              placeholder="作品、名字或国家"
             />
           </label>
           <div class="chips" role="group" aria-label="Category / 类别">
@@ -287,12 +287,7 @@ const steps = [
   const empty = document.querySelector<HTMLElement>('[data-empty]')!
   let category = ''
 
-  // "7", "07" and "table 7" all find table 07
-  const normalize = (s: string) =>
-    s
-      .toLowerCase()
-      .trim()
-      .replace(/\b0+(\d)/g, '$1')
+  const normalize = (s: string) => s.toLowerCase().trim()
   const filter = () => {
     const words = normalize(input.value).split(/\s+/).filter(Boolean)
     let shown = 0

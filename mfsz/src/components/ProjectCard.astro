@@ -18,7 +18,7 @@ const places = [...new Map(makers.map((m) => [m.code, m])).values()]
   href={`/p/${project.id}/`}
   data-category={d.category}
   data-search={searchText(project)}
-  style={`--tilt: ${(Number(d.table.replace(/\D/g, '')) % 5) - 2}`}
+  style={`--tilt: ${([...project.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 5) - 2}`}
 >
   <div class:list={['photo', d.fit]}>
     <Picture
@@ -33,8 +33,8 @@ const places = [...new Map(makers.map((m) => [m.code, m])).values()]
     />
     <span class="sheen" aria-hidden="true"></span>
     <span class="ribbon">
-      <small><span class="zh" lang="zh-Hans">桌号</span><span class="en" lang="en">Table</span></small>
-      <b>{d.table}</b>
+      <small><span class="zh" lang="zh-Hans">展位</span><span class="en" lang="en">Booth</span></small>
+      <b>{d.booth}</b>
     </span>
   </div>
   <div class="meta">
@@ -149,7 +149,7 @@ const places = [...new Map(makers.map((m) => [m.code, m])).values()]
     pointer-events: none;
   }
 
-  /* the table number, on a saffron bookmark hanging from the photo's top edge */
+  /* the booth, on a saffron bookmark hanging from the photo's top edge */
   .ribbon {
     position: absolute;
     z-index: 2;
