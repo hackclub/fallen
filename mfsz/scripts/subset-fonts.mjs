@@ -56,7 +56,8 @@ export async function subset() {
   }
   const previous = existsSync(MANIFEST) ? readFileSync(MANIFEST, 'utf8') : ''
   const next = JSON.stringify(manifest, null, 2) + '\n'
-  if (previous === next) return false
+  // The manifest is committed but the fonts aren't, so a fresh checkout has the one without the other: write them.
+  if (previous === next && fonts.every(([name]) => existsSync(join(OUT, name)))) return false
 
   mkdirSync(OUT, { recursive: true })
   for (const old of readdirSync(OUT)) if (old.startsWith('noto-serif-sc-')) rmSync(join(OUT, old))
