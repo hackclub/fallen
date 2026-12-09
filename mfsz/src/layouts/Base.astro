@@ -71,6 +71,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
           localStorage.setItem('mfsz-lang', lang)
         } catch {}
         document.dispatchEvent(new CustomEvent('mfsz:lang'))
+        // the switch hides the button just pressed, so keep keyboard focus on the one that takes its place
+        if (document.activeElement === button)
+          button.parentElement?.querySelector<HTMLElement>(`[data-set-lang]:not([data-set-lang="${lang}"])`)?.focus()
       })
 
       // A fast flick can carry an element past the screen between two frames without it ever intersecting, so on
