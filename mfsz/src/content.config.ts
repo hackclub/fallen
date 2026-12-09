@@ -29,7 +29,7 @@ const projects = defineCollection({
       // contain for a render on a transparent background, so it isn't cropped to the card's shape
       fit: z.enum(['cover', 'contain']).default('cover'),
       built_with: z.array(z.string()).default([]),
-      link: z.url().optional(),
+      link: z.url({ protocol: /^https?$/ }).optional(),
       // A demo clip in public/videos (scripts/pull-entries.mjs), served from the site itself: YouTube is blocked in China.
       video: z.string().startsWith('/videos/').optional(),
     }),

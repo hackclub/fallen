@@ -26,6 +26,8 @@ export default defineConfig({
   integrations: [chineseFont],
   trailingSlash: 'always',
   build: { inlineStylesheets: 'always' },
-  image: { responsiveStyles: false },
+  // A photo bigger than this isn't resized (scripts/pull-entries.mjs skips it first): one huge image mustn't take the
+  // container's memory.
+  image: { responsiveStyles: false, service: { entrypoint: 'astro/assets/services/sharp', config: { limitInputPixels: 50_000_000 } } },
   devToolbar: { enabled: false },
 })

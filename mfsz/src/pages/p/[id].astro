@@ -137,7 +137,7 @@ const poster = d.video ? await getImage({ src: d.photos[0], width: 1100, format:
 
       {
         d.link && (
-          <a class="source" href={d.link}>
+          <a class="source" href={d.link} rel="noopener nofollow ugc">
             <T zh="查看源文件" en="See the source files" />
             <span aria-hidden="true">↗</span>
           </a>

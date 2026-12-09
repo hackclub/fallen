@@ -14,19 +14,20 @@ export async function projects() {
   )
 }
 
-// Where they came from, most people first: everyone who qualified for the trip (Fallen counts them by country,
-// scripts/pull-entries.mjs saves it), and the makers on the projects here, whichever is more for each country.
+// Where they came from: every country someone who qualified for the trip lives in (Fallen says which, not how many;
+// scripts/pull-entries.mjs saves it), and the makers' on the projects here. Most makers first, then by name.
 export function countries(list: Project[]) {
-  const counts = new Map<string, number>(Object.entries(qualified()))
-  const makers = new Map<string, number>()
-  for (const p of list) for (const m of p.data.makers) makers.set(m.country, (makers.get(m.country) ?? 0) + 1)
-  for (const [code, n] of makers) counts.set(code, Math.max(n, counts.get(code) ?? 0))
-  return [...counts].sort((a, b) => b[1] - a[1]).map(([code, makers]) => ({ ...country(code), makers }))
+  const counts = new Map<string, number>(qualified().map((code) => [code, 0]))
+  for (const p of list) for (const m of p.data.makers) counts.set(m.country, (counts.get(m.country) ?? 0) + 1)
+  return [...counts]
+    .map(([code, makers]) => ({ ...country(code), makers }))
+    .sort((a, b) => b.makers - a.makers || a.en.localeCompare(b.en))
 }
 
-function qualified(): Record<string, number> {
+function qualified(): string[] {
   const file = 'src/content/pulled/countries.json'
-  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+  const saved = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : []
+  return Array.isArray(saved) ? saved : Object.keys(saved)
 }
 
 export const makerCount = (list: Project[]) => list.reduce((n, p) => n + p.data.makers.length, 0)

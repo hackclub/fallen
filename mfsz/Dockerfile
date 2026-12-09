@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 COPY nginx.conf /etc/nginx/http.d/mfsz.conf
+COPY security-headers.conf /etc/nginx/mfsz-security.conf
 # The first build, with whatever entries Fallen has now (none if it can't be reached). It also downloads the Chinese
 # font into .cache once, for every rebuild after.
 RUN (wget -q -T 20 -O /tmp/entries.json https://fallen.hackclub.com/api/faire/entries && node scripts/pull-entries.mjs /tmp/entries.json || true) \

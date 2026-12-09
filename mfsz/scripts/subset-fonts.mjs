@@ -36,7 +36,10 @@ export async function subset() {
   for (const file of files('src/content'))
     for (const [, code] of readFileSync(file, 'utf8').matchAll(/country:\s*['"]?([A-Za-z]{2})\b/g)) codes.add(code.toUpperCase())
   const pulled = 'src/content/pulled/countries.json'
-  if (existsSync(pulled)) for (const code of Object.keys(JSON.parse(readFileSync(pulled, 'utf8')))) codes.add(code)
+  if (existsSync(pulled)) {
+    const saved = JSON.parse(readFileSync(pulled, 'utf8'))
+    for (const code of Array.isArray(saved) ? saved : Object.keys(saved)) codes.add(code)
+  }
   for (const code of codes)
     for (const [c] of (shorter[code]?.zh ?? regions.of(code) ?? '').matchAll(CJK)) chars.add(c)
   const text = [...chars].sort().join('')
