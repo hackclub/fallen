@@ -31,3 +31,10 @@ function qualified(): string[] {
 }
 
 export const makerCount = (list: Project[]) => list.reduce((n, p) => n + p.data.makers.length, 0)
+
+// Everyone who qualified for the trip (scripts/pull-entries.mjs saves it), or the makers here if that's more or unknown.
+export function teenCount(list: Project[]) {
+  const file = 'src/content/pulled/people.json'
+  const saved = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+  return Math.max(typeof saved === 'number' ? saved : 0, makerCount(list))
+}

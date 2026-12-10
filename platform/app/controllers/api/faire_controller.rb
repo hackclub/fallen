@@ -1,6 +1,6 @@
 # What mfsz.hackclub.com (Mfsz) builds from: every published FaireEntry with its photos, and which countries the
 # people who qualified come from, for its map (FaireCountriesJob): only which, not how many, so a country with one
-# person in it doesn't say more than the map does. All of it is on the public site anyway.
+# person in it doesn't say more than the map does; and how many qualified in all. All of it is on the public site anyway.
 class Api::FaireController < ApplicationController
   allow_unauthenticated_access only: :entries # Public: it's what the public site shows
   allow_trial_access only: :entries # A trial account still gets a plain answer, never a redirect
@@ -15,7 +15,7 @@ class Api::FaireController < ApplicationController
     # Nobody banned or removed from Fallen stays on the public site.
     entries = FaireEntry.shown.where(user: User.kept.where(is_banned: false)).includes(:photos_attachments).order(:booth, :id).limit(LIMIT).select(&:complete?)
     ActiveRecord::Associations::Preloader.new(records: entries, associations: [ { photos_attachments: :blob }, { video_attachment: :blob } ]).call
-    render json: { entries: entries.map { public_entry(it) }, countries: FaireCountriesJob.counts.keys }
+    render json: { entries: entries.map { public_entry(it) }, countries: FaireCountriesJob.counts.keys, people: FaireCountriesJob.people }
   end
 
   private

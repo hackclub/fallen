@@ -9,7 +9,7 @@ import T from '../components/T.astro'
 import ProjectCard from '../components/ProjectCard.astro'
 import WorldMap from '../components/WorldMap.astro'
 import Footer from '../components/Footer.astro'
-import { projects as load, countries as countriesOf, makerCount } from '../lib/projects'
+import { projects as load, countries as countriesOf, teenCount } from '../lib/projects'
 import { CATEGORIES, type Category } from '../lib/categories'
 import flag from '../assets/flag/flag-orpheus-top.svg'
 import lulu1 from '../assets/pets/lulu-1.webp'
@@ -20,7 +20,7 @@ import sami1 from '../assets/pets/sami-1.webp'
 
 const projects = await load()
 const countries = countriesOf(projects)
-const makers = makerCount(projects)
+const teens = teenCount(projects)
 const categories = (Object.keys(CATEGORIES) as Category[])
   .map((key) => ({ key, ...CATEGORIES[key], count: projects.filter((p) => p.data.category === key).length }))
   .filter((c) => c.count)
@@ -73,11 +73,14 @@ const steps = [
         {
           projects.length ? (
             <T
-              zh={`${countries.length} 个国家，${makers} 位高中生，${projects.length} 件作品`}
-              en={`${projects.length} projects by ${makers} teenagers from ${countries.length} countries`}
+              zh={`${countries.length} 个国家，${teens} 位高中生，${projects.length} 件作品`}
+              en={`${projects.length} ${projects.length === 1 ? 'project' : 'projects'} by ${teens} teenagers from ${countries.length} countries`}
             />
           ) : countries.length ? (
-            <T zh={`来自 ${countries.length} 个国家的高中生`} en={`Teenagers from ${countries.length} countries`} />
+            <T
+              zh={`来自 ${countries.length} 个国家的${teens ? ` ${teens} 位` : ''}高中生`}
+              en={`${teens || 'Teenagers'}${teens ? ' teenagers' : ''} from ${countries.length} countries`}
+            />
           ) : (
             <T zh="来自世界各地的高中生" en="Teenagers from around the world" />
           )

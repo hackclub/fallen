@@ -19,6 +19,7 @@ class FaireCountriesJobTest < ActiveJob::TestCase
       with_identity({ "addresses" => [ { "country" => "SG", "primary" => true } ] }) { FaireCountriesJob.perform_now }
       assert_equal "SG", users(:member).reload.country
       assert_equal({ "JP" => 1, "SG" => 1 }, FaireCountriesJob.counts)
+      assert_equal 2, FaireCountriesJob.people
     end
   end
 

@@ -157,5 +157,7 @@ for (const name of readdirSync(MEDIA)) if (!used.has(join(MEDIA, name))) rmSync(
 
 // Which countries the people who qualified come from, for the map: it fills in before the entries do.
 writeFileSync(join(DIR, 'countries.json'), JSON.stringify(countries.filter((c) => /^[A-Z]{2}$/.test(c))))
+// And how many qualified, for the hero line.
+writeFileSync(join(DIR, 'people.json'), JSON.stringify(Number.isInteger(feed.people) && feed.people > 0 ? feed.people : null))
 
 console.log(`Pulled ${pulled} of ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} from Fallen`)
