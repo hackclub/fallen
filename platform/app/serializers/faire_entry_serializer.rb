@@ -9,6 +9,7 @@
 #  booth             :string
 #  built_with        :string           default([]), not null, is an Array
 #  category          :string           default("other"), not null
+#  forced_at         :datetime
 #  hidden_at         :datetime
 #  link              :string
 #  makers            :jsonb            not null

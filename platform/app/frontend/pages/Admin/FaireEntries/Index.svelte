@@ -9,14 +9,26 @@
   import * as Card from '@/components/admin/ui/card'
   import Link from '@/components/Link.svelte'
   import { formatDateTime } from '@/lib/format'
-  import { adminFaireEntries, adminFaireEntry, adminUser } from '@/routes'
+  import { adminFaireEntries, adminFaireEntry, adminUser, faireEntries } from '@/routes'
   import type { AdminFaireEntry, Pagy } from '@/types'
 
   // Every Maker Faire entry (Admin::FaireEntriesController). Booths are set here; hiding takes one off
-  // mfsz.hackclub.com. The site picks changes up within a few minutes.
+  // mfsz.hackclub.com, and "Show anyway" puts one on before it's finished. Edit opens the maker's own editor. The
+  // site picks changes up within a few minutes.
   let { site_url, entries, pagy }: { site_url: string; entries?: AdminFaireEntry[]; pagy?: Pagy } = $props()
 
-  const change = (entry: AdminFaireEntry, fields: { booth?: string; hidden?: boolean }) =>
+  const status = (entry: AdminFaireEntry) =>
+    entry.hidden
+      ? 'Hidden'
+      : entry.complete
+        ? 'On the site'
+        : entry.published
+          ? 'On the site, not finished'
+          : entry.forced
+            ? 'Shown anyway once it has a photo, its text and every country'
+            : 'Not finished'
+
+  const change = (entry: AdminFaireEntry, fields: { booth?: string; hidden?: boolean; forced?: boolean }) =>
     router.patch(adminFaireEntry(entry.id).url, { entry: fields }, { preserveScroll: true })
 </script>
 
@@ -26,7 +38,9 @@
   <h1 class="text-2xl font-semibold tracking-tight">Maker Faire entries</h1>
   <p class="text-sm text-muted-foreground">
     What qualified makers wrote for <a href={site_url} class="underline">{site_url.replace('https://', '')}</a
-    >. A complete entry is on the site unless it's hidden; changes show on it within a few minutes.
+    >. A complete entry is on the site unless it's hidden. One that isn't finished can be shown anyway once it
+    has a photo, its text in one language and every maker's country. Changes show on the site within a few
+    minutes.
   </p>
 </div>
 
@@ -43,7 +57,7 @@
             <Link href={adminUser(entry.user_id).url} class="underline">{entry.maker}</Link> · updated {formatDateTime(
               entry.updated_at,
             )}
-            · {entry.hidden ? 'Hidden' : entry.complete ? 'On the site' : 'Not finished'}
+            · {status(entry)}
           </p>
         </div>
         <label class="flex items-center gap-2 text-sm">
@@ -55,6 +69,12 @@
             onchange={(e) => change(entry, { booth: e.currentTarget.value })}
           />
         </label>
+        {#if !entry.complete}
+          <Button size="sm" variant="outline" onclick={() => change(entry, { forced: !entry.forced })}>
+            {entry.forced ? "Don't show until finished" : 'Show anyway'}
+          </Button>
+        {/if}
+        <Button size="sm" variant="outline" href={faireEntries.show(entry.id).url}>Edit</Button>
         <Button size="sm" variant="outline" onclick={() => change(entry, { hidden: !entry.hidden })}>
           {entry.hidden ? 'Show' : 'Hide'}
         </Button>

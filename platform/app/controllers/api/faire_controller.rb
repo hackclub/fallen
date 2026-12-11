@@ -1,4 +1,4 @@
-# What mfsz.hackclub.com (Mfsz) builds from: every published FaireEntry with its photos, and which countries the
+# What mfsz.hackclub.com (Mfsz) builds from: every published FaireEntry (finished, or shown anyway by staff) with its photos, and which countries the
 # people who qualified come from, for its map (FaireCountriesJob): only which, not how many, so a country with one
 # person in it doesn't say more than the map does; and how many qualified in all. All of it is on the public site anyway.
 class Api::FaireController < ApplicationController
@@ -13,18 +13,23 @@ class Api::FaireController < ApplicationController
   def entries
     # One per qualified maker, so a few dozen at most; LIMIT keeps a mistake from becoming a huge answer.
     # Nobody banned or removed from Fallen stays on the public site.
-    entries = FaireEntry.shown.where(user: User.kept.where(is_banned: false)).includes(:photos_attachments).order(:booth, :id).limit(LIMIT).select(&:complete?)
+    entries = FaireEntry.shown.where(user: User.kept.where(is_banned: false)).includes(:photos_attachments).order(:booth, :id).limit(LIMIT).select(&:published?)
     ActiveRecord::Associations::Preloader.new(records: entries, associations: [ { photos_attachments: :blob }, { video_attachment: :blob } ]).call
     render json: { entries: entries.map { public_entry(it) }, countries: FaireCountriesJob.counts.keys, people: FaireCountriesJob.people }
   end
 
   private
 
+  # An entry staff showed before it was finished may have a text in one language only: it shows in both.
+  def both_languages(entry, field)
+    en, zh = entry.public_send("#{field}_en"), entry.public_send("#{field}_zh")
+    { en: en.presence || zh, zh: zh.presence || en }
+  end
+
   def public_entry(entry)
     {
       id: entry.public_id, booth: entry.booth, category: entry.category, makers: entry.makers, built_with: entry.built_with, link: entry.link,
-      title: { en: entry.title_en, zh: entry.title_zh }, tagline: { en: entry.tagline_en, zh: entry.tagline_zh },
-      story: { en: entry.story_en, zh: entry.story_zh }, updated_at: entry.updated_at.iso8601,
+      **FaireEntry::TEXT_FIELDS.to_h { [ it.to_sym, both_languages(entry, it) ] }, updated_at: entry.updated_at.iso8601,
       photos: entry.ordered_photos.map { { url: rails_blob_url(it), checksum: it.checksum } },
       video: entry.video.attached? ? { url: rails_blob_url(entry.video), checksum: entry.video.checksum } : nil
     }

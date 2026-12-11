@@ -36,7 +36,8 @@ class FaireEntriesController < ApplicationController
       entry: FaireEntrySerializer.render(entry),
       categories: FaireEntry::CATEGORIES,
       direct_upload_url: uploads_path,
-      site_url: Mfsz::ORIGIN
+      site_url: Mfsz::ORIGIN,
+      mine: entry.user_id == current_user.id
     }
   end
 
@@ -75,6 +76,7 @@ class FaireEntriesController < ApplicationController
   def find_entry(action = nil, scope: FaireEntry)
     entry = scope.find_by_public_id!(params[:id])
     authorize entry, action
+    entry.editor_id = current_user.id
     entry
   end
 

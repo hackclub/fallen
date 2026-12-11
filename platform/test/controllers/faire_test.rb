@@ -143,12 +143,44 @@ class FaireTest < ActionDispatch::IntegrationTest
 
   test "nobody sees or changes someone else's project" do
     theirs = complete_entry(users(:member))
-    TicketGrant.create!(user: users(:admin), memo: "Qualified")
-    sign_in_as users(:admin)
+    TicketGrant.create!(user: users(:newcomer), memo: "Qualified")
+    sign_in_as users(:newcomer)
     patch faire_entry_path(theirs.public_id), params: { entry: { title_en: "Mine now" } }
     delete faire_entry_path(theirs.public_id)
     assert_equal "Glowpad", theirs.reload.title_en
     assert_empty inertia_props(faire_entries_path, "FaireEntries/Index")["entries"]
+  end
+
+  test "staff edit anyone's project, with photos they uploaded, but only the maker deletes it" do
+    theirs = complete_entry(users(:member))
+    sign_in_as users(:admin)
+    assert_not inertia_props(faire_entry_path(theirs.public_id), "FaireEntries/Show")["mine"]
+    photo = upload(users(:admin))
+    patch faire_entry_path(theirs.public_id), params: { entry: { title_en: "Glowpad Pro", photos: [ *theirs.photos.blobs.map(&:signed_id), photo.signed_id ] } }
+    assert_equal [ "Glowpad Pro", 2 ], [ theirs.reload.title_en, theirs.photos.count ]
+
+    delete faire_entry_path(theirs.public_id)
+    assert FaireEntry.exists?(theirs.id)
+    assert_empty inertia_props(faire_entries_path, "FaireEntries/Index")["entries"], "their own list is still only theirs"
+  end
+
+  test "staff show an unfinished entry anyway, once the site has what it can't do without" do
+    entry = complete_entry(users(:member))
+    entry.update!(link: nil, tagline_zh: "", story_zh: "", makers: [ { "name" => "Mira", "country" => "" } ])
+    assert_empty feed
+
+    sign_in_as users(:admin)
+    patch admin_faire_entry_path(entry.public_id), params: { entry: { forced: true } }
+    assert entry.reload.forced_at
+    assert_empty feed, "a maker without a country still keeps it off"
+
+    entry.update!(makers: [ { "name" => "Mira", "country" => "SG" } ])
+    assert_equal [ { "en" => "Nine keys that glow.", "zh" => "Nine keys that glow." }, nil ], feed.first.values_at("tagline", "link")
+
+    patch admin_faire_entry_path(entry.public_id), params: { entry: { hidden: true } }
+    assert_empty feed, "hidden wins"
+    patch admin_faire_entry_path(entry.public_id), params: { entry: { hidden: false, forced: false } }
+    assert_empty feed
   end
 
   test "a link has to be a real web address" do

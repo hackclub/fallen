@@ -7,7 +7,7 @@
   import { onDestroy, tick } from 'svelte'
   import Link from '@/components/Link.svelte'
   import CountryPicker from '@/components/faire/CountryPicker.svelte'
-  import { faireEntries } from '@/routes'
+  import { adminFaireEntries, faireEntries } from '@/routes'
   import { csrfToken } from '@/lib/csrf'
   import { CATEGORY_NAMES } from '@/lib/faire'
   import Pond from '@/components/faire/Pond.svelte'
@@ -21,11 +21,14 @@
     categories,
     direct_upload_url,
     site_url,
+    mine,
   }: {
     entry: FaireEntry
     categories: string[]
     direct_upload_url: string
     site_url: string
+    // False for staff editing someone else's from /admin/faire: they go back there, and only the maker deletes it.
+    mine: boolean
   } = $props()
 
   type Lang = 'en' | 'zh'
@@ -174,7 +177,11 @@
 
 <div class="faire" lang={lang === 'zh' ? 'zh-Hans' : 'en'}>
   <header class="bar">
-    <Link href={faireEntries.index()} class="back">← Your projects</Link>
+    {#if mine}
+      <Link href={faireEntries.index()} class="back">← Your projects</Link>
+    {:else}
+      <Link href={adminFaireEntries.index()} class="back">← All entries</Link>
+    {/if}
     {#if entry}
       <div class="langs" role="group" aria-label="Language you're writing in">
         {#each ['en', 'zh'] as const as l (l)}
@@ -307,7 +314,7 @@
         </label>
         {#if entry.booth}<p><span>Booth</span> {entry.booth}</p>{/if}
       </div>
-      <button type="button" class="delete" onclick={remove}>Delete this project</button>
+      {#if mine}<button type="button" class="delete" onclick={remove}>Delete this project</button>{/if}
     </article>
   </main>
 

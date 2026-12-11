@@ -1,7 +1,7 @@
 # A project on mfsz.hackclub.com, the gallery behind the QR code on the Maker Faire Shenzhen banners. Anyone who
 # qualified for the trip (TicketLine#qualified?) writes theirs at /faire (a few, if they're showing several), in English and Chinese, with photos; it
 # shows on the public site as soon as every field it needs is filled in (`published`); Mfsz checks for changes every
-# minute. Staff set the booth and can hide an entry at /admin/faire. The Translate button fills one language from the
+# minute. Staff set the booth, can hide an entry, edit anyone's, and show one that isn't finished at /admin/faire. The Translate button fills one language from the
 # other through OpenRouter (FaireTranslationJob).
 # == Schema Information
 #
@@ -11,6 +11,7 @@
 #  booth             :string
 #  built_with        :string           default([]), not null, is an Array
 #  category          :string           default("other"), not null
+#  forced_at         :datetime
 #  hidden_at         :datetime
 #  link              :string
 #  makers            :jsonb            not null
@@ -74,6 +75,9 @@ class FaireEntry < ApplicationRecord
 
   scope :shown, -> { where(hidden_at: nil) }
 
+  # Who is saving: an admin editing someone's entry can add photos they uploaded themselves.
+  attr_accessor :editor_id
+
   # A new, empty one, with them already down as its maker.
   # Locks the person, so parallel requests can't each see room under MAX_PER_PERSON.
   def self.start(user)
@@ -87,7 +91,15 @@ class FaireEntry < ApplicationRecord
       makers.any? && makers.all? { it["name"].present? && it["country"].present? }
   end
 
-  def published? = complete? && hidden_at.nil?
+  # What the public site can't do without, even when staff show an unfinished entry anyway: a photo, each text in at
+  # least one language (the feed fills the other), and every maker's name and country.
+  def showable?
+    photos.attached? && TEXT_FIELDS.all? { |field| LANGUAGES.any? { public_send("#{field}_#{it}").present? } } &&
+      makers.any? && makers.all? { it["name"].present? && it["country"].present? }
+  end
+
+  def forced? = forced_at.present?
+  def published? = hidden_at.nil? && (complete? || (forced? && showable?))
 
   # The photos in the order the maker dragged them into, the cover first.
   def ordered_photos = photos.attachments.sort_by { [ photo_order.index(it.blob_id) || photo_order.size, it.id ] }
@@ -142,17 +154,19 @@ class FaireEntry < ApplicationRecord
     errors.add(:makers, "must each have a first name and a country") unless valid
   end
 
+  def uploaders = [ user_id, editor_id ].compact.uniq
+
   def photos_are_theirs
     return errors.add(:photos, "can be at most #{MAX_PHOTOS}") if photos.attachments.size > MAX_PHOTOS
 
     added = photos.attachments.select(&:new_record?).map(&:blob)
     errors.add(:photos, "must be PNG, JPEG, GIF or WebP images under 10 MB") unless added.all? { it.content_type.in?(Journal::IMAGE_TYPES) && it.byte_size <= Journal::MAX_IMAGE_BYTES }
-    errors.add(:photos, "must be photos you uploaded here") if Journal.reused_uploads?(added, uploaders: [ user_id ], record: self)
+    errors.add(:photos, "must be photos you uploaded here") if Journal.reused_uploads?(added, uploaders: uploaders, record: self)
   end
 
   def video_is_theirs
     blob = video.blob
     errors.add(:video, "must be an MP4 under #{MAX_VIDEO_BYTES / 1.megabyte} MB") unless blob.content_type.in?(VIDEO_TYPES) && blob.byte_size <= MAX_VIDEO_BYTES
-    errors.add(:video, "must be a video you uploaded here") if Journal.reused_uploads?([ blob ], uploaders: [ user_id ], record: self)
+    errors.add(:video, "must be a video you uploaded here") if Journal.reused_uploads?([ blob ], uploaders: uploaders, record: self)
   end
 end
