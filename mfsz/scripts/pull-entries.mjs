@@ -66,6 +66,7 @@ function problem(entry) {
   if (!Array.isArray(entry.makers) || !entry.makers.length) return 'no makers'
   if (!entry.makers.every((m) => text(m?.name) && /^[A-Z]{2}$/.test(m?.country ?? ''))) return 'a maker without a name or country'
   if (entry.booth != null && !/^[A-Z0-9]{1,4}$/.test(entry.booth)) return 'bad booth'
+  if (entry.number != null && !(Number.isInteger(entry.number) && entry.number > 0)) return 'bad number'
   if (entry.link != null) {
     try {
       const url = new URL(entry.link)
@@ -135,6 +136,7 @@ for (const entry of entries) {
 
     const lines = [
       `# Pulled from Fallen (${q(entry.id)}); edit it there, not here.`,
+      ...(entry.number ? [`number: ${entry.number}`] : []),
       ...(entry.booth ? [`booth: ${q(entry.booth)}`] : []),
       `category: ${q(entry.category)}`,
       ...['title', 'tagline', 'story'].flatMap((key) => [`${key}:`, `  en: ${q(entry[key].en)}`, `  zh: ${q(entry[key].zh)}`]),

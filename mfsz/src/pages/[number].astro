@@ -1,0 +1,30 @@
+---
+import { projects } from '../lib/projects'
+
+// The printed QR codes go to mfsz.hackclub.com/1 to /50: each opens the project with that number (Fallen numbers them
+// oldest first), and a number nobody has yet opens the whole gallery, so a code never lands on a 404.
+export async function getStaticPaths() {
+  const all = await projects()
+  const numbers = new Set([...Array.from({ length: 50 }, (_, i) => i + 1), ...all.flatMap((p) => p.data.number ?? [])])
+  return [...numbers].map((number) => {
+    const project = all.find((p) => p.data.number === number)
+    return { params: { number: String(number) }, props: { to: project ? `/p/${project.id}/` : '/#projects' } }
+  })
+}
+
+// Astro.redirect's page waits two seconds before it moves; a phone that just scanned a code shouldn't.
+const { to } = Astro.props
+---
+
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0;url=${to}`} />
+    <title>Maker Faire Shenzhen</title>
+  </head>
+  <body>
+    <a href={to}>打开作品 / Open the project</a>
+  </body>
+</html>

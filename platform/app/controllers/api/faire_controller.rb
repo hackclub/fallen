@@ -15,7 +15,9 @@ class Api::FaireController < ApplicationController
     # Nobody banned or removed from Fallen stays on the public site.
     entries = FaireEntry.shown.where(user: User.kept.where(is_banned: false)).includes(:photos_attachments).order(:booth, :id).limit(LIMIT).select(&:published?)
     ActiveRecord::Associations::Preloader.new(records: entries, associations: [ { photos_attachments: :blob }, { video_attachment: :blob } ]).call
-    render json: { entries: entries.map { public_entry(it) }, countries: FaireCountriesJob.counts.keys, people: FaireCountriesJob.people }
+    # Each one's number, oldest first: mfsz.hackclub.com/1 to /50 (the printed QR codes) open the project with it.
+    numbers = entries.sort_by(&:id).each.with_index(1).to_h
+    render json: { entries: entries.map { public_entry(it, numbers[it]) }, countries: FaireCountriesJob.counts.keys, people: FaireCountriesJob.people }
   end
 
   private
@@ -26,9 +28,9 @@ class Api::FaireController < ApplicationController
     { en: en.presence || zh, zh: zh.presence || en }
   end
 
-  def public_entry(entry)
+  def public_entry(entry, number)
     {
-      id: entry.public_id, booth: entry.booth, category: entry.category, makers: entry.makers, built_with: entry.built_with, link: entry.link,
+      id: entry.public_id, number:, booth: entry.booth, category: entry.category, makers: entry.makers, built_with: entry.built_with, link: entry.link,
       **FaireEntry::TEXT_FIELDS.to_h { [ it.to_sym, both_languages(entry, it) ] }, updated_at: entry.updated_at.iso8601,
       photos: entry.ordered_photos.map { { url: rails_blob_url(it), checksum: it.checksum } },
       video: entry.video.attached? ? { url: rails_blob_url(entry.video), checksum: entry.video.checksum } : nil

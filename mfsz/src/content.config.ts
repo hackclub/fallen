@@ -17,6 +17,8 @@ const projects = defineCollection({
   }),
   schema: ({ image }) =>
     z.object({
+      // Fallen numbers each one, oldest first; /<number> (the printed QR codes) opens it. A hand-written one has none.
+      number: z.number().int().positive().optional(),
       // Staff give each one a booth in Fallen's admin; until then it has none.
       booth: z.string().regex(/^[A-Z0-9]{1,4}$/, 'like "1" or "A"').optional(),
       category: z.enum(Object.keys(CATEGORIES) as [keyof typeof CATEGORIES, ...(keyof typeof CATEGORIES)[]]),

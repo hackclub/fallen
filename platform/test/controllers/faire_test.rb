@@ -183,6 +183,13 @@ class FaireTest < ActionDispatch::IntegrationTest
     assert_empty feed
   end
 
+  test "the feed numbers entries oldest first, whatever their booths, for the printed /1 to /50 QR codes" do
+    first, second = complete_entry(users(:member)), complete_entry(users(:member))
+    second.update!(booth: "1")
+    first.update!(booth: "2")
+    assert_equal [ [ second.public_id, 2 ], [ first.public_id, 1 ] ], feed.map { it.values_at("id", "number") }
+  end
+
   test "a link has to be a real web address" do
     sign_in_as users(:member)
     entry = add_entry

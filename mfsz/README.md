@@ -22,6 +22,10 @@ browser. In production `scripts/serve.sh` checks Fallen's feed every minute and 
 A project can also be written by hand as a folder in `src/content/projects/`, in the same shape `npm run pull`
 writes (see a pulled `project.yaml`). The folder name is its URL, `/p/<folder>/`.
 
+The QR codes printed for the fair go to `/1` to `/50`. Fallen numbers the published entries oldest first, and `/<n>`
+opens the one with that number, or the gallery if none has it yet. Hiding or deleting an entry moves every newer one
+down a number.
+
 A country without a line on the map gets a build warning; add its centre to `CENTROIDS` in `src/lib/countries.ts`.
 
 ## Deploy
