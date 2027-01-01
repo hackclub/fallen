@@ -214,6 +214,26 @@ class FaireTest < ActionDispatch::IntegrationTest
     assert_not FaireEntry.exists?(entry.id)
   end
 
+  test "without a ticket, someone keeps the entries they have, to edit but not add to" do
+    entry = complete_entry(users(:member))
+    TicketGrant.where(user: users(:member)).delete_all
+    sign_in_as users(:member)
+    props = inertia_props(faire_entries_path, "FaireEntries/Index")
+    assert_equal [ true, [ entry.public_id ], false ], [ props["maker"], props["entries"].pluck("id"), props["can_add"] ]
+
+    get faire_entry_path(entry.public_id)
+    assert_response :success
+    patch faire_entry_path(entry.public_id), params: { entry: { title_en: "Still mine" } }
+    assert_equal "Still mine", entry.reload.title_en
+    post uploads_path, params: { blob: { filename: "demo.mp4", byte_size: 12, checksum: Digest::MD5.base64digest("x"), content_type: "video/mp4" } }, as: :json
+    assert_response :success
+    assert_no_difference(-> { FaireEntry.count }) { post faire_entries_path }
+
+    sign_in_as users(:newcomer)
+    patch faire_entry_path(entry.public_id), params: { entry: { title_en: "Not yours" } }
+    assert_equal "Still mine", entry.reload.title_en
+  end
+
   test "an MP4 called a PNG is still a video, so only makers get it through" do
     sign_in_as users(:newcomer)
     post uploads_path, params: { blob: { filename: "x.png", byte_size: 12, checksum: Digest::MD5.base64digest("x"), content_type: "image/png" } }, as: :json

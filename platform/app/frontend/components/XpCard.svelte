@@ -4,12 +4,8 @@
   // What HomeController#xp sends: XP and form, the person's team and its week so far, and the race between the teams.
   export interface Standing {
     total: number
-    // Evolution::STAGE_XP.last, and the XP from the last seven days (XpGoalBar).
+    // Evolution::STAGE_XP.last
     final_xp: number
-    last_week: number
-    // DailyGoal::DEADLINE, and the days to it, today included (0 once it's past).
-    deadline: string
-    days_left: number
     form: number
     next_stage_xp: number | null
     progress: number
@@ -67,6 +63,8 @@
   })
   const journaled = $derived(days.filter((d) => d.journaled).length)
 
+  // Whether the race between the teams shows. Hidden since it ended (TeamRace::FINISH).
+  const SHOW_TEAM_RACE = false
   const race = $derived.by(() => {
     const teams = Object.keys(TEAM_NAMES).map((name) => ({
       name,
@@ -128,7 +126,13 @@
   </div>
 
   {#if xp.team}
-    <div class="grid sm:grid-cols-2 sm:divide-x sm:divide-white/10 max-sm:divide-y max-sm:divide-white/10">
+    <div
+      class={[
+        'grid',
+        SHOW_TEAM_RACE &&
+          'sm:grid-cols-2 sm:divide-x sm:divide-white/10 max-sm:divide-y max-sm:divide-white/10',
+      ]}
+    >
       <div class="setting-row">
         <div class="w-full">
           <div class="flex flex-wrap items-center gap-3">
@@ -167,35 +171,40 @@
         </div>
       </div>
 
-      <div class="setting-row">
-        <div class="w-full">
-          <h3 class="font-montserrat text-lg font-semibold tracking-[-0.02em] text-white">Teams this week</h3>
-          <ol class="mt-3 space-y-2.5">
-            {#each race as team (team.name)}
-              <li class="grid grid-cols-[3rem_1fr_auto] items-center gap-3 text-sm">
-                <span
-                  class={team.name === xp.team
-                    ? 'font-montserrat font-semibold text-white'
-                    : 'font-montserrat font-semibold text-sky-ice/60'}>{team.label}</span
-                >
-                <div class="meter">
-                  <div
-                    class={[team.name !== xp.team && 'bg-white/40! shadow-none!']}
-                    style:width="{team.share * 100}%"
-                  ></div>
-                </div>
-                <span class="font-montserrat text-xs font-semibold text-cream/80 tabular-nums"
-                  >{team.xp} XP</span
-                >
-              </li>
-            {/each}
-          </ol>
-          <p class="mt-3 text-sm text-sky-ice/60">
-            +{xp.rules.win_bonus} XP to everyone on the winning team who journaled for it this week. The week ends
-            {weekdayLongFormatter.format(parse(xp.week.race_finish))} night, anywhere on Earth.
-          </p>
+      {#if SHOW_TEAM_RACE}
+        <div class="setting-row">
+          <div class="w-full">
+            <h3 class="font-montserrat text-lg font-semibold tracking-[-0.02em] text-white">
+              Teams this week
+            </h3>
+            <ol class="mt-3 space-y-2.5">
+              {#each race as team (team.name)}
+                <li class="grid grid-cols-[3rem_1fr_auto] items-center gap-3 text-sm">
+                  <span
+                    class={team.name === xp.team
+                      ? 'font-montserrat font-semibold text-white'
+                      : 'font-montserrat font-semibold text-sky-ice/60'}>{team.label}</span
+                  >
+                  <div class="meter">
+                    <div
+                      class={[team.name !== xp.team && 'bg-white/40! shadow-none!']}
+                      style:width="{team.share * 100}%"
+                    ></div>
+                  </div>
+                  <span class="font-montserrat text-xs font-semibold text-cream/80 tabular-nums"
+                    >{team.xp} XP</span
+                  >
+                </li>
+              {/each}
+            </ol>
+            <p class="mt-3 text-sm text-sky-ice/60">
+              +{xp.rules.win_bonus} XP to everyone on the winning team who journaled for it this week. The week
+              ends
+              {weekdayLongFormatter.format(parse(xp.week.race_finish))} night, anywhere on Earth.
+            </p>
+          </div>
         </div>
-      </div>
+      {/if}
     </div>
   {/if}
 </section>

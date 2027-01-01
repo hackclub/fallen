@@ -8,7 +8,7 @@
 # at 1080.
 #
 # Only event items may take it below zero, and only for people with more than EVENT_MIN_APPROVED_XP approved XP (XP
-# from journals an approved design or build covered, after any cut) or who qualified (TicketLine), who say they've booked their flight or are confident they'll come.
+# from journals an approved design or build covered, after any cut) or a ticket to the trip (User.ticket_holders), who say they've booked their flight or are confident they'll come.
 class ShopBalance
   QUALIFYING_XP = Evolution::STAGE_XP.last
   EVENT_MIN_APPROVED_XP = 300
@@ -45,7 +45,7 @@ class ShopBalance
 
   def approved_xp = journal_xp.first
 
-  # Past EVENT_MIN_APPROVED_XP, or qualified for the trip some other way (TicketLine, which a staff grant counts for).
+  # Past EVENT_MIN_APPROVED_XP, or with a ticket to the trip.
   def event_unlocked? = approved_xp > EVENT_MIN_APPROVED_XP || journal_xp.third == true
 
   # Why they can't buy `quantity` of `item` now, in words for the button, or nil if they can. Stock and the
@@ -63,20 +63,20 @@ class ShopBalance
 
   private
 
-  # Their journal XP as [approved, waiting, qualified]: approved is what an approved design or build covered (after any
-  # cut), waiting is the rest, and qualified is TicketLine#qualified? (TicketStandings' copy), in the same query.
+  # Their journal XP as [approved, waiting, ticket]: approved is what an approved design or build covered (after any
+  # cut), waiting is the rest, and ticket is User#ticket_holder?, in the same query.
   def journal_xp
     return @journal_xp if @journal_xp
 
-    standing = TicketStandings.people(User.where(id: user.id)).reselect("users.standing").to_sql
+    holder = User.ticket_holders.where(id: user.id).select("1").to_sql
     @journal_xp = XpEntry.kept.where(user:, kind: "journal")
       .joins("LEFT JOIN journals ON journals.id = xp_entries.source_id AND xp_entries.source_type = 'Journal' AND journals.discarded_at IS NULL")
-      .pick(Arel.sql(<<~SQL.squish), Arel.sql("COALESCE(SUM(xp_entries.amount), 0)"), Arel.sql("COALESCE((#{standing}) = 'qualified', false)"))
+      .pick(Arel.sql(<<~SQL.squish), Arel.sql("COALESCE(SUM(xp_entries.amount), 0)"), Arel.sql("EXISTS (#{holder})"))
         COALESCE(SUM(xp_entries.amount) FILTER (WHERE journals.created_at <= (
           SELECT MAX(COALESCE(submissions.journals_until, submissions.created_at)) FROM submissions
           WHERE submissions.project_id = journals.project_id AND submissions.status = 'approved'
         )), 0)
       SQL
-      .then { |approved, all, qualified| [ approved, all - approved, qualified ] }
+      .then { |approved, all, ticket| [ approved, all - approved, ticket ] }
   end
 end

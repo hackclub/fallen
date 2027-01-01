@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-# Staff letting someone qualify for the trip without the XP or an approved project, with a memo saying why. Their
-# TicketLine drops to 0, so the claim button shows on their home page; they claim it themselves and promise the rest
-# like anyone else (TicketClaim.claim!), and the claim approves itself.
+# A ticket staff let someone have without the XP or an approved project, with a memo saying why. Granting is closed, with
+# claiming (TicketClaim): these still count as holding a ticket (User.ticket_holders) and bring their TicketLine to 0.
 # == Schema Information
 #
 # Table name: ticket_grants
@@ -31,15 +30,4 @@ class TicketGrant < ApplicationRecord
   belongs_to :granted_by, class_name: "User", optional: true
 
   validates :memo, presence: true
-
-  # Grants `user` the chance to claim, or raises TicketClaim::Refused saying why not.
-  def self.grant!(user, memo:, by:)
-    raise TicketClaim::Refused, "Say why in the memo" if memo.to_s.strip.blank?
-    raise TicketClaim::Refused, "#{user.display_name} already has a ticket" if TicketClaim.exists?(user:, status: "approved")
-    raise TicketClaim::Refused, "#{user.display_name} was already granted one" if exists?(user:)
-
-    create!(user:, memo: memo.to_s.strip, granted_by: by)
-  rescue ActiveRecord::RecordNotUnique
-    raise TicketClaim::Refused, "#{user.display_name} was already granted one"
-  end
 end

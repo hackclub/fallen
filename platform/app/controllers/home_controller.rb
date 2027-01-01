@@ -34,7 +34,7 @@ class HomeController < ApplicationController
     today = current_user.local_date
     week = team ? team.week(today) : Week.of(today)
     {
-      total: current_user.xp, final_xp: Evolution::STAGE_XP.last, last_week: last_week_xp, deadline: DailyGoal::DEADLINE.iso8601, days_left: days_left, form: current_user.pet_form, next_stage_xp: current_user.next_stage_xp, progress: current_user.stage_progress,
+      total: current_user.xp, final_xp: Evolution::STAGE_XP.last, form: current_user.pet_form, next_stage_xp: current_user.next_stage_xp, progress: current_user.stage_progress,
       team: team&.name, multiplier: current_user.xp_multiplier.to_f, freezes: current_user.streak_freezes,
       rules: Team.rules,
       week: {
@@ -47,27 +47,12 @@ class HomeController < ApplicationController
     }
   end
 
-  # XP from the last seven days, on their own calendar. Never below zero: an XP deduction that week isn't shown as
-  # negative progress.
-  def last_week_xp
-    return 0 unless current_user.pet
-
-    today = current_user.local_date
-    [ current_user.xp_entries.kept.where(day: (today - 6.days)..today).sum(:amount), 0 ].max
-  end
-
-  def days_left = DailyGoal.days(current_user).count
-
-  # Their way to qualifying for the trip (TicketLine), in place of the plain XP bar while the flag is on for them, with
-  # their ticket claim (TicketClaim) and when the rest of the final stage's XP is due if they claim short of it.
+  # Where their ticket claim stands (TicketClaim) and the approved XP they still owe, for someone who made one.
   def ticket
-    return unless current_user.pet && Flipper.enabled?(TicketLine::FLAG, current_user)
+    return unless current_user.pet && Flipper.enabled?(TicketLine::FLAG, current_user) && (claim = current_user.ticket_claim)
 
-    # The bar reloads this when they come back from verifying, so their status is asked for again first.
-    RefreshVerificationJob.ask_for(current_user) if current_user.needs_verification? && current_user.ticket_claim.nil?
-    TicketLine.new(current_user).as_json.merge(
-      claim: current_user.ticket_claim&.as_json, built: TicketClaim.built?(current_user), qualify_by: FlightCheck::QUALIFY_BY.iso8601, verify_url: (HCA.verification_url if current_user.needs_verification?)
-    )
+    line = TicketLine.new(current_user)
+    { status: claim.status, owed_xp: claim.owed_xp, approved: line.approved, waiting: line.waiting, finish: ShopBalance::QUALIFYING_XP, qualify_by: FlightCheck::QUALIFY_BY.iso8601 }
   end
 
   # The "Ping me on Slack to lock in" box (DayEndReminder), once they're past the onboarding: the ping only goes to

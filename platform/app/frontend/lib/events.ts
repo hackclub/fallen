@@ -8,6 +8,9 @@ export interface CommunityEvent {
   note?: string
 }
 
+// Whether the calendar (WeeklyEvents) is on the home page. Hidden while there are no events to list.
+export const SHOW_EVENTS = false
+
 export const events: CommunityEvent[] = [
   { start: '2026-11-30T18:00-05:00', end: '2026-11-30T19:30-05:00', title: 'Game sesh', host: 'Qweezi' },
   { start: '2026-11-30T22:00-05:00', end: '2026-11-30T23:00-05:00', title: 'Review lock in', host: 'sophia' },

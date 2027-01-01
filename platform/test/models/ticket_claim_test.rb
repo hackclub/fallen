@@ -40,83 +40,42 @@ class TicketClaimTest < ActiveSupport::TestCase
     submit_design(projects(:station)).update!(status: "approved")
   end
 
-  test "not before they reach their line" do
-    error = assert_raises(TicketClaim::Refused) { TicketClaim.claim!(@user.reload) }
-    assert_match "line", error.message
-  end
-
-  test "short of the final stage's XP, they sign the promise with their own email" do
+  test "a waiting claim approves itself once a review gets their approved XP there" do
     reach(TicketClaim::AUTO_APPROVE_XP - 1)
-    assert_raises(TicketClaim::Refused) { TicketClaim.claim!(@user) }
-    assert_raises(TicketClaim::Refused) { TicketClaim.claim!(@user, signature: "someone@else.com") }
-
-    claim = TicketClaim.claim!(@user, signature: " #{@user.email.upcase} ")
-    assert_equal "pending", claim.status
-    assert_equal ShopBalance::QUALIFYING_XP - TicketLine.new(@user).approved, claim.owed_xp
-    assert_equal @user.email.upcase, claim.signed_email
-    assert claim.signed_at
-  end
-
-  test "past the final stage's XP without an approved build, they promise the build" do
-    reach(ShopBalance::QUALIFYING_XP)
-    assert_raises(TicketClaim::Refused) { TicketClaim.claim!(@user) }
-    claim = TicketClaim.claim!(@user, signature: @user.email)
-    assert_equal [ 0, true ], [ claim.owed_xp, claim.promised_build ]
-  end
-
-  test "past the final stage's XP with an approved build there's nothing to promise" do
-    reach(ShopBalance::QUALIFYING_XP)
-    Submission.create!(project: projects(:station), user: @user, repo_url: "https://github.com/example/station", kind: "build", status: "approved")
-    claim = TicketClaim.claim!(@user)
-    assert_equal [ 0, false ], [ claim.owed_xp, claim.promised_build ]
-    assert_nil claim.signed_email
-  end
-
-  test "one claim each" do
-    reach(ShopBalance::QUALIFYING_XP)
-    TicketClaim.claim!(@user, signature: @user.email)
-    assert_raises(TicketClaim::Refused) { TicketClaim.claim!(@user, signature: @user.email) }
-  end
-
-  test "with enough approved XP the claim approves itself, at the claim or once a review gets them there" do
-    reach(TicketClaim::AUTO_APPROVE_XP)
-    claim = TicketClaim.claim!(@user, signature: @user.email)
-    assert claim.auto_approved?
-    assert_nil claim.decided_by
-  end
-
-  test "short of it, the claim waits for staff until their approved XP gets there" do
-    reach(TicketClaim::AUTO_APPROVE_XP - 1)
-    claim = TicketClaim.claim!(@user.reload, signature: @user.email)
-    assert_equal "pending", claim.status
-
+    claim = claimed
     TicketClaim.approve_reached(projects(:station))
     assert_equal "pending", claim.reload.status
+
     @user.xp_entries.create!(kind: "grant", amount: 1, day: Date.current)
     TicketClaim.approve_reached(projects(:station))
     assert claim.reload.auto_approved?
   end
 
-  test "granted, they qualify with no XP or approved project, claim themselves owing the rest, and it approves itself" do
-    Submission.approved.update_all(status: "returned")
-    assert_not TicketLine.new(@user.reload).qualified?
-    assert_raises(TicketClaim::Refused) { TicketGrant.grant!(@user, memo: " ", by: users(:admin)) }
-    TicketGrant.grant!(@user, memo: "Organizer", by: users(:admin))
-    assert_raises(TicketClaim::Refused) { TicketGrant.grant!(@user, memo: "Again", by: users(:admin)) }
+  test "a promise is signed" do
+    assert_not TicketClaim.new(user: @user, approved_xp: 0, line: 750, owed_xp: 1000).valid?
+    assert TicketClaim.new(user: @user, approved_xp: 1000, line: 750).valid?
+  end
 
-    line = TicketLine.new(@user.reload)
-    assert_equal [ 0, true, true ], [ line.line, line.qualified?, line.as_json[:granted] ]
-    assert_raises(TicketClaim::Refused, "they still sign the promise") { TicketClaim.claim!(@user) }
+  test "ticket holders have a claim waiting or approved, or a staff grant; reaching the line isn't enough" do
+    reach(ShopBalance::QUALIFYING_XP)
+    assert TicketLine.new(@user).qualified?
+    assert_not @user.ticket_holder?
 
-    claim = nil
-    assert_enqueued_with(job: AttendParticipantJob) { claim = TicketClaim.claim!(@user, signature: @user.email) }
-    assert_equal [ "approved", true, "Organizer", users(:admin), ShopBalance::QUALIFYING_XP, true ],
-                 [ claim.status, claim.granted, claim.memo, claim.decided_by, claim.owed_xp, claim.promised_build ]
+    claim = claimed
+    assert @user.ticket_holder?
+    claim.update!(status: "approved")
+    assert @user.ticket_holder?
+    claim.update!(status: "rejected")
+    assert_not @user.ticket_holder?
+
+    TicketGrant.create!(user: @user, memo: "Organizer")
+    assert @user.ticket_holder?
+    assert_equal [ @user ], User.ticket_holders.to_a
   end
 
   test "staff decide, and can change their mind" do
     reach(ShopBalance::QUALIFYING_XP)
-    claim = TicketClaim.claim!(@user, signature: @user.email)
+    claim = claimed
     assert_enqueued_with(job: JoinTicketChannelJob, args: [ @user ]) { claim.decide!("approved", by: users(:admin)) }
     assert_equal [ "approved", users(:admin) ], [ claim.status, claim.decided_by ]
     assert_no_enqueued_jobs(only: JoinTicketChannelJob) { claim.decide!("rejected", by: users(:admin)) }
@@ -125,7 +84,7 @@ class TicketClaimTest < ActiveSupport::TestCase
 
   test "approving adds them to the event on Attend once, with their legal name from Hack Club Auth" do
     reach(ShopBalance::QUALIFYING_XP)
-    claim = TicketClaim.claim!(@user, signature: @user.email)
+    claim = claimed
     @user.update!(hca_token: "token")
     sent = []
     assert_enqueued_with(job: AttendParticipantJob) { claim.decide!("approved", by: users(:admin)) }
@@ -145,7 +104,7 @@ class TicketClaimTest < ActiveSupport::TestCase
 
   test "Attend failing is kept on the claim for staff to see" do
     reach(ShopBalance::QUALIFYING_XP)
-    claim = TicketClaim.claim!(@user, signature: @user.email)
+    claim = claimed
     claim.update!(status: "approved")
     with_env("ATTEND_API_KEY" => "key") do
       replace_method(Attend, :add_participant, ->(**) { raise Attend::Error, "Attend answered 500" }) do
@@ -165,6 +124,8 @@ class TicketClaimTest < ActiveSupport::TestCase
   ensure
     target.define_singleton_method(name, original)
   end
+
+  def claimed = TicketClaim.create!(user: @user, approved_xp: 0, line: 750, owed_xp: 250, signed_email: @user.email, signed_at: Time.current)
 
   # Enough XP that their approved XP reaches `xp`.
   def reach(xp)

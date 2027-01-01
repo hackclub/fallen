@@ -4,25 +4,24 @@
 
 <script lang="ts">
   import ActivityGrid from '@/components/ActivityGrid.svelte'
+  import TicketRow, { type Ticket } from '@/components/TicketRow.svelte'
   import DailyGoal, { type Goal } from '@/components/DailyGoal.svelte'
   import FlashBoostBanner from '@/components/flash-boost/FlashBoostBanner.svelte'
   import FlashBoostOverlay, { type Boost } from '@/components/flash-boost/FlashBoostOverlay.svelte'
   import FlightCheckOverlay from '@/components/flight-check/FlightCheckOverlay.svelte'
-  import TicketUpdateOverlay from '@/components/ticket-update/TicketUpdateOverlay.svelte'
   import type { Standing as FlightStanding } from '@/components/flight-check/FlightCheck.svelte'
   import PageTitle from '@/components/PageTitle.svelte'
   import ProjectCard from '@/components/ProjectCard.svelte'
   import Reveal from '@/components/Reveal.svelte'
   import SettingRow from '@/components/settings/SettingRow.svelte'
-  import TicketBar, { type Ticket } from '@/components/TicketBar.svelte'
   import Skeleton from '@/components/Skeleton.svelte'
   import InviteCards from '@/components/team/InviteCards.svelte'
   import LockInReminder, { type Reminder } from '@/components/LockInReminder.svelte'
   import WeeklyEvents, { type Huddle } from '@/components/WeeklyEvents.svelte'
   import WelcomeBackOverlay from '@/components/welcome-back/WelcomeBackOverlay.svelte'
-  import XpGoalBar from '@/components/XpGoalBar.svelte'
   import WriteJournalButton from '@/components/WriteJournalButton.svelte'
   import XpCard, { type Standing } from '@/components/XpCard.svelte'
+  import { SHOW_EVENTS } from '@/lib/events'
   import { formatMinutes } from '@/lib/format'
   import { shared } from '@/lib/shared.svelte'
   import { stagger } from '@/lib/stagger'
@@ -80,7 +79,6 @@
 
 <WelcomeBackOverlay reminderOn={reminder?.on ?? false} />
 <FlightCheckOverlay standing={flight_check} />
-<TicketUpdateOverlay {ticket} deadline={xp?.deadline} />
 <FlashBoostOverlay {boost} multiplier={xp?.multiplier} />
 
 <Reveal loading={!projects || !stats || !activity}>
@@ -97,16 +95,8 @@
   {/snippet}
   {#if projects && stats && activity}
     <div {@attach stagger} class="stagger-in space-y-6 [--stagger-step:70ms]">
-      {#if xp && ticket}
-        <TicketBar {ticket} lastWeek={xp.last_week} deadline={xp.deadline} daysLeft={xp.days_left} />
-      {:else if xp}
-        <XpGoalBar
-          total={xp.total}
-          goal={xp.final_xp}
-          lastWeek={xp.last_week}
-          deadline={xp.deadline}
-          daysLeft={xp.days_left}
-        />
+      {#if ticket}
+        <TicketRow {ticket} />
       {/if}
 
       {#if invites?.length}
@@ -116,20 +106,6 @@
       {#if xp}
         <XpCard {xp} />
       {/if}
-
-      <section class="glass">
-        <SettingRow
-          title="Got thoughts on Fallen? Submit feedback form #2"
-          description="Two random people who fill out the form get 15 XP!"
-        >
-          <a
-            href="https://forms.hackclub.com/fallen-feedback"
-            target="_blank"
-            rel="noopener"
-            class="pill-glass">Share feedback ↗</a
-          >
-        </SettingRow>
-      </section>
 
       <section class="glass divide-y divide-white/10" aria-labelledby="hours">
         <h2 id="hours" class="glass-heading">Your hours</h2>
@@ -179,7 +155,9 @@
         {/if}
       </section>
 
-      <WeeklyEvents {huddle} />
+      {#if SHOW_EVENTS}
+        <WeeklyEvents {huddle} />
+      {/if}
 
       {#if projects.length}
         <section aria-labelledby="my-projects">

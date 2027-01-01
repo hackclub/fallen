@@ -5,9 +5,6 @@
 <script lang="ts">
   import type { ColumnDef } from '@tanstack/table-core'
   import ClaimActions from '@/components/admin/tickets/ClaimActions.svelte'
-  import GrantTicketDialog, { type PersonMatch } from '@/components/admin/tickets/GrantTicketDialog.svelte'
-  import { Button } from '@/components/admin/ui/button'
-  import TicketPlus from '@lucide/svelte/icons/ticket-plus'
   import DataTable from '@/components/admin/DataTable.svelte'
   import DataTableSkeleton from '@/components/admin/DataTableSkeleton.svelte'
   import LinkTabs from '@/components/admin/LinkTabs.svelte'
@@ -26,17 +23,13 @@
     claims,
     grants,
     pagy,
-    person_matches,
   }: {
     status: string
-    person_matches?: PersonMatch[]
     counts?: Record<string, number>
     claims?: AdminTicketClaim[]
     grants?: AdminTicketGrant[]
     pagy?: Pagy
   } = $props()
-
-  let granting = $state(false)
 
   const TABS = [
     { value: 'pending', label: 'Waiting' },
@@ -54,7 +47,7 @@
     rejected: 'Claim rejected',
   }
 
-  // Everyone let qualify without the XP. They only show on the other tabs once they claim from their home page.
+  // Everyone staff granted a ticket. They only show on the other tabs if they claimed it.
   const grantColumns: ColumnDef<AdminTicketGrant>[] = [
     {
       id: 'person',
@@ -136,10 +129,7 @@
       granted a ticket, approve themselves. Approving one adds them to the event on Attend.
     </p>
   </div>
-  <Button onclick={() => (granting = true)}><TicketPlus data-icon="inline-start" /> Grant a ticket</Button>
 </div>
-
-<GrantTicketDialog bind:open={granting} matches={person_matches} />
 
 <div class="mb-6 grid gap-4 sm:grid-cols-4">
   {#each TABS as t (t.value)}

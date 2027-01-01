@@ -19,7 +19,7 @@ class AdminTicketsTest < ActionDispatch::IntegrationTest
   end
 
   test "an approved claim owes until the XP and the promised build are approved" do
-    claim = TicketClaim.claim!(users(:member).reload, signature: users(:member).email)
+    claim = TicketClaim.create!(user: users(:member), approved_xp: 750, line: 750, owed_xp: 250, promised_build: true, signed_email: users(:member).email, signed_at: Time.current)
     claim.decide!("approved", by: users(:admin))
     sign_in_as users(:admin)
     owing = -> { inertia_props(admin_tickets_path(tab: "owing"), "Admin/Tickets/Show")["rows"].map { it["person"]["id"] } }

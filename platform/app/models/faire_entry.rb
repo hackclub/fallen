@@ -1,5 +1,5 @@
 # A project on mfsz.hackclub.com, the gallery behind the QR code on the Maker Faire Shenzhen banners. Anyone who
-# qualified for the trip (TicketLine#qualified?) writes theirs at /faire (a few, if they're showing several), in English and Chinese, with photos; it
+# has a ticket to the trip (User.ticket_holders) writes theirs at /faire (a few, if they're showing several), in English and Chinese, with photos; it
 # shows on the public site as soon as every field it needs is filled in (`published`); Mfsz checks for changes every
 # minute. Staff set the booth, can hide an entry, edit anyone's, and show one that isn't finished at /admin/faire. The Translate button fills one language from the
 # other through OpenRouter (FaireTranslationJob).

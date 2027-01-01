@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# Someone's claim to a ticket to the trip, once they've reached their TicketLine. Claimed short of the final stage's
-# XP (ShopBalance::QUALIFYING_XP), they promise to make up the rest by FlightCheck::QUALIFY_BY (`owed_xp`); claimed
-# without an approved build, they promise to build and submit what they designed (`promised_build`). Either way they
-# sign by typing their email. A claim with AUTO_APPROVE_XP approved XP behind it approves itself, at the claim or once
-# a review gets them there; staff approve or reject the rest at /admin/ticket-claims. Approved, they're added to the
-# event on Attend and to the ticket holders' Slack channels.
+# Someone's claim to a ticket to the trip, made once they'd reached their TicketLine. Claiming is closed: these are the
+# claims made before then. Claimed short of the final stage's XP (ShopBalance::QUALIFYING_XP), they promised to make up
+# the rest by FlightCheck::QUALIFY_BY (`owed_xp`); claimed without an approved build, they promised to build and submit
+# what they designed (`promised_build`). Either way they signed by typing their email. A waiting claim approves itself
+# once a review brings its approved XP to AUTO_APPROVE_XP; staff approve or reject the rest at /admin/ticket-claims.
+# Approved, they're added to the event on Attend and to the ticket holders' Slack channels.
 # == Schema Information
 #
 # Table name: ticket_claims
@@ -44,8 +44,6 @@ class TicketClaim < ApplicationRecord
   set_public_id_prefix :tkt
   has_paper_trail
 
-  class Refused < StandardError; end
-
   STATUSES = %w[pending approved rejected].freeze
   AUTO_APPROVE_XP = Evolution::ON_TRACK_XP
 
@@ -55,36 +53,9 @@ class TicketClaim < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :signed_email, :signed_at, presence: true, if: :promised?
 
+  # Waiting on staff or approved: a place on the trip (User.ticket_holders).
+  scope :holding, -> { where(status: %w[pending approved]) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
-
-  # Whether `user` has had a build approved, on any project they're on.
-  def self.built?(user) = Submission.approved.exists?(kind: "build", project: Project.kept.involving(user))
-
-  # Claims a ticket for `user`, or raises Refused saying why. `signature` is the email they typed to sign the promise,
-  # needed when they're short of the final stage's XP or have no approved build.
-  def self.claim!(user, signature: nil)
-    raise Refused, "You've already claimed your ticket" if exists?(user:)
-    raise Refused, "Verify your identity with Hack Club Auth first" if user.needs_verification?
-
-    ticket = TicketLine.new(user)
-    raise Refused, "You haven't reached your line yet" unless ticket.qualified?
-
-    owed = [ ShopBalance::QUALIFYING_XP - ticket.approved, 0 ].max
-    build = !built?(user)
-    promised = owed.positive? || build
-    signed = signature.to_s.strip
-    raise Refused, "Type your email exactly as it's shown to sign" if promised && !signed.casecmp?(user.email)
-
-    grant = ticket.grant
-    claim = create!(user:, approved_xp: ticket.approved, line: ticket.line, owed_xp: owed, promised_build: build,
-      signed_email: (signed if promised), signed_at: (Time.current if promised), granted: grant.present?, memo: grant&.memo)
-    if grant then claim.decide!("approved", by: grant.granted_by)
-    elsif ticket.approved >= AUTO_APPROVE_XP then claim.decide!("approved", by: nil)
-    end
-    claim
-  rescue ActiveRecord::RecordNotUnique
-    raise Refused, "You've already claimed your ticket"
-  end
 
   # Approves the waiting claims of people on `project` whose approved XP has now reached AUTO_APPROVE_XP, after one of
   # its submissions was approved (SubmissionReview).
@@ -108,6 +79,4 @@ class TicketClaim < ApplicationRecord
   def auto_approved? = approved? && !granted? && decided_by_id.nil?
 
   def promised? = owed_xp.positive? || promised_build
-
-  def as_json(*) = { status:, owed_xp:, promised_build:, claimed_at: created_at.iso8601 }
 end

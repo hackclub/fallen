@@ -2,7 +2,7 @@
 
 # The flight check over the dashboard (components/flight-check/FlightCheck.svelte), once, before the Shenzhen trip, for
 # people close to the XP to come (TicketLine, MIN_XP): their pet asks whether their travel is booked, tells them what it
-# takes to come and to stay qualified, and how close they are. Shown with TicketLine's bar, behind the same flag. Those coming whose design is waiting for
+# takes to come and to stay qualified, and how close they are. Behind TicketLine's flag. Those coming whose design is waiting for
 # review can bump it to the front of the queue. Every answer is kept (FlightCheckAnswer) for /admin/flight-checks.
 class FlightCheck
   ANSWERS = %w[booked yes maybe no].freeze
@@ -52,8 +52,7 @@ class FlightCheck
     bump &&= answer.in?(BUMPABLE) && waiting.present? && !waiting.bumped_at?
     User.transaction do
       FlightCheckAnswer.create!(user:, answer:, bumped: bump, xp: user.xp, design:)
-      # The flight check tells them the rule as it is now, so the note that it changed isn't needed after it.
-      user.update!(flight_check_seen_at: Time.current, ticket_update_due: false)
+      user.update!(flight_check_seen_at: Time.current)
       waiting.bump! if bump
     end
   end

@@ -7,7 +7,7 @@ class FlightCheckTest < ActiveSupport::TestCase
     Flipper.enable(TicketLine::FLAG)
   end
 
-  test "asked only with TicketLine's bar" do
+  test "asked only with TicketLine's flag" do
     @member.update!(flight_check_seen_at: nil)
     Flipper.disable(TicketLine::FLAG)
     assert_not FlightCheck.due?(@member)

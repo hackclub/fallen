@@ -147,6 +147,11 @@ class User < ApplicationRecord
   scope :trial, -> { where(hca_id: nil) }
   scope :on_a_team, -> { kept.verified.where(is_banned: false).where.not(pet: nil) }
 
+  # Everyone with a place on the trip, now that qualifying is closed: a claim waiting or approved (TicketClaim), or a
+  # ticket staff granted (TicketGrant).
+  scope :ticket_holders, -> { where(id: TicketClaim.holding.select(:user_id)).or(where(id: TicketGrant.select(:user_id))) }
+  def ticket_holder? = User.ticket_holders.exists?(id)
+
   def has_role?(role) = roles.include?(role.to_s)
   def admin? = has_role?(:admin)
   def reviewer? = has_role?(:reviewer)
