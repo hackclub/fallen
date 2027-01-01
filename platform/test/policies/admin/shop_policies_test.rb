@@ -47,6 +47,7 @@ class Admin::ShopPoliciesTest < ActiveSupport::TestCase
   end
 
   test "dropping the unqualified waits for the deadline" do
+    travel_to_race
     assert_not Admin::ShopOrderPolicy.new(users(:admin), ShopOrder).drop_unqualified?
     travel_to(DailyGoal::DEADLINE + 1.minute) { assert Admin::ShopOrderPolicy.new(users(:admin), ShopOrder).drop_unqualified? }
   end

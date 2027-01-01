@@ -3,6 +3,8 @@ require "test_helper"
 class AdminTeamsTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
+  setup { travel_to_race }
+
   test "the week and the race come with the page" do
     sign_in_as users(:admin)
     props = inertia_props(admin_teams_path, "Admin/Teams/Show")

@@ -22,6 +22,7 @@ class Admin::SystemPoliciesTest < ActiveSupport::TestCase
   end
 
   test "a week's win is paid only once it is over and not paid yet" do
+    travel_to_race
     over = TeamRace.new(Week.of(Date.new(2026, 9, 7)))
     assert Admin::TeamRacePolicy.new(users(:admin), over).pay?
     assert_not Admin::TeamRacePolicy.new(users(:member), over).pay?

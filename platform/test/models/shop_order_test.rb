@@ -137,6 +137,7 @@ class ShopOrderTest < ActiveSupport::TestCase
   end
 
   test "after the deadline, event orders of people who didn't qualify are dropped" do
+    travel_to_race
     order = unlock_events(@user) { ShopOrder.place!(user: @user, item: shop_items(:hotel), quantity: 1, flights: true) }
     sticker = ShopOrder.place!(user: @user, item: shop_items(:sticker), quantity: 1)
 

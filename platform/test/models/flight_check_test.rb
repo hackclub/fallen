@@ -2,6 +2,7 @@ require "test_helper"
 
 class FlightCheckTest < ActiveSupport::TestCase
   setup do
+    travel_to_race
     @member = users(:member)
     @member.update_columns(xp: 650)
     Flipper.enable(TicketLine::FLAG)

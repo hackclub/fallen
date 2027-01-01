@@ -114,6 +114,7 @@ class PagesTest < ActionDispatch::IntegrationTest
   end
 
   test "home comes with where I stand" do
+    travel_to_race
     sign_in_as users(:member)
     xp = inertia_props(home_path, "Home/Index")["xp"]
     assert_equal 20, xp["total"]

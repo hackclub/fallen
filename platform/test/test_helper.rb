@@ -36,6 +36,13 @@ module ActiveSupport
       assert queries.size <= limit, "Expected at most #{limit} queries, ran #{queries.size}:\n#{queries.join("\n")}"
     end
 
+    # Goes back to the middle of the team race (TeamRace::START to DailyGoal::DEADLINE), with the fixtures' XP earned
+    # an hour before, for what only happens while it's on. Ends with the test, or after a travel_to block.
+    def travel_to_race
+      travel_to (TeamRace::START + 30).in_time_zone("UTC").noon
+      XpEntry.update_all(created_at: 1.hour.ago, day: Date.current)
+    end
+
     # Temporarily replace a singleton/module method: stub_method(HCA, :identity, { "id" => "x" }) { ... }
     def stub_method(target, name, value)
       original = target.method(name)

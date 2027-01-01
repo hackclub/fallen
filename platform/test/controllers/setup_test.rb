@@ -52,17 +52,20 @@ class SetupTest < ActionDispatch::IntegrationTest
   end
 
   test "after the welcome back, the trip notice until it's read, and never after the trip" do
+    travel_to_race
     users(:member).update!(trip_notice_seen_at: nil)
     sign_in_as users(:member)
     assert_equal({ "step" => "trip_notice" }, setup_prop)
 
     travel_to(User::TRIP_NOTICE_UNTIL) { assert_nil setup_prop }
+    travel_to_race
 
     post trip_notice_path
     assert_nil setup_prop
   end
 
   test "after the trip notice, the flight check until it's answered, with where they stand on the dashboard" do
+    travel_to_race
     users(:member).update!(flight_check_seen_at: nil, xp: FlightCheck::MIN_XP)
     Flipper.enable(TicketLine::FLAG)
     sign_in_as users(:member)
@@ -75,6 +78,7 @@ class SetupTest < ActionDispatch::IntegrationTest
   end
 
   test "no flight check data while an earlier step is showing" do
+    travel_to_race
     users(:member).update!(flight_check_seen_at: nil, trip_notice_seen_at: nil, xp: FlightCheck::MIN_XP)
     sign_in_as users(:member)
     assert_equal "trip_notice", setup_prop["step"]

@@ -41,6 +41,7 @@ class AdminStreaksTest < ActionDispatch::IntegrationTest
     assert_enqueued_with(job: StreakAdjustedJob, args: [ adjustment ])
     assert_equal [ 1.3, 1 ], [ user.reload.xp_multiplier, user.streak_freezes ]
 
+    sign_in_as users(:admin) # The session was last renewed back in WEEK, and may have expired since
     delete admin_streak_adjustment_path(adjustment)
     assert_equal "Undone.", flash[:notice]
     assert_equal [ 1.15, 0 ], [ user.reload.xp_multiplier, user.streak_freezes ]

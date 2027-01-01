@@ -2,6 +2,7 @@ require "test_helper"
 
 class FlightChecksTest < ActionDispatch::IntegrationTest
   setup do
+    travel_to_race
     users(:member).update!(flight_check_seen_at: nil, xp: FlightCheck::MIN_XP)
     Flipper.enable(TicketLine::FLAG)
   end
